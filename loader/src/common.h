@@ -182,6 +182,9 @@ struct Config {
     bool edge_mirror = true;  // press-file "cfg:edgemirror:0": projected reads past a render target clamp as on the Xbox
                               // (on: alpha 0 past the edge, d3d/draw.cpp apply_texture_stages)
     bool sdl_pads = true;     // --no-sdl-pads: XInput pads only (input/sdlpad.cpp)
+    int virtual_pads = 0;     // --virtual-pads N (tests): N pads made by SDL, pressed by "v1:a" .. in --press / --press-file
+    bool pad_ports = true;    // black.ini pad_ports: in a program with a port for each player (BuildProfile::pad_ports), each PC pad is a player; 0: all are player 1's
+    bool pad_swap = false;    // black.ini pad_swap: there the first pad is player 2 and the second player 1 (input/ports.h)
     bool rhw_edge_fix = true; // press-file "cfg:rhwedge:0": keep XYZRHW quads that stop a pixel short of their target (d3d/draw.cpp)
     int shadow_pull_bias = -1; // press-file "cfg:shadowpullc:N" / "cfg:shadowpulls:N": the pull's constant and slope
     int shadow_pull_slope = -1; // parts in steps on their own (-1: shadow_pull's); tests

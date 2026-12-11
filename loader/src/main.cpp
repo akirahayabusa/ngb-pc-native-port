@@ -3,6 +3,7 @@
 #include "sha256.h"
 #include "common.h"
 #include "fiber.h"
+#include "kernel/cri_lock.h"
 
 #include <algorithm>
 #include <vector>
@@ -341,6 +342,10 @@ bool parse_args()
             if (!next(g_cfg.dump_settings)) return false;
         } else if (a == L"--press-file") {
             if (!next(g_cfg.press_file)) return false;
+        } else if (a == L"--virtual-pads") {
+            std::wstring v;
+            if (!next(v)) return false;
+            g_cfg.virtual_pads = std::clamp(_wtoi(v.c_str()), 0, 8);
         }
         else if (a == L"--no-sdl-pads") g_cfg.sdl_pads = false;
         else if (a == L"--no-pc-menus") g_cfg.pc_menus = false;
@@ -803,6 +808,7 @@ int run(void *reserve, unsigned reserve_size)
     install_coverage();
     if (profile && !xd3d::install_d3d_hooks(*profile)) return 1;
     if (profile && !install_fiber_switch(*profile)) return 1;
+    if (profile && !install_cri_lock(*profile)) return 1;
     if (profile && !g_cfg.no_rdtsc && !install_rdtsc_emulation(*profile)) return 1;
     // What this program gets: one table for every program (game_features.cpp)
     const Patches pt = patches_for(profile);

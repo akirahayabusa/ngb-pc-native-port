@@ -1,6 +1,7 @@
-// Ninja Gaiden's keyboard layout in black.ini, one list for the game program (loader input/padkeys.cpp) and the launcher's
+// The keyboard layout in black.ini, one list for the game program (loader input/padkeys.cpp) and the launcher's
 // Controls page (launcher keys.h), so what the page writes the game reads: the pad inputs in order, each one's name in
-// kb_<name> / padmap_<name>, and its default keys (Windows virtual-key codes; the spelling of a key is keynames.h's).
+// kb_<name> / padmap_<name> (kp1_ / kp2_ / pad1_ .. pad4_ for each player's), and the default keys (Windows virtual-key
+// codes; the spelling of a key is keynames.h's).
 #pragma once
 
 #include <cstdint>
@@ -22,5 +23,20 @@ inline constexpr uint16_t kDefaults[kInputs][2] = {
     {'B', 0}, {'V', 0}, {'C', 0}, {'N', 0},
     {'T', 0}, {'G', 0}, {'F', 0}, {'H', 0},
     {'W', 0}, {'S', 0}, {'A', 0}, {'D', 0}, {0x26, 0}, {0x28, 0}, {0x25, 0}, {0x27, 0}};
+
+// Two players on one keyboard (programs with a port for each player, input/ports.h: kp1_<name>, kp2_<name>), from the
+// Dead or Alive port (the user, 2026-12-04: W S A D and the arrow keys). They press the D-pad, which a fighting game
+// reads without a dead zone. Player 1's buttons are under the right hand, in the pad's places (J K over L I: X Y A B);
+// player 2's are the number pad's, with keys beside Enter for keyboards that have none. The sticks have no keys.
+// VK_RETURN 0x0D, VK_BACK 0x08, VK_NUMPAD1..8 0x61..0x68, VK_ADD 0x6B, VK_SUBTRACT 0x6D, VK_OEM_1 ';' 0xBA,
+// VK_OEM_COMMA 0xBC, VK_OEM_PERIOD 0xBE, VK_OEM_2 '/' 0xBF, VK_OEM_4 '[' 0xDB, VK_OEM_6 ']' 0xDD, VK_OEM_7 quote 0xDE
+inline constexpr uint16_t kPlayerKeys[2][kInputs][2] = {
+    {{'L', 0}, {'I', 0}, {'J', 0}, {'K', 0}, {'H', 0}, {'N', 0}, {'U', 0}, {'O', 0},
+     {0x0D, 'B'}, {0x08, 'V'}, {0, 0}, {0, 0},
+     {'W', 0}, {'S', 0}, {'A', 0}, {'D', 0}},
+    {{0x63, 0xBF}, {0x65, 0xBA}, {0x61, 0xBC}, {0x62, 0xBE},
+     {0x67, 0}, {0x68, 0}, {0x64, 0xDB}, {0x66, 0xDD},
+     {0x6B, 0xDE}, {0x6D, 0}, {0, 0}, {0, 0},
+     {0x26, 0}, {0x28, 0}, {0x25, 0}, {0x27, 0}}};
 
 } // namespace padlayout

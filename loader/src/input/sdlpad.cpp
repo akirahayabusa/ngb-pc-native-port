@@ -8,21 +8,29 @@
 #include <SDL3/SDL.h>
 
 #include <algorithm>
+#include <atomic>
 #include <mutex>
+#include <string>
 #include <vector>
 
 namespace sdlpad {
 namespace {
 
 std::mutex g_mu;
-State g_state; // under g_mu
-bool g_open;   // under g_mu: at least one SDL pad
-std::atomic<uint32_t> g_rumble; // low << 16 | high, from the game thread
+State g_state;         // under g_mu: all pads merged
+State g_slot[kSlots];  // under g_mu
+uint32_t g_present;    // under g_mu: the slots with a pad
+std::string g_name[kSlots]; // under g_mu
+int g_virtual;                                  // virtual pads to make (start)
+std::atomic<uint16_t> g_virtual_hold[kSlots];   // by virtual pad
+std::atomic<uint32_t> g_rumble[kSlots]; // low << 16 | high, from the game thread
 std::atomic<bool> g_started;
 
 struct Pad {
     SDL_JoystickID id;
     SDL_Gamepad *pad;
+    int slot;
+    uint32_t rumble_sent;
 };
 
 // SDL's own XInput driver marks its pads with 'x' in byte 14 of the GUID (SDL_CreateJoystickGUID's driver signature);
@@ -47,12 +55,22 @@ void scan(std::vector<Pad> &pads)
         bool known = false;
         for (const Pad &p : pads) known |= p.id == id;
         if (known || is_xinput(id)) continue;
+        uint32_t used = 0;
+        for (const Pad &p : pads) used |= 1u << p.slot;
+        int slot = 0;
+        while (slot < kSlots && (used >> slot & 1)) slot++;
+        if (slot == kSlots) continue;
         SDL_Gamepad *pad = SDL_OpenGamepad(id);
         if (!pad) {
             logf("[input] SDL gamepad %u: cannot open (%s)", (unsigned)id, SDL_GetError());
             continue;
         }
-        pads.push_back({id, pad});
+        pads.push_back({id, pad, slot, 0});
+        {
+            const char *n = SDL_GetGamepadName(pad);
+            std::lock_guard<std::mutex> lock(g_mu);
+            g_name[slot] = n ? n : "";
+        }
         const char *name = SDL_GetGamepadName(pad), *type = SDL_GetGamepadStringForType(SDL_GetGamepadType(pad));
         logf("[input] SDL gamepad %u: '%s' (%s, %04x:%04x)%s", (unsigned)id, name ? name : "?", type ? type : "unknown",
              SDL_GetGamepadVendor(pad), SDL_GetGamepadProduct(pad),
@@ -69,19 +87,20 @@ void merge_stick(int16_t &x, int16_t &y, int16_t px, int16_t py)
     if ((int64_t)px * px + (int64_t)py * py > (int64_t)x * x + (int64_t)y * y) x = px, y = py;
 }
 
+// SDL's face buttons are by position (south = Xbox A = Switch B), so every pad has the Xbox layout
+const struct { SDL_GamepadButton b; uint16_t x; } kMap[] = {
+    {SDL_GAMEPAD_BUTTON_DPAD_UP, 0x0001}, {SDL_GAMEPAD_BUTTON_DPAD_DOWN, 0x0002},
+    {SDL_GAMEPAD_BUTTON_DPAD_LEFT, 0x0004}, {SDL_GAMEPAD_BUTTON_DPAD_RIGHT, 0x0008},
+    {SDL_GAMEPAD_BUTTON_START, 0x0010}, {SDL_GAMEPAD_BUTTON_BACK, 0x0020},
+    {SDL_GAMEPAD_BUTTON_TOUCHPAD, 0x0020}, // DualShock 4 / DualSense: the pad's click is also BACK
+    {SDL_GAMEPAD_BUTTON_LEFT_STICK, 0x0040}, {SDL_GAMEPAD_BUTTON_RIGHT_STICK, 0x0080},
+    {SDL_GAMEPAD_BUTTON_LEFT_SHOULDER, 0x0100}, {SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER, 0x0200},
+    {SDL_GAMEPAD_BUTTON_SOUTH, 0x1000}, {SDL_GAMEPAD_BUTTON_EAST, 0x2000},
+    {SDL_GAMEPAD_BUTTON_WEST, 0x4000}, {SDL_GAMEPAD_BUTTON_NORTH, 0x8000},
+};
+
 void read_pad(SDL_Gamepad *p, State &s)
 {
-    // SDL's face buttons are by position (south = Xbox A = Switch B), so every pad has the Xbox layout
-    static const struct { SDL_GamepadButton b; uint16_t x; } kMap[] = {
-        {SDL_GAMEPAD_BUTTON_DPAD_UP, 0x0001}, {SDL_GAMEPAD_BUTTON_DPAD_DOWN, 0x0002},
-        {SDL_GAMEPAD_BUTTON_DPAD_LEFT, 0x0004}, {SDL_GAMEPAD_BUTTON_DPAD_RIGHT, 0x0008},
-        {SDL_GAMEPAD_BUTTON_START, 0x0010}, {SDL_GAMEPAD_BUTTON_BACK, 0x0020},
-        {SDL_GAMEPAD_BUTTON_TOUCHPAD, 0x0020}, // DualShock 4 / DualSense: the pad's click is also BACK
-        {SDL_GAMEPAD_BUTTON_LEFT_STICK, 0x0040}, {SDL_GAMEPAD_BUTTON_RIGHT_STICK, 0x0080},
-        {SDL_GAMEPAD_BUTTON_LEFT_SHOULDER, 0x0100}, {SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER, 0x0200},
-        {SDL_GAMEPAD_BUTTON_SOUTH, 0x1000}, {SDL_GAMEPAD_BUTTON_EAST, 0x2000},
-        {SDL_GAMEPAD_BUTTON_WEST, 0x4000}, {SDL_GAMEPAD_BUTTON_NORTH, 0x8000},
-    };
     for (const auto &m : kMap)
         if (SDL_GetGamepadButton(p, m.b)) s.buttons |= m.x;
     auto trigger = [&](SDL_GamepadAxis a) { return (uint8_t)(SDL_clamp(SDL_GetGamepadAxis(p, a), 0, 32767) * 255 / 32767); };
@@ -117,8 +136,25 @@ DWORD WINAPI pad_thread(void *)
          SDL_VERSIONNUM_MINOR(v), SDL_VERSIONNUM_MICRO(v));
     std::vector<Pad> pads;
     ULONGLONG next_scan = 0, rumble_ms = 0;
-    uint32_t rumble_sent = 0;
+    std::vector<SDL_JoystickID> made; // the virtual pads, in order
+    for (int i = 0; i < g_virtual && i < kSlots; i++) {
+        SDL_VirtualJoystickDesc d;
+        SDL_INIT_INTERFACE(&d);
+        d.type = SDL_JOYSTICK_TYPE_GAMEPAD;
+        d.naxes = SDL_GAMEPAD_AXIS_COUNT;
+        d.nbuttons = SDL_GAMEPAD_BUTTON_COUNT;
+        const std::string name = "Virtual pad " + std::to_string(i + 1);
+        d.name = name.c_str();
+        made.push_back(SDL_AttachVirtualJoystick(&d));
+        logf("[input] virtual pad %d: SDL gamepad %u%s", i + 1, (unsigned)made.back(), made.back() ? "" : " (not made)");
+    }
     for (;;) {
+        for (const Pad &p : pads)
+            for (size_t i = 0; i < made.size(); i++)
+                if (p.id == made[i])
+                    for (const auto &m : kMap)
+                        if (m.b != SDL_GAMEPAD_BUTTON_TOUCHPAD)
+                            SDL_SetJoystickVirtualButton(SDL_GetGamepadJoystick(p.pad), m.b, (g_virtual_hold[i] & m.x) != 0);
         SDL_UpdateGamepads();
         ULONGLONG now = GetTickCount64();
         if (now >= next_scan) {
@@ -126,29 +162,38 @@ DWORD WINAPI pad_thread(void *)
             SDL_FlushEvents(SDL_EVENT_FIRST, SDL_EVENT_LAST); // nothing reads the queue
             next_scan = now + 500;
         }
-        State s = {};
-        for (const Pad &p : pads) read_pad(p.pad, s);
+        State s = {}, each[kSlots] = {};
+        uint32_t there = 0;
+        for (const Pad &p : pads) {
+            read_pad(p.pad, s);
+            read_pad(p.pad, each[p.slot]);
+            there |= 1u << p.slot;
+        }
         {
             std::lock_guard<std::mutex> lock(g_mu);
             g_state = s;
-            g_open = !pads.empty();
+            for (int i = 0; i < kSlots; i++) g_slot[i] = each[i];
+            g_present = there;
         }
         // the motors on a change, and again every second (each send runs for 2 s, so a held rumble does not stop)
-        uint32_t r = g_rumble.load();
-        if (!pads.empty() && (r != rumble_sent || now - rumble_ms > 1000)) {
-            for (const Pad &p : pads) SDL_RumbleGamepad(p.pad, (Uint16)(r >> 16), (Uint16)r, r ? 2000 : 0);
-            rumble_sent = r;
-            rumble_ms = now;
+        const bool again = now - rumble_ms > 1000;
+        for (Pad &p : pads) {
+            uint32_t r = g_rumble[p.slot].load();
+            if (r == p.rumble_sent && !again) continue;
+            SDL_RumbleGamepad(p.pad, (Uint16)(r >> 16), (Uint16)r, r ? 2000 : 0);
+            p.rumble_sent = r;
         }
+        if (again) rumble_ms = now;
         Sleep(pads.empty() ? 50 : 2);
     }
 }
 
 } // namespace
 
-void start()
+void start(int virtual_pads)
 {
     if (!g_cfg.sdl_pads || g_started.exchange(true)) return;
+    g_virtual = virtual_pads;
     if (HANDLE t = CreateThread(nullptr, 0, pad_thread, nullptr, 0, nullptr)) CloseHandle(t);
 }
 
@@ -156,9 +201,38 @@ bool read(State &s)
 {
     std::lock_guard<std::mutex> lock(g_mu);
     s = g_state;
-    return g_open;
+    return g_present != 0;
 }
 
-void rumble(uint16_t low, uint16_t high) { g_rumble = (uint32_t)low << 16 | high; }
+uint32_t present()
+{
+    std::lock_guard<std::mutex> lock(g_mu);
+    return g_present;
+}
+
+bool read_slot(int slot, State &s)
+{
+    std::lock_guard<std::mutex> lock(g_mu);
+    s = g_slot[slot];
+    return (g_present >> slot & 1) != 0;
+}
+
+std::string name_slot(int slot)
+{
+    std::lock_guard<std::mutex> lock(g_mu);
+    return slot >= 0 && slot < kSlots ? g_name[slot] : std::string();
+}
+
+void virtual_hold(int pad, uint16_t buttons)
+{
+    if (pad >= 0 && pad < kSlots) g_virtual_hold[pad] = buttons;
+}
+
+void rumble_slot(int slot, uint16_t low, uint16_t high) { g_rumble[slot] = (uint32_t)low << 16 | high; }
+
+void rumble(uint16_t low, uint16_t high)
+{
+    for (int i = 0; i < kSlots; i++) rumble_slot(i, low, high);
+}
 
 } // namespace sdlpad

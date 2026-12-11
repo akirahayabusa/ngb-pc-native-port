@@ -1,5 +1,6 @@
 #include "settings.h"
 
+#include "build_profile.h"
 #include "common.h"
 #include "input/padkeys.h"
 
@@ -77,6 +78,8 @@ struct Setting {
     void (*read)(const char *val, const char *line); // val: the value's first word; line: the whole line (paths)
     void (*write)(FILE *f, const char *key);         // nullptr: read only (never written)
 };
+
+bool players() { return g_cfg.profile && g_cfg.profile->pad_ports; } // a port for each player (input/ports.h)
 
 float num(const char *val) { return (float)atof(val); } // the C runtime's default "C" locale: '.' decimals
 
@@ -222,6 +225,11 @@ const Setting kSettings[] = {
     INT_SETTING("aniso", aniso, 1, 16),
     BOOL_SETTING("multicore", multicore), // the launcher's CPU cores: automatic (experimental)
     INT_SETTING("msaa", msaa, 0, 16),     // MSAA samples (0 off)
+    // a port for each player (input/ports.h): written only by the programs that have them, so the others' files stay as they were
+    {"pad_ports", [](const char *v, const char *) { g_cfg.pad_ports = num(v) != 0; },
+     [](FILE *f, const char *k) { if (players()) fprintf(f, "%s = %d\n", k, g_cfg.pad_ports ? 1 : 0); }},
+    {"pad_swap", [](const char *v, const char *) { g_cfg.pad_swap = num(v) != 0; },
+     [](FILE *f, const char *k) { if (players()) fprintf(f, "%s = %d\n", k, g_cfg.pad_swap ? 1 : 0); }},
     // read only: wider than 16:9, the HUD about the middle, as before
     {"hud_centre", [](const char *v, const char *) { g_cfg.hud_centre = num(v) != 0; }, nullptr},
 };
@@ -264,7 +272,7 @@ bool apply_line(const char *line, bool from_cli)
     if (from_cli) settings_mark_cli(k.c_str());
     else if (cli(k.c_str())) return true; // the command line wins for this run; the file keeps its value (settings_save)
     if (const Setting *s = setting_named(k)) s->read(val, line);
-    else if (padkeys::load_ini(k.c_str(), val)) {} // kb_<input> = Key[,Key], padmap_<input> = <input> (Ninja Gaiden Black)
+    else if (padkeys::load_ini(k.c_str(), val)) {} // kb_/kp1_/kp2_<input> = Key[,Key], padmap_/pad1_..pad4_<input> = <input>
     else
         for (const IniLines &l : game_lines())
             if (l.read(k.c_str(), val)) break; // a game's own (BLACK: key_<action> = Key[,Key])
@@ -339,7 +347,7 @@ void write_all(FILE *f)
 {
     for (const Setting &st : kSettings)
         if (st.write) st.write(f, st.key);
-    padkeys::save_ini(f);
+    padkeys::save_ini(f, players());
     for (const IniLines &l : game_lines()) l.write(f);
 }
 

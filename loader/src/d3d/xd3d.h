@@ -145,6 +145,7 @@ constexpr uint32_t DEV_FB_COUNT = 0x1A10;
 constexpr uint32_t DEV_FB_HEADERS = 0x1A24; // Surface [3]
 constexpr uint32_t DEV_DEPTHBUFFER = 0x1A20; // Surface *: the automatic depth buffer
 constexpr uint32_t DEV_DEPTH_HEADER = 0x1A6C;
+constexpr uint32_t DEV_TILES = 0x1AC0; // D3DTILE [8], six dwords each
 constexpr uint32_t DEV_SWAPCALLBACK = 0x1DB4;  // m_SwapCallback
 constexpr uint32_t DEV_VBLANKCALLBACK = 0x1DB8; // m_VBlankCallback (set by game code)
 constexpr uint32_t DEV_VBLANKEVENT = 0x1DBC;   // m_VerticalBlankEvent

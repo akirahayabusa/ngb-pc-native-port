@@ -1918,6 +1918,26 @@ void __stdcall D3DDevice_EndPush(uint32_t *pPush)
     pb_flush();
 }
 
+// Dead or Alive 1 Ultimate draws with Begin / SetVertexData4f / SetVertexDataColor / End: the two in the middle run
+// natively (they write NV097 methods at the device's put pointer and call MakeSpace past the threshold), this one writes
+// SET_BEGIN_END as the library's does (0x166A90 in Doa1.xbe; the state it sends first is the host draw's here).
+uint32_t *__stdcall D3DDevice_MakeSpace()
+{
+    DTRACE("");
+    pb_flush();
+    pb_reset();
+    return dev_field<uint32_t *>(DEV_PUT);
+}
+
+void __stdcall D3DDevice_Begin(uint32_t PrimitiveType)
+{
+    DTRACE("%u", PrimitiveType);
+    uint32_t *put = D3DDevice_BeginPush(2);
+    put[0] = 0x000417FC;
+    put[1] = PrimitiveType;
+    dev_field<uint32_t *>(DEV_PUT) = put + 2;
+}
+
 void __stdcall D3DDevice_End()
 {
     DTRACE("");
@@ -3769,6 +3789,213 @@ void __stdcall D3D_BlockOnTime(uint32_t Time, BOOL MakeSpace) { DTRACE("%u, %d",
 
 // ---- the replacements, by name (the HLE tables: d3d/dispatch.h) ----
 
+// ---- functions only plain D3D8 programs call (Dead or Alive Ultimate) ----
+// What the host does is complete when the call returns, so there is nothing to wait for or to kick off but the inline
+// push buffer. Getters whose device field the HLE does not keep answer from its own state.
+
+void vis_begin();
+void __stdcall D3DDevice_BeginVisibilityTest()
+{
+    DTRACE("");
+    pb_flush();
+    vis_begin();
+}
+
+// The GPU calls back as it reaches the command, after the draws before it: here they are done.
+void __stdcall D3DDevice_InsertCallback(uint32_t Type, void(__cdecl *pCallback)(uint32_t), uint32_t Context)
+{
+    DTRACE("%u, %p, 0x%x", Type, pCallback, Context);
+    pb_flush();
+    if (pCallback) pCallback(Context);
+}
+
+uint32_t __stdcall D3DDevice_InsertFence()
+{
+    DTRACE("");
+    return D3D_SetFence(0);
+}
+void __stdcall D3DDevice_BlockOnFence(uint32_t Fence) { DTRACE("%u", Fence); }
+void __stdcall D3DDevice_KickPushBuffer()
+{
+    DTRACE("");
+    pb_flush();
+}
+void __stdcall D3D_KickOffAndWaitForIdle()
+{
+    DTRACE("");
+    pb_flush();
+}
+
+// The tiles only change how the GPU reaches memory; GetTile reads back what was set
+void __stdcall D3DDevice_SetTile(uint32_t Index, const uint32_t *pTile)
+{
+    DTRACE("%u, %p", Index, pTile);
+    if (Index >= 8) return;
+    uint32_t *t = (uint32_t *)(g_dev + DEV_TILES) + Index * 6;
+    if (pTile && pTile[1]) memcpy(t, pTile, 24);
+    else memset(t, 0, 24);
+}
+
+// Filters of the TV encoder
+void __stdcall D3DDevice_SetFlickerFilter(uint32_t Filter) { DTRACE("%u", Filter); }
+void __stdcall D3DDevice_SetSoftDisplayFilter(BOOL Enable) { DTRACE("%d", Enable); }
+
+// D3DDevice_CopyRects: the GPU's 2D copy. Between surfaces drawn into it is done on the host targets (the destination gets
+// one, which its texture headers then find); otherwise in Xbox memory.
+HRESULT __stdcall D3DDevice_CopyRects(Surface *pSource, const RECT *pSourceRects, uint32_t cRects, Surface *pDest, const POINT *pDestPoints)
+{
+    DTRACE("%p, %p, %u, %p, %p", pSource, pSourceRects, cRects, pDest, pDestPoints);
+    pb_flush();
+    uint32_t sw, sh, dw, dh;
+    surface_size(pSource, &sw, &sh);
+    surface_size(pDest, &dw, &dh);
+    RECT whole = {0, 0, (LONG)sw, (LONG)sh};
+    if (!pSourceRects || !cRects) cRects = 1;
+    auto it = g_rts.find(mem_key(pSource->Data, sw, sh));
+    static int logged;
+    if (logged++ < 8)
+        logf("[d3d] CopyRects %ux%u 0x%08x -> %ux%u 0x%08x, %u rects%s: %s", sw, sh, pSource->Data, dw, dh, pDest->Data, cRects,
+             pSourceRects ? "" : " (whole)", it != g_rts.end() && it->second.tex ? "host target" : "memory");
+    auto each = [&](auto &&copy) {
+        for (uint32_t i = 0; i < cRects; i++) {
+            RECT r = pSourceRects ? pSourceRects[i] : whole;
+            POINT p = pDestPoints ? pDestPoints[i] : POINT{r.left, r.top};
+            r.right = std::min<LONG>({r.right, (LONG)sw, r.left + (LONG)dw - p.x});
+            r.bottom = std::min<LONG>({r.bottom, (LONG)sh, r.top + (LONG)dh - p.y});
+            if (r.right > r.left && r.bottom > r.top) copy(r, p);
+        }
+    };
+    if (it != g_rts.end() && it->second.tex) {
+        HostRT &d = host_rt(pDest), &s = host_rt(pSource); // (the map keeps its elements in place)
+        ms_resolve(s);
+        ms_resolve(d);
+        IDirect3DSurface9 *from = nullptr, *to = nullptr;
+        if (d.tex && SUCCEEDED(s.tex->GetSurfaceLevel(0, &from)) && SUCCEEDED(d.tex->GetSurfaceLevel(0, &to))) {
+            host3d::end_scene();
+            each([&](const RECT &r, POINT p) {
+                auto at = [](LONG v, float k) { return (LONG)lroundf(v * k); };
+                RECT a = {at(r.left, s.sx), at(r.top, s.sy), at(r.right, s.sx), at(r.bottom, s.sy)};
+                RECT b = {at(p.x, d.sx), at(p.y, d.sy), at(p.x + r.right - r.left, d.sx), at(p.y + r.bottom - r.top, d.sy)};
+                bool same = a.right - a.left == b.right - b.left && a.bottom - a.top == b.bottom - b.top;
+                HRESULT hr = host3d::dev()->StretchRect(from, &a, to, &b, same ? D3DTEXF_POINT : D3DTEXF_LINEAR);
+                if (FAILED(hr)) KNOTE_ONCE("CopyRects: StretchRect failed (0x%08lx)", (unsigned long)hr);
+            });
+            ms_tex_written(d);
+        }
+        if (from) from->Release();
+        if (to) to->Release();
+        g_owner[mem_key(pDest->Data, dw, dh)] = Owner::Color;
+        d.epoch++;
+        return D3D_OK;
+    }
+    const uint32_t sf = (pSource->Format >> FMT_FORMAT_SHIFT) & 0xFF, df = (pDest->Format >> FMT_FORMAT_SHIFT) & 0xFF;
+    const FormatInfo &fi = format_info(sf);
+    if (!fi.linear || !format_info(df).linear || fi.bpp != format_info(df).bpp) {
+        KNOTE_ONCE("CopyRects in memory between formats 0x%x and 0x%x: not done", sf, df);
+        return D3D_OK;
+    }
+    const uint32_t sp = (((pSource->Size >> SIZE_PITCH_SHIFT) & 0xFF) + 1) * 64, dp = (((pDest->Size >> SIZE_PITCH_SHIFT) & 0xFF) + 1) * 64;
+    each([&](const RECT &r, POINT p) {
+        for (LONG y = 0; y < r.bottom - r.top; y++)
+            memcpy((uint8_t *)phys_to_virt(pDest->Data) + (p.y + y) * dp + p.x * fi.bpp / 8,
+                   (const uint8_t *)phys_to_virt(pSource->Data) + (r.top + y) * sp + r.left * fi.bpp / 8, (r.right - r.left) * fi.bpp / 8);
+    });
+    if (pDest->Parent) texture_mark_dirty(pDest->Parent);
+    if (pDest == g_backbuffer) backbuffer_cpu_lock();
+    return D3D_OK;
+}
+
+// D3DDevice_PersistDisplay: the front buffer's picture kept in a surface the kernel remembers (AvSetSavedDataAddress), over
+// a Reset or the start of another program. Dead or Alive 2 Ultimate copies it into the new back buffer after it changes to
+// or from supersampling (0x2823F0: CopyRects, or its own loop in memory), so the picture stays until the next frame.
+HRESULT __stdcall D3DDevice_PersistDisplay()
+{
+    DTRACE("");
+    static Surface *kept;
+    if (!g_frontbuffer) return 0x80004005; // E_FAIL, as the library without a picture
+    if (!kept) kept = make_surface(g_width, g_height, XFMT_LIN_A8R8G8B8);
+    D3DDevice_CopyRects(g_frontbuffer, nullptr, 0, kept, nullptr);
+    HostRT &h = host_rt(kept);
+    IDirect3DTexture9 *small_rt = scratch_rt(g_width, g_height);
+    IDirect3DSurface9 *from = nullptr, *to = nullptr, *sys = cpu_rt_sys(g_width, g_height);
+    D3DLOCKED_RECT lr;
+    if (h.tex && small_rt && sys && SUCCEEDED(h.tex->GetSurfaceLevel(0, &from)) && SUCCEEDED(small_rt->GetSurfaceLevel(0, &to)) &&
+        SUCCEEDED(host3d::dev()->StretchRect(from, nullptr, to, nullptr, D3DTEXF_LINEAR)) &&
+        SUCCEEDED(host3d::dev()->GetRenderTargetData(to, sys)) && SUCCEEDED(sys->LockRect(&lr, nullptr, D3DLOCK_READONLY))) {
+        const uint32_t pitch = (((kept->Size >> SIZE_PITCH_SHIFT) & 0xFF) + 1) * 64;
+        for (int y = 0; y < g_height; y++)
+            memcpy((uint8_t *)phys_to_virt(kept->Data) + y * pitch, (const uint8_t *)lr.pBits + y * lr.Pitch, g_width * 4);
+        sys->UnlockRect();
+    }
+    if (from) from->Release();
+    if (to) to->Release();
+    xk::AvSetSavedDataAddress(kept);
+    return D3D_OK;
+}
+
+// D3DDevice_SwitchTexture(Method, Data, Format): a stage's texture address and format pushed without the rest of
+// SetTexture, from one texture's header to another's of the same kind (Dead or Alive 2 Ultimate's particles and flames,
+// stage 3: 0x81BC0). It lasts until the stage's next SetTexture. The caches here go by header, so each texture seen this
+// way gets one.
+void __stdcall D3DDevice_SwitchTexture(uint32_t Method, uint32_t Data, uint32_t Format)
+{
+    DTRACE("0x%x, 0x%x, 0x%x", Method, Data, Format);
+    const uint32_t reg = Method & 0x1FFC, stage = (reg - 0x1B00) / 0x40;
+    if (reg < 0x1B00 || stage >= 4 || (reg & 0x3F)) {
+        KNOTE_ONCE("SwitchTexture: method 0x%x is not a stage's texture address", Method);
+        return;
+    }
+    pb_flush();
+    static std::unordered_map<uint64_t, PixelContainer *> made;
+    PixelContainer *&h = made[(uint64_t)Data << 32 | Format];
+    if (!h) {
+        h = new PixelContainer();
+        h->Common = 1 | (RTYPE_TEXTURE << COMMON_TYPE_SHIFT);
+        h->Data = Data;
+        h->Format = Format;
+    }
+    if (g_st.textures[stage] && g_st.textures[stage] != h) h->Size = ((PixelContainer *)g_st.textures[stage])->Size; // a linear texture's
+    g_st.textures[stage] = h;
+}
+
+// Register -96..95, as D3D8 counts them; the library's copy (and the HLE's) starts at -96
+void __stdcall D3DDevice_GetVertexShaderConstant(int32_t Register, void *pConstantData, uint32_t ConstantCount)
+{
+    DTRACE("%d, %p, %u", Register, pConstantData, ConstantCount);
+    if (Register < -96 || Register + (int)ConstantCount > 96) return;
+    memcpy(pConstantData, g_st.vs_constants[Register + 96], ConstantCount * 16);
+}
+
+void __stdcall D3DDevice_GetVertexShader(uint32_t *pHandle)
+{
+    DTRACE("%p", pHandle);
+    *pHandle = g_st.vertex_shader;
+}
+void __stdcall D3DDevice_GetPixelShader(uint32_t *pHandle)
+{
+    DTRACE("%p", pHandle);
+    *pHandle = g_st.pixel_shader;
+}
+Resource *__stdcall D3DDevice_GetTexture2(uint32_t Stage)
+{
+    DTRACE("%u", Stage);
+    Resource *t = Stage < 4 ? g_st.textures[Stage] : nullptr;
+    if (t) t->Common++;
+    return t;
+}
+Palette *__stdcall D3DDevice_GetPalette2(uint32_t Stage)
+{
+    DTRACE("%u", Stage);
+    Palette *p = Stage < 4 ? g_st.palettes[Stage] : nullptr;
+    if (p) p->Common++;
+    return p;
+}
+void __stdcall D3DDevice_GetMaterial(D3DMATERIAL9 *pMaterial)
+{
+    DTRACE("%p", pMaterial);
+    *pMaterial = g_material;
+}
+
 // The vblank / swap callbacks: BLACK and Ninja Gaiden Black write the device fields inline (LTCG); the bundled
 // programs (plain D3D8) call the setters. The vblank thread and Swap call what the fields hold.
 void __stdcall D3DDevice_SetVerticalBlankCallback(void *cb)
@@ -3789,6 +4016,26 @@ static const HleImpl kImpls[] = {
     HLE_IMPL(Direct3D_EnumAdapterModes),
     HLE_IMPL(Direct3D_CreateDevice),
     HLE_IMPL(D3DDevice_Reset),
+    HLE_IMPL(D3DDevice_MakeSpace),
+    HLE_IMPL(D3DDevice_Begin),
+    HLE_IMPL(D3DDevice_BeginVisibilityTest),
+    HLE_IMPL(D3DDevice_InsertCallback),
+    HLE_IMPL(D3DDevice_InsertFence),
+    HLE_IMPL(D3DDevice_BlockOnFence),
+    HLE_IMPL(D3DDevice_KickPushBuffer),
+    HLE_IMPL(D3D_KickOffAndWaitForIdle),
+    HLE_IMPL(D3DDevice_SetTile),
+    HLE_IMPL(D3DDevice_SetFlickerFilter),
+    HLE_IMPL(D3DDevice_SetSoftDisplayFilter),
+    HLE_IMPL(D3DDevice_CopyRects),
+    HLE_IMPL(D3DDevice_PersistDisplay),
+    HLE_IMPL(D3DDevice_SwitchTexture),
+    HLE_IMPL(D3DDevice_GetVertexShaderConstant),
+    HLE_IMPL(D3DDevice_GetVertexShader),
+    HLE_IMPL(D3DDevice_GetPixelShader),
+    HLE_IMPL(D3DDevice_GetTexture2),
+    HLE_IMPL(D3DDevice_GetPalette2),
+    HLE_IMPL(D3DDevice_GetMaterial),
     HLE_IMPL(D3DDevice_Release),
     HLE_IMPL(D3DDevice_GetDisplayMode),
     HLE_IMPL(D3DDevice_GetDisplayFieldStatus),

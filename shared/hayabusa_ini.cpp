@@ -1,0 +1,201 @@
+#include "hayabusa_ini.h"
+
+#include <cstdio>
+#include <cstring>
+
+namespace hini {
+
+namespace {
+
+// The keys every game shares (the user, 2026-12-12: the online console and its network, the graphics card, the
+// console's language and sound, the CPU cores and the fixed clock; UPnP and the voice devices with the online group).
+// online_lan / online_lan_ip: this PC's network like UPnP (the user did not name them; docs/37 §18).
+// The graphics card is Windows' per-program preference, not a hayabusa.ini key (the launcher writes every program's).
+const char *const kGlobal[] = {
+    "language",       "audio_mode",        "audio_ac3",       "audio_dts",          // the console's language and sound
+    "online_eeprom",  "online_hdd",        "online_dns",      "online_dns_mode",    // the online console, its DNS
+    "online_insigniadns", "online_lan",    "online_lan_ip",   "online_upnp",        // and this PC's network
+    "voice_microphone", "voice_speaker",                                            // the voice devices
+    "multicore",      "timer_vblank",                                               // the CPU cores, the fixed clock
+};
+
+const std::vector<const char *> kSections = {"black", "ng04", "doa1u", "doa2u", "doa3", "doax"};
+
+bool ninja_gaiden(const char *section) { return !strcmp(section, "black") || !strcmp(section, "ng04"); }
+
+bool starts(const std::string &s, const char *prefix) { return !s.compare(0, strlen(prefix), prefix); }
+
+std::string trim(const std::string &s)
+{
+    size_t b = s.find_first_not_of(" \t\r\n");
+    if (b == std::string::npos) return "";
+    return s.substr(b, s.find_last_not_of(" \t\r\n") - b + 1);
+}
+
+// "[name]" -> name; "" when the line is no section header
+std::string header_of(const std::string &line)
+{
+    std::string t = trim(line);
+    return t.size() > 2 && t.front() == '[' && t.back() == ']' ? trim(t.substr(1, t.size() - 2)) : "";
+}
+
+const std::vector<std::string> *section_lines(const File &f, const char *section)
+{
+    for (const auto &s : f.sections)
+        if (s.first == section) return &s.second;
+    return nullptr;
+}
+
+} // namespace
+
+const std::vector<const char *> &game_sections() { return kSections; }
+
+bool is_global(const std::string &key)
+{
+    for (const char *k : kGlobal)
+        if (key == k) return true;
+    return false;
+}
+
+bool applies(const char *section, const std::string &key, const std::string &value)
+{
+    if (ninja_gaiden(section)) // no second keyboard player, no four pads, no voice
+        return !(starts(key, "kp1_") || starts(key, "kp2_") || starts(key, "pad1_") || starts(key, "pad2_") ||
+                 starts(key, "pad3_") || starts(key, "pad4_") || key == "pad_ports" || key == "pad_swap" || key == "voice");
+    // Dead or Alive (DOA docs/07): 16:9 or 4:3 only, no screen flashes, Ninja Gaiden's own keys and pad remapping
+    if (key == "aspect") return value == "16:9";
+    return !(key == "move_flash" || starts(key, "kb_") || starts(key, "padmap_"));
+}
+
+std::string key_of(const std::string &line)
+{
+    std::string t = trim(line);
+    if (t.empty() || t[0] == '#' || t[0] == ';' || t[0] == '[') return "";
+    size_t eq = t.find('=');
+    if (eq == std::string::npos) return "";
+    return trim(t.substr(0, eq));
+}
+
+std::string value_of(const std::string &line)
+{
+    size_t eq = line.find('=');
+    return eq == std::string::npos ? "" : trim(line.substr(eq + 1));
+}
+
+File parse(const std::vector<std::string> &in)
+{
+    File f;
+    for (const std::string &raw : in) {
+        std::string l = raw;
+        while (!l.empty() && (l.back() == '\r' || l.back() == '\n')) l.pop_back();
+        std::string h = header_of(l);
+        if (!h.empty()) f.sections.push_back({h, {}});
+        else (f.sections.empty() ? f.head : f.sections.back().second).push_back(l);
+    }
+    return f;
+}
+
+std::vector<std::string> lines(const File &f)
+{
+    std::vector<std::string> out = f.head;
+    for (const auto &s : f.sections) {
+        out.push_back("[" + s.first + "]");
+        out.insert(out.end(), s.second.begin(), s.second.end());
+    }
+    return out;
+}
+
+bool load(const std::wstring &path, File *f)
+{
+    *f = File();
+    FILE *fp = nullptr;
+    if (_wfopen_s(&fp, path.c_str(), L"r") || !fp) return false;
+    std::vector<std::string> in;
+    char buf[1024];
+    while (fgets(buf, sizeof buf, fp)) in.push_back(buf);
+    fclose(fp);
+    *f = parse(in);
+    return true;
+}
+
+bool save(const std::wstring &path, const File &f)
+{
+    FILE *fp = nullptr;
+    if (_wfopen_s(&fp, path.c_str(), L"w") || !fp) return false;
+    for (const std::string &l : lines(f)) fprintf(fp, "%s\n", l.c_str());
+    return fclose(fp) == 0;
+}
+
+std::vector<std::string> lines_for(const File &f, const char *section)
+{
+    if (f.sections.empty()) return f.head; // not in sections yet: the old values are every game's
+    std::vector<std::string> out;
+    for (const std::string &l : f.head)
+        if (is_global(key_of(l))) out.push_back(l);
+    if (const auto *own = section_lines(f, section))
+        for (const std::string &l : *own) {
+            std::string k = key_of(l);
+            if (!k.empty() && !is_global(k)) out.push_back(l); // a global key in a section is not that game's to change
+        }
+    return out;
+}
+
+std::string get(const File &f, const char *section, const std::string &key)
+{
+    std::string v;
+    for (const std::string &l : lines_for(f, section))
+        if (key_of(l) == key) v = value_of(l);
+    return v;
+}
+
+void split_old_values(File &f)
+{
+    if (!f.sections.empty()) return;
+    std::vector<std::string> head, old;
+    for (const std::string &l : f.head) {
+        std::string k = key_of(l);
+        (k.empty() || is_global(k) ? head : old).push_back(l);
+    }
+    if (old.empty()) return; // nothing of a game's own: sections come with the first game key written
+    f.head = head;
+    for (const char *s : kSections) {
+        std::vector<std::string> mine;
+        for (const std::string &l : old)
+            if (applies(s, key_of(l), value_of(l))) mine.push_back(l);
+        f.sections.push_back({s, mine});
+    }
+}
+
+void set_line(File &f, const char *section, const std::string &key, const std::string &line)
+{
+    split_old_values(f);
+    std::vector<std::string> *in = nullptr;
+    if (is_global(key)) in = &f.head;
+    else {
+        for (auto &s : f.sections)
+            if (s.first == section) in = &s.second;
+        if (!in) {
+            f.sections.push_back({section, {}});
+            in = &f.sections.back().second;
+        }
+    }
+    bool done = false;
+    std::vector<std::string> kept;
+    for (std::string &l : *in) {
+        if (key_of(l) == key) {
+            if (done) continue; // a second line of the key (a hand edit): one value is left
+            l = line;
+            done = true;
+        }
+        kept.push_back(l);
+    }
+    if (done) *in = std::move(kept);
+    else {
+        // after the last line that is not blank, so a section's lines stay together
+        size_t at = in->size();
+        while (at > 0 && trim((*in)[at - 1]).empty()) at--;
+        in->insert(in->begin() + at, line);
+    }
+}
+
+} // namespace hini

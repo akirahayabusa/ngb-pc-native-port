@@ -2,6 +2,7 @@
 
 #include "build_profile.h"
 #include "common.h"
+#include "hayabusa_ini.h"
 #include "input/padkeys.h"
 #include "port_files.h"
 
@@ -21,6 +22,7 @@ std::wstring ini_file() { return g_cfg.port_dir.empty() ? kSettingsFile : g_cfg.
 std::set<std::string> g_cli; // keys given on the command line
 std::map<std::string, std::string> g_base; // each key's line as the settings stood once loaded (settings_save)
 std::mutex g_lock;           // the menu (window thread) and the exit path may both save
+std::string g_section = "black"; // this game's section of hayabusa.ini (settings_load)
 
 bool cli(const char *key) { return g_cli.count(key) != 0; }
 
@@ -40,8 +42,9 @@ std::vector<std::string> g_cli_lines;  // --set key=value, in order (after those
 void settings_cli_set(const std::string &key_value) { g_cli_lines.push_back(key_value); }
 void settings_cli_flag(const char *key, const std::string &value) { g_flag_lines.push_back(std::string(key) + " = " + value); }
 
-void settings_load()
+void settings_load(const char *section)
 {
+    if (section) g_section = section;
     // --background (scripted runs) reads no hayabusa.ini, so a test's settings come only from its command line; --set
     // gives any of them in hayabusa.ini's own form (2026-11-16: a settings sweep wrote hayabusa.ini, and every run of it
     // ran with the defaults)
@@ -61,13 +64,13 @@ void settings_load()
     if (!g_cfg.background) take_base();
 }
 
+// The global keys and this game's section (a file without sections yet: all its lines, the old values every game
+// starts from; shared/hayabusa_ini.h)
 void load_file()
 {
-    FILE *f = nullptr;
-    if (_wfopen_s(&f, ini_file().c_str(), L"r") || !f) return;
-    char line[1024];
-    while (fgets(line, sizeof line, f)) apply_line(line, false);
-    fclose(f);
+    hini::File f;
+    if (!hini::load(ini_file(), &f)) return;
+    for (const std::string &line : hini::lines_for(f, g_section.c_str())) apply_line(line.c_str(), false);
 }
 
 // ---- the settings, each once: its hayabusa.ini key, how a value is read, how it is written ----
@@ -328,35 +331,27 @@ void settings_save()
 {
     if (g_cfg.background) return;
     std::lock_guard<std::mutex> g(g_lock);
-    std::vector<std::string> file; // hayabusa.ini's lines now
-    FILE *f = nullptr;
-    char line[1024], key[64];
-    if (!_wfopen_s(&f, ini_file().c_str(), L"r") && f) {
-        while (fgets(line, sizeof line, f)) file.push_back(line);
-        fclose(f);
-    }
-    if (file.empty()) file.push_back("# BLACK PC port settings (written by the launcher, the game's menus and on exit)\n");
-    auto find = [&](const std::string &k) -> int {
-        for (size_t i = 0; i < file.size(); i++)
-            if (file[i][0] != '#' && sscanf_s(file[i].c_str(), " %63[^= ]", key, (unsigned)sizeof key) == 1 && k == key) return (int)i;
-        return -1;
-    };
+    hini::File file; // hayabusa.ini now: this game's keys go into its section, the global keys into the head
+    if (!hini::load(ini_file(), &file) || (file.head.empty() && file.sections.empty()))
+        file.head = {"# Hayabusa OG Xbox Collection settings (written by the launcher, the games' menus and on exit).",
+                     "# The lines before the first [section] are every game's; each [game] holds that game's own."};
+    std::set<std::string> have; // the keys this game reads from the file now
+    for (const std::string &l : hini::lines_for(file, g_section.c_str())) have.insert(hini::key_of(l));
     // The base follows what this run last wrote: a setting changed and changed back within one run (Alt+Enter to
     // fullscreen and back to a window) was saved at the first change, then matched the value read at the start and was
     // not written again, so the file kept the in-between value (hayabusa.ini said fullscreen while the game closed
     // windowed; 2026-11-23, the 2.2.37.9 Alt+Enter test).
     for (auto &kv : all_lines()) {
         if (cli(kv.first.c_str())) continue;
-        int at = find(kv.first);
         auto base = g_base.find(kv.first);
         bool changed = base == g_base.end() || base->second != kv.second;
-        if (at < 0) file.push_back(kv.second);
-        else if (changed) file[at] = kv.second;
-        if (at < 0 || changed) g_base[kv.first] = kv.second;
+        if (have.count(kv.first) && !changed) continue;
+        std::string line = kv.second;
+        while (!line.empty() && (line.back() == '\n' || line.back() == '\r')) line.pop_back();
+        hini::set_line(file, g_section.c_str(), kv.first, line);
+        g_base[kv.first] = kv.second;
     }
-    if (_wfopen_s(&f, ini_file().c_str(), L"w") || !f) return;
-    for (const std::string &l : file) fputs(l.c_str(), f);
-    fclose(f);
+    hini::save(ini_file(), file);
 }
 
 void write_all(FILE *f)

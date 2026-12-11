@@ -65,6 +65,7 @@ add_library(hayabusa SHARED
   src/games/black/input/mouselook.cpp
   src/games/black/input/autoaim.cpp
   src/games/black/input/bindings.cpp
+  ../shared/hayabusa_ini.cpp
   ../shared/keynames.cpp
   ../shared/sha256.cpp
   src/input/padkeys.cpp
@@ -229,7 +230,7 @@ add_executable(launcher WIN32 ../launcher/src/main.cpp ../launcher/src/strings.c
 target_include_directories(launcher PRIVATE ../shared) # known_xbes.inc, padlayout.h, keynames: what the loader reads too
 # Tests of the code the loader and the launcher share, run by every build (a failure fails it; docs/34): the key names
 # and the layout (tests/shared_tests.cpp). Not packed.
-add_executable(shared_tests ../tests/shared_tests.cpp ../shared/keynames.cpp ../shared/sha256.cpp)
+add_executable(shared_tests ../tests/shared_tests.cpp ../shared/keynames.cpp ../shared/sha256.cpp ../shared/hayabusa_ini.cpp)
 target_link_libraries(shared_tests PRIVATE bcrypt)
 target_include_directories(shared_tests PRIVATE ../shared)
 target_compile_options(shared_tests PRIVATE /W3 /utf-8 /EHsc)

@@ -466,7 +466,7 @@ bool parse_args()
     g_cfg.game_dir = slash == std::wstring::npos ? L"." : target.substr(0, slash);
     if (g_cfg.hdd_dir.empty()) g_cfg.hdd_dir = g_cfg.port_dir + L"\\savedata";
     if (g_cfg.log_path.empty()) g_cfg.log_path = g_cfg.port_dir + L"\\" + kLogFile;
-    settings_load(); // hayabusa.ini in the port folder; flags given above keep their values
+    settings_load(g_stub->ini_section); // hayabusa.ini in the port folder, this game's section; flags given above keep their values
     if (g_cfg.symbols_path.empty() && GetFileAttributesW(L"notes\\functions.csv") != INVALID_FILE_ATTRIBUTES)
         g_cfg.symbols_path = L"notes\\functions.csv";
     return true;

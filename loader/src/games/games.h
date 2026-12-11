@@ -49,6 +49,7 @@ struct StubProgram {
     const char *exe;           // its file name, for the log
     uint32_t title_id;         // its game's; 0: any
     const wchar_t *ini_key;    // launcher.ini [launcher]'s key for the installed game's program
+    const char *ini_section;   // hayabusa.ini's section for this game's own settings (shared/hayabusa_ini.h game_sections)
     const wchar_t *const *paths; // else these beside the program, the first one if none is there
     size_t path_count;
     std::string (*not_found)(const std::string &path, const std::string &err);

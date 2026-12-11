@@ -11,6 +11,7 @@
 #include <set>
 #include <string>
 
+#include "hayabusa_ini.h"
 #include "keynames.h"
 #include "padlayout.h"
 #include "sha256.h"
@@ -27,6 +28,83 @@ static std::string lower(std::string s)
 {
     for (char &c : s) c = (char)tolower((unsigned char)c);
     return s;
+}
+
+// hayabusa.ini's sections (shared/hayabusa_ini.cpp; docs/37 §18 5.1): a game reads the global keys and its own
+// section, never another game's; an old file without sections is every game's until the first write shares it out
+static void expect(const char *what, const std::string &got, const std::string &want)
+{
+    if (got != want) fail(what, "\"" + got + "\", wanted \"" + want + "\"");
+}
+
+static void hayabusa_ini_tests()
+{
+    using namespace hini;
+    // an old file (black.ini carried over, or a DOA 1.x hayabusa.ini): no sections
+    const std::vector<std::string> old = {"# BLACK PC port settings", "language = 2", "aspect = 21:9", "msaa = 4",
+                                          "move_flash = 0", "kb_a = J", "kp1_a = K", "online = 1", "online_upnp = 1"};
+    File f = parse(old);
+    expect("old file: Black reads its aspect", get(f, "black", "aspect"), "21:9");
+    expect("old file: DOA2 reads the same starting values", get(f, "doa2u", "msaa"), "4");
+    expect("old file: a global key", get(f, "doax", "language"), "2");
+    if (lines(f) != old) fail("old file", "not written back as it was read");
+
+    // the first write shares the old values out
+    set_line(f, "doa2u", "msaa", "msaa = 8");
+    expect("after the write: DOA2's own", get(f, "doa2u", "msaa"), "8");
+    expect("after the write: Black keeps the old value", get(f, "black", "msaa"), "4");
+    expect("after the write: 2004 too", get(f, "ng04", "msaa"), "4");
+    expect("after the write: DOA3 too", get(f, "doa3", "msaa"), "4");
+    expect("DOA has no 21:9: its default", get(f, "doa3", "aspect"), "");
+    expect("Black keeps 21:9", get(f, "black", "aspect"), "21:9");
+    expect("DOA has no screen-flash setting", get(f, "doa1u", "move_flash"), "");
+    expect("Ninja Gaiden's keys stay Ninja Gaiden's", get(f, "doax", "kb_a"), "");
+    expect("Ninja Gaiden has no second keyboard player", get(f, "black", "kp1_a"), "");
+    expect("DOA keeps its player's keys", get(f, "doa2u", "kp1_a"), "K");
+    expect("the online switch is each game's", get(f, "ng04", "online"), "1");
+    expect("a global key after the split", get(f, "black", "online_upnp"), "1");
+    if (f.sections.size() != game_sections().size()) fail("the split", std::to_string(f.sections.size()) + " sections");
+    for (const std::string &l : f.head)
+        if (!key_of(l).empty() && !is_global(key_of(l))) fail("the head keeps a game's key", l);
+    if (f.head.empty() || f.head[0] != "# BLACK PC port settings") fail("the head", "lost its comment");
+
+    // one game's change is not another's
+    set_line(f, "black", "aspect", "aspect = 16:10");
+    expect("Black changed", get(f, "black", "aspect"), "16:10");
+    expect("2004 did not", get(f, "ng04", "aspect"), "21:9");
+    // a global change is every game's, written once in the head
+    set_line(f, "doa3", "language", "language = 5");
+    expect("language from DOA3", get(f, "black", "language"), "5");
+    int n = 0;
+    for (const std::string &l : lines(f)) n += key_of(l) == "language";
+    if (n != 1) fail("a global key", std::to_string(n) + " lines");
+
+    // written and read again: the same
+    File g = parse(lines(f));
+    for (const char *s : game_sections())
+        if (lines_for(g, s) != lines_for(f, s)) fail("read back", s);
+
+    // a game with no section of its own in a file with sections: the global keys and its defaults, nobody else's
+    File h = parse({"language = 3", "[black]", "aspect = 16:10"});
+    expect("no section: no other game's value", get(h, "doa3", "aspect"), "");
+    expect("no section: the global keys", get(h, "doa3", "language"), "3");
+    set_line(h, "doa3", "aspect", "aspect = 4:3");
+    expect("its section made", get(h, "doa3", "aspect"), "4:3");
+    expect("Black's untouched", get(h, "black", "aspect"), "16:10");
+    // a global key written by hand into a section is not that game's to change
+    File k = parse({"language = 3", "[black]", "language = 7"});
+    expect("a global key in a section", get(k, "black", "language"), "3");
+    // a key twice (a hand edit): the later wins when read; one line once written
+    File d = parse({"[black]", "fov = 80", "fov = 90"});
+    expect("twice: the later", get(d, "black", "fov"), "90");
+    set_line(d, "black", "fov", "fov = 95");
+    n = 0;
+    for (const std::string &l : lines(d)) n += key_of(l) == "fov";
+    if (n != 1) fail("twice", std::to_string(n) + " lines after a write");
+    // an old file with only global keys stays without sections until a game key is written
+    File o = parse({"language = 4"});
+    split_old_values(o);
+    if (!o.sections.empty()) fail("only global keys", "sections made");
 }
 
 int main()
@@ -78,6 +156,8 @@ int main()
     if (sha256_file(path) != sha256_hex("abc", 3)) fail("sha256", "a file");
     DeleteFileW(path);
     if (!sha256_file(L"").empty()) fail("sha256", "no file");
+
+    hayabusa_ini_tests();
 
     if (g_failed) {
         printf("shared_tests: %d failed\n", g_failed);

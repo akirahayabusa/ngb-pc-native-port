@@ -154,3 +154,4 @@ tools/
 （每步做完记一行：提交号、检查结果、发现的问题。）
 
 - 第 1 步（2026-12-11）：329d64b `--frame-hashes`；`tools/fingerprint.py`、`check_layers.py`（ALLOWED 29 项待第 2–3 步清掉）、`ngb_checks.ps1` 的 -SaveFingerprints / -FingerprintBaseline / -Only。反例：关雾（`--no-fog`）两次运行都判为不同——绘制状态缺 53%（画面、声音、着色器不变：标题画面不用雾，雾是渲染状态不在着色器里）；正常运行对三次基线缺 0.9%。
+- 第 2 步（2026-12-11）：712035d `Game` 加 DOA 四作、`Program::Boot`；5335c59 BLACK 改由 `games.h` 的 GameHooks（PC 输入、测试键 / 提示、视野缩放、interval TWO、屏幕偏移基数）和 `settings_add_lines` 接入，`check_layers` 允许名单 29 → 12。运行验证待指纹基线建完后对照。

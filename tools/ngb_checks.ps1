@@ -1,7 +1,7 @@
 # The checks a release must pass (tools\make_release.ps1 runs them on the package's own files before it zips them;
 # docs/33 stage 0). Throws at the first failure.
 #   1. the launcher: no click area drawn that nothing handles (check_launcher_hits.py); the loader: no game address
-#      written into its shared code (check_addresses.py)
+#      written into its shared code (check_addresses.py), its layers in their order (check_layers.py)
 #   2. the launcher draws its 9 pages for both games in both languages (--snap) and exits cleanly; with -LauncherBaseline
 #      the pictures must be the same pixel for pixel as those saved there (-SaveLauncher <folder> saves them).
 #      -LauncherFull adds what opens over the pages: the "?" panels, the confirmations, the drop-down lists (for a change
@@ -17,12 +17,20 @@
 #      -GameBaseline <folder>.
 #      The bundled programs found beside them (shared/known_xbes.inc, need Bundled: Black's arcade game, the SNES trilogy)
 #      run too, for -BundledSeconds, started as their game starts them (a launch data page); no load meter needed there.
+#   4. with -SaveFingerprints <folder> or -FingerprintBaseline <folder>, each main program (and title update) runs again
+#      -FingerprintRuns times for -FingerprintSeconds: fixed game clock, videos skipped, no seed files, every frame's
+#      picture hashed, the sound recorded (tools/fingerprint.py: what a run shows, and whether a new run shows what all
+#      the baseline's runs show; docs/35 step 1). -SaveFingerprints adds the runs to <folder>\<game>\run<n>.json (a
+#      baseline is at least 2 runs, better 3: run it again to add more); -FingerprintBaseline compares each with them.
+#      -Only <names> keeps the games whose folder names are given (e.g. x21,ng04).
 # The games run on the integrated GPU (-Gpu 1, Windows' per-program preference, removed afterwards; 2 = the dedicated one).
 #   tools\ngb_checks.ps1 -Bin <folder of the programs> -Games <folder> [-Ng04UpdateHdd <hdd>] [-NoGames] [-Seconds 40] [-BundledSeconds 20]
 param([Parameter(Mandatory = $true)][string]$Bin, [string]$Games, [string[]]$Ng04UpdateHdd, [switch]$NoGames, [int]$Seconds = 40,
       [int]$BundledSeconds = 20,
       [int]$Gpu = 1, [string]$LauncherBaseline, [string]$SaveLauncher, [switch]$LauncherFull,
-      [string]$SaveGames, [string]$GameBaseline)
+      [string]$SaveGames, [string]$GameBaseline,
+      [string]$SaveFingerprints, [string]$FingerprintBaseline, [int]$FingerprintRuns = 1, [int]$FingerprintSeconds = 150,
+      [string[]]$Only)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $Bin = (Resolve-Path -LiteralPath $Bin).Path
@@ -34,6 +42,9 @@ if ($LauncherBaseline) { $LauncherBaseline = (Resolve-Path -LiteralPath $Launche
 if ($GameBaseline) { $GameBaseline = (Resolve-Path -LiteralPath $GameBaseline).Path }
 if ($SaveGames) { $SaveGames = [IO.Path]::GetFullPath((Join-Path (Get-Location).Path $SaveGames)) }
 if ($SaveLauncher) { $SaveLauncher = [IO.Path]::GetFullPath((Join-Path (Get-Location).Path $SaveLauncher)) }
+if ($SaveFingerprints) { $SaveFingerprints = [IO.Path]::GetFullPath((Join-Path (Get-Location).Path $SaveFingerprints)) }
+if ($FingerprintBaseline) { $FingerprintBaseline = (Resolve-Path -LiteralPath $FingerprintBaseline).Path }
+$Only = @($Only | ForEach-Object { $_ -split ',' } | Where-Object { $_ })
 if (-not $Games -and -not $NoGames) { throw 'name the unpacked games with -Games <folder>, or say -NoGames to leave the game checks out' }
 # On the project's drive, not C:
 $work = "$root\dist\_checks-$PID"
@@ -46,6 +57,9 @@ try {
     # 1b: no game address written into the loader's shared code (check_addresses.py; docs/33 stage 1)
     & python -I "$root\tools\check_addresses.py"
     if ($LASTEXITCODE) { throw "a game's address is written into the loader's shared code" }
+    # 1c: the loader's layers in their order (check_layers.py; docs/35 §2.1)
+    & python -I "$root\tools\check_layers.py"
+    if ($LASTEXITCODE) { throw "the loader's shared code reaches into a game's files or asks which game it runs" }
 
     # 2: a copy of the launcher in a folder of its own (it writes launcher.ini beside itself). A game program running
     # anywhere adds "the game is running" to the settings pages, so the pictures would not compare: refused then.
@@ -132,6 +146,7 @@ try {
         foreach ($dir in Get-ChildItem -LiteralPath $Games -Directory | Sort-Object Name) {
             $x = Join-Path $dir.FullName 'default.xbe'
             if (-not (Test-Path -LiteralPath $x)) { continue }
+            if ($Only -and $Only -notcontains $dir.Name) { continue }
             if (@(Get-ChildItem -LiteralPath $dir.FullName -File).Count + @(Get-ChildItem -LiteralPath $dir.FullName -Directory).Count -lt 6) {
                 Write-Warning "$($dir.Name): default.xbe without the game's files, skipped"
                 continue
@@ -155,30 +170,36 @@ try {
             }
         }
         if (-not $runs) { throw "no installed game under $Games" }
-        foreach ($r in $runs) {
-            $xbe = Join-Path $Games $r.xbe
-            # the program, its runtime and seed files in a folder of their own (the caches it writes stay there)
+        # One run of $r in $work\game: the program, its runtime and (with $seeds) the seed files in a folder of their own
+        # (the caches it writes stay there), an empty or copied hard disk; returns the exit code. $extra: more options.
+        function Start-Game($r, [int]$secs, [string[]]$extra, [bool]$seeds) {
             $d = "$work\game"
             Remove-Item -Recurse -Force -LiteralPath $d -ErrorAction SilentlyContinue
             New-Item -ItemType Directory -Force $d | Out-Null
             Copy-Item -LiteralPath "$Bin\$($r.exe)", "$Bin\blackrt.dll" $d
-            foreach ($s in 'shader_seed.bin', 'texture_pool.txt', 'draw_states.bin', 'vertex_programs.bin', 'cpu_textures.bin') {
-                $f = if (Test-Path -LiteralPath "$Bin\$s") { "$Bin\$s" } else { "$root\seed\$s" }
-                Copy-Item -LiteralPath $f $d
+            if ($seeds) {
+                foreach ($s in 'shader_seed.bin', 'texture_pool.txt', 'draw_states.bin', 'vertex_programs.bin', 'cpu_textures.bin') {
+                    $f = if (Test-Path -LiteralPath "$Bin\$s") { "$Bin\$s" } else { "$root\seed\$s" }
+                    Copy-Item -LiteralPath $f $d
+                }
             }
             if ($r.hdd) { Copy-Item -Recurse -LiteralPath $r.hdd "$d\hdd" } else { New-Item -ItemType Directory -Force "$d\hdd" | Out-Null }
             $prog = "$d\$($r.exe)"
             Set-ItemProperty $prefs -Name $prog -Value "GpuPreference=$Gpu;"
-            $log = "$d\game.log"
-            $secs = if ($r.page) { $BundledSeconds } else { $Seconds }
-            $more = @()
-            if ($r.page) { New-LaunchPage $r.page $r.title "$d\launch.bin"; $more = @('--launch-data', "`"$d\launch.bin`"") }
+            if ($r.page) { New-LaunchPage $r.page $r.title "$d\launch.bin"; $extra += @('--launch-data', "`"$d\launch.bin`"") }
             try {
                 $proc = Start-Process -FilePath $prog -WorkingDirectory $d -PassThru -ArgumentList (@(
-                    "`"$xbe`"", '--background', '--offline', '--window', '1280x720', '--timeout', $secs, '--shot-every', '100000000',
-                    '--hdd', "`"$d\hdd`"", '--log', "`"$log`"") + $more)
+                    "`"$(Join-Path $Games $r.xbe)`"", '--background', '--offline', '--window', '1280x720', '--timeout', $secs,
+                    '--shot-every', '100000000', '--hdd', "`"$d\hdd`"", '--log', "`"$d\game.log`"") + $extra)
                 if (-not $proc.WaitForExit(($secs + 120) * 1000)) { Stop-Process -Id $proc.Id -Force; throw "$($r.name): still running $($secs + 120) s after start" }
             } finally { Remove-ItemProperty $prefs -Name $prog -ErrorAction SilentlyContinue }
+            $proc.ExitCode
+        }
+        foreach ($r in $runs) {
+            $d = "$work\game"
+            $log = "$d\game.log"
+            $secs = if ($r.page) { $BundledSeconds } else { $Seconds }
+            $exit = Start-Game $r $secs @() $true
             $text = if (Test-Path -LiteralPath $log) { Get-Content -LiteralPath $log -Raw } else { '' }
             $faults = [regex]::Matches($text, 'UNIMPLEMENTED|exiting with code 1 \(unhandled').Count
             $frames = ([regex]::Matches($text, 'frame (\d+) presented') | ForEach-Object { [int]$_.Groups[1].Value } | Measure-Object -Maximum).Maximum
@@ -190,7 +211,7 @@ try {
             if ($faults -or -not $timeout -or $frames -lt 300 -or ($timed -lt 1 -and -not $r.page)) {
                 $keep = "$root\dist\check-$($r.name -replace '[^\w]', '_').log"
                 Copy-Item -LiteralPath $log $keep -ErrorAction SilentlyContinue
-                throw "$($r.name): $faults faults, $([int]$frames) frames, $timed Direct3D functions timed, ran to the timeout: $timeout (exit $($proc.ExitCode); log $keep)"
+                throw "$($r.name): $faults faults, $([int]$frames) frames, $timed Direct3D functions timed, ran to the timeout: $timeout (exit $exit; log $keep)"
             }
             # What the program was given before it started: its build, tables, patches and hooks, as the log's setup lines say
             # (docs/34 §3: a patch quietly not installed shows nowhere else). Kept with -SaveGames, compared with -GameBaseline.
@@ -212,6 +233,31 @@ try {
                 if ($diff) { throw "$($r.name): set up differently from $base`n$(($diff | ForEach-Object { "  $($_.SideIndicator) $($_.InputObject)" }) -join "`n")" }
             }
             "$($r.name): $secs s, $frames frames, $timed Direct3D functions timed, no faults, $($setup.Count) setup lines$(if ($GameBaseline) { ' as the baseline' })"
+
+            # 4: the fingerprint runs (main programs only: a bundled program's picture follows its own timer)
+            if ($r.page -or -not ($SaveFingerprints -or $FingerprintBaseline)) { continue }
+            for ($k = 0; $k -lt $FingerprintRuns; $k++) {
+                $exit = Start-Game $r $FingerprintSeconds @('--timer-vblank', '--skip-videos', '--frame-hashes', "`"$d\hashes.txt`"",
+                                                             '--wav', "`"$d\out.wav`"") $false
+                if (-not (Test-Path -LiteralPath "$d\hashes.txt")) { throw "$($r.name): the fingerprint run wrote no frame hashes (exit $exit)" }
+                $json = "$work\fingerprint.json"
+                & python -I "$root\tools\fingerprint.py" summarize $d $json | Out-Null
+                if ($LASTEXITCODE) { throw "$($r.name): the fingerprint run could not be summarized" }
+                if ($FingerprintBaseline) {
+                    $base = @(Get-ChildItem -LiteralPath "$FingerprintBaseline\$tag" -Filter 'run*.json' -ErrorAction SilentlyContinue | ForEach-Object FullName)
+                    if ($base.Count -lt 2) { throw "$($r.name): no fingerprint baseline in $FingerprintBaseline\$tag (2 runs at least)" }
+                    "$($r.name): fingerprint against $($base.Count) baseline runs"
+                    & python -I "$root\tools\fingerprint.py" compare $json @base
+                    if ($LASTEXITCODE) { throw "$($r.name): its fingerprint does not match the baseline (tools/fingerprint.py)" }
+                }
+                if ($SaveFingerprints) {
+                    New-Item -ItemType Directory -Force "$SaveFingerprints\$tag" | Out-Null
+                    $n = 1
+                    while (Test-Path -LiteralPath "$SaveFingerprints\$tag\run$n.json") { $n++ }
+                    Copy-Item -LiteralPath $json "$SaveFingerprints\$tag\run$n.json"
+                    "$($r.name): fingerprint run $n saved"
+                }
+            }
         }
     } else { Write-Warning 'the games were not run (-NoGames)' }
 } finally {

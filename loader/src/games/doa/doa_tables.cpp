@@ -14,6 +14,7 @@ namespace {
 const AuxLayout kAuxLayoutsDoa[] = {
 #include "games/doa/layout.inc"
 };
+#include "games/doa/xdk_tables.inc" // the xdk layers' (oldxdk.*, x4928.*: found while the layer is on)
 #include "games/doa/device_tables.inc"
 #include "games/doa/resources_tables.inc"
 #include "games/doa/draw_tables.inc"
@@ -29,6 +30,6 @@ void register_doa_hle()
 {
     using namespace xd3d;
     hle_register_generated(hle_span(kAuxFuncsDoa), hle_span(kAuxLayoutsDoa),
-                           {hle_device_table_aux_doa, hle_resource_table_aux_doa, hle_draw_table_aux_doa, hle_dsound_table_aux_doa,
+                           {hle_xdk_table_aux_doa, hle_device_table_aux_doa, hle_resource_table_aux_doa, hle_draw_table_aux_doa, hle_dsound_table_aux_doa,
                             hle_input_table_aux_doa, hle_ngb_extra_table_aux_doa});
 }

@@ -100,6 +100,7 @@ struct BuildProfile {
     const CriLockSites *cri_lock = nullptr; // the CRI middleware's lock (kernel/cri_lock.cpp); nullptr: none
     bool pad_ports = false; // a controller port for each player, the keyboard two players (input/ports.h); false: every PC pad is port 0's
     const VoicePorts *voice = nullptr; // a communicator on player 1's port (input/voice.cpp); nullptr: none
+    bool widescreen_flag_43 = false;   // shown 4:3 when the game asks for no widescreen picture (d3d/device.cpp CreateDevice)
 };
 
 // BLACK (Criterion, NTSC-U): numbers from black-pc NOTES.md.

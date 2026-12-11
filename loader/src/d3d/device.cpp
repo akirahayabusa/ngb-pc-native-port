@@ -9,6 +9,7 @@
 #include "d3d/device.h"
 #include "build_profile.h"
 #include "hooks.h"
+#include "settings.h"
 
 #include "d3d/dispatch.h"
 #include "d3d/draw.h"
@@ -1656,6 +1657,15 @@ HRESULT __stdcall Direct3D_CreateDevice(uint32_t Adapter, uint32_t DeviceType, u
          pp->FullScreen_RefreshRateInHz, pp->FullScreen_PresentationInterval);
     g_width = pp->BackBufferWidth ? pp->BackBufferWidth : 640;
     g_height = pp->BackBufferHeight ? pp->BackBufferHeight : 480;
+    // A program that asks for no widescreen picture (D3DPRESENTFLAG_WIDESCREEN, 0x10) is shown 4:3 when its profile says
+    // so (BuildProfile::widescreen_flag_43; Dead or Alive 1 Ultimate asks for none whatever the console is set to, where 2
+    // asks for one on a widescreen console: shown as 16:9 its picture was stretched). The setting itself stays for the
+    // other programs (marked as given on the command line: not written to the settings file).
+    if (g_cfg.profile && g_cfg.profile->widescreen_flag_43 && g_cfg.widescreen && !(pp->Flags & 0x10)) {
+        logf("[d3d] the game asks for a 4:3 picture");
+        g_cfg.widescreen = false;
+        settings_mark_cli("widescreen");
+    }
     // The window and the host back buffer are the screen-sized output; the game renders into host render
     // targets at Xbox size x render scale, filtered into the back buffer at Swap.
     if (!host3d::open_window(g_cfg.window_w, g_cfg.window_h, g_cfg.widescreen ? g_cfg.aspect_w : 4, g_cfg.widescreen ? g_cfg.aspect_h : 3))

@@ -2521,10 +2521,15 @@ void draw_indexed_up(uint32_t xprim, uint32_t nidx, const uint16_t *idx, const v
     issue_draw(p.type, [&] { host3d::dev()->DrawIndexedPrimitiveUP(p.type, 0, mx - mn + 1, p.count, idx, D3DFMT_INDEX16, src, stride); });
 }
 
+// SetIndices' base vertex during an indexed draw (D3DDevice_DrawIndexedVertices): every stream starts that many vertices
+// later, as in the library. Ninja Gaiden's games never set one (0 in over 4 million indexed draws of x2.1's attract and
+// 2004's chapter 1, 2026-12-11); Dead or Alive's do, and so may the programs that run the library's own SetIndices.
+uint32_t g_draw_base;
+
 const uint8_t *stream_data(uint32_t stream)
 {
     VertexBuffer *vb = g_st.streams[stream].vb;
-    return vb ? (const uint8_t *)phys_to_virt(vb->Data) : nullptr;
+    return vb ? (const uint8_t *)phys_to_virt(vb->Data) + (size_t)g_draw_base * g_st.streams[stream].stride : nullptr;
 }
 
 } // namespace
@@ -3722,6 +3727,10 @@ void __stdcall D3DDevice_DrawIndexedVertices(uint32_t PrimitiveType, uint32_t Ve
     DTRACE("%u, %u, %p", PrimitiveType, VertexCount, pIndexData);
     pb_flush();
     perf::Scope perf_scope(perf::kDraw);
+    struct BaseVertex { // this draw's streams start at the base vertex (stream_data)
+        explicit BaseVertex(uint32_t v) { g_draw_base = v; }
+        ~BaseVertex() { g_draw_base = 0; }
+    } base_vertex(*(const uint32_t *)(g_dev + DEV_BASEVERTEX));
     DrawCtx ctx;
     if (!begin_draw(ctx, PrimitiveType) || !pIndexData || !VertexCount) return;
     if (ctx.path == Path::Prog) {

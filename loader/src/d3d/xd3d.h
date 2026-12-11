@@ -123,6 +123,7 @@ struct Viewport { // D3DVIEWPORT8
 constexpr uint32_t DEV_PUT = 0x0000;          // push buffer write pointer
 constexpr uint32_t DEV_THRESHOLD = 0x0004;    // MakeRequestedSpace when PUT reaches this
 constexpr uint32_t DEV_STATEFLAGS = 0x0008;
+constexpr uint32_t DEV_BASEVERTEX = 0x001C;   // SetIndices' base vertex (D3DDevice_SetIndices, 0x345700 in DOA2.xbe)
 constexpr uint32_t DEV_GPUTIME = 0x002C;      // fence / GPU time
 constexpr uint32_t DEV_SCREENOFFSET_X = 0x0EF8;
 constexpr uint32_t DEV_SCREENOFFSET_Y = 0x0EFC;

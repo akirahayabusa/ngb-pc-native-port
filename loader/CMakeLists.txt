@@ -114,6 +114,7 @@ add_library(blackrt SHARED
   src/xdk/oldxdk.cpp
   src/xdk/x4928.cpp
   src/xdk/xdk.cpp
+  src/kernel/cri_lock.cpp
   src/d3d/device.cpp
   src/d3d/frame_clock.cpp
   src/d3d/display_refresh.cpp

@@ -38,6 +38,12 @@ inline constexpr Wide2D kWide2DNgb = {0x0031DB8C, 0x0013A8E6, 0x00222730, 0x0022
 // 0x212410), each return address after the same call of DrawVerticesUP (0x3B0540), checked in the disassembly.
 inline constexpr Wide2D kWide2DNg04Tu = {0x0030F0EC, 0x00137B26, 0x00212410, 0x002124FA};
 
+// The CRI middleware's (ADX, Sofdec) lock made of thread priorities, which the port replaces by one with an owner
+// (kernel/cri_lock.cpp): its two functions (each checked for its first instruction before it is changed)
+struct CriLockSites {
+    uint32_t lock, unlock;
+};
+
 // The game a build belongs to
 enum class Game : uint8_t {
     Black,            // BLACK (Criterion / EA, 2006; 黑煞), the game black-pc -- this loader's origin -- was written for
@@ -85,6 +91,7 @@ struct BuildProfile {
     // The addresses of the game patches that work at addresses (games/patch_sites.h: the EXIT GAME row, the Live boxes),
     // one set per build of the code; nullptr: none of them (game_features.cpp)
     const PatchSites *patch_sites = nullptr;
+    const CriLockSites *cri_lock = nullptr; // the CRI middleware's lock (kernel/cri_lock.cpp); nullptr: none
 };
 
 // BLACK (Criterion, NTSC-U): numbers from black-pc NOTES.md.

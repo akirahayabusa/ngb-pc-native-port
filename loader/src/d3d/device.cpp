@@ -158,10 +158,29 @@ Surface *make_surface(uint32_t width, uint32_t height, uint32_t xfmt)
     return s;
 }
 
+// The back buffer's multisample type (Reset, CreateDevice): samples across and down. With a supersampling type the back
+// buffer and its depth buffer are that much larger than the front buffer, but the library clamps viewports to the front
+// buffer's size and scales them up itself (SetViewport 0x344E10, D3D_CommonSetMultiSampleModeAndScale 0x347130 in
+// DOA2.xbe): the game draws in front-buffer pixels. The host draws at its own scale instead, so here such a buffer has
+// the front buffer's size, and the one host target serves with supersampling on and off.
+uint32_t g_ss_x = 1, g_ss_y = 1;
+bool g_game_fb; // the game's own frame buffers (game_frame_buffers)
+
 void surface_size(const PixelContainer *s, uint32_t *w, uint32_t *h)
 {
     uint32_t d, l;
     pixel_container_dims(s, w, h, &d, &l);
+    // Dead or Alive 2 Ultimate at times sets their headers' width to the pitch's 768 pixels; the picture is 720 wide in them
+    if (g_game_fb && (s == g_frontbuffer || s == g_backbuffer || s == g_depthbuffer)) {
+        *w = (uint32_t)g_width;
+        *h = (uint32_t)g_height;
+        return;
+    }
+    if (g_ss_x * g_ss_y != 1 && *w == (uint32_t)g_width * g_ss_x && *h == (uint32_t)g_height * g_ss_y &&
+        ((g_backbuffer && s->Data == g_backbuffer->Data) || (g_depthbuffer && s->Data == g_depthbuffer->Data))) {
+        *w = (uint32_t)g_width;
+        *h = (uint32_t)g_height;
+    }
 }
 
 } // namespace
@@ -1508,7 +1527,9 @@ void upload_cpu_backbuffer()
         uint32_t *o = (uint32_t *)((uint8_t *)lr.pBits + y * lr.Pitch);
         const uint8_t *row = src + y * pitch;
         if (!bits16) {
-            memcpy(o, row, w * 4);
+            if (g_ss_x * g_ss_y == 1) memcpy(o, row, w * 4);
+            else // a supersampled buffer: one sample of each pixel (surface_size)
+                for (uint32_t x = 0; x < w; x++) o[x] = ((const uint32_t *)(src + (size_t)y * g_ss_y * pitch))[x * g_ss_x];
             continue;
         }
         const uint16_t *p = (const uint16_t *)row;
@@ -1647,6 +1668,48 @@ HRESULT __stdcall Direct3D_EnumAdapterModes(uint32_t Adapter, uint32_t Mode, Dis
 // builds its view-projection from them).
 constexpr uint32_t DEV_TRANSFORMS = 0x0C60, DEV_VIEWPORT = 0x0EE0;
 
+// D3DPRESENT_PARAMETERS::BufferSurfaces / DepthStencilSurface: frame buffers the game made itself (Dead or Alive 2 Ultimate:
+// one block for its plain and its supersampled buffers). The library copies the surface headers into the device object
+// and works with the copies (CDevice_InitializeFrameBuffers, 0x34BFA2 and 0x34C014 in DOA2.xbe); the game later changes
+// the copies' Size through GetBackBuffer2. False: none given, the library makes them.
+bool game_frame_buffers(const PresentParameters *pp)
+{
+    if (!pp->BufferSurfaces[0]) return false;
+    g_game_fb = true;
+    uint32_t count = (pp->BackBufferCount ? pp->BackBufferCount : 1) + 1; // with the front buffer
+    if (count > 3) count = 3;
+    dev_field<uint32_t>(DEV_FB_COUNT) = count;
+    for (uint32_t i = 0; i < count; i++) {
+        Surface *h = (Surface *)(g_dev + DEV_FB_HEADERS) + i;
+        *h = *pp->BufferSurfaces[i];
+        h->Common++;
+        dev_field<Surface *>(DEV_BACKBUFFER + 4 * i) = h;
+    }
+    g_backbuffer = dev_field<Surface *>(DEV_BACKBUFFER);
+    g_frontbuffer = dev_field<Surface *>(DEV_FRONTBUFFER);
+    g_depthbuffer = nullptr;
+    if (pp->DepthStencilSurface) {
+        g_depthbuffer = (Surface *)(g_dev + DEV_DEPTH_HEADER);
+        *g_depthbuffer = *pp->DepthStencilSurface;
+        g_depthbuffer->Common++;
+    }
+    dev_field<Surface *>(DEV_DEPTHBUFFER) = g_depthbuffer;
+    logf("[d3d] the game's own frame buffers: back 0x%08x, front 0x%08x, depth 0x%08x", g_backbuffer->Data, g_frontbuffer->Data,
+         g_depthbuffer ? g_depthbuffer->Data : 0);
+    return true;
+}
+
+// The multisample type's parts the game can read back (as CDevice_InitializeFrameBuffers sets them, 0x34BF18)
+void set_multisample(const PresentParameters *pp)
+{
+    uint32_t ms = pp->MultiSampleType ? pp->MultiSampleType : 0x11; // D3DMULTISAMPLE_NONE
+    const bool super = (ms & 0x2000) != 0; // 0x1000: multisampling, which needs nothing here
+    g_ss_x = super ? std::max(1u, (ms >> 4) & 0xF) : 1;
+    g_ss_y = super ? std::max(1u, ms & 0xF) : 1;
+    dev_field<float>(0x096C) = (float)((ms >> 4) & 0xF); // back buffer scale x (GetBackBufferScale)
+    dev_field<float>(0x0970) = (float)(ms & 0xF);        // back buffer scale y
+}
+
 HRESULT __stdcall Direct3D_CreateDevice(uint32_t Adapter, uint32_t DeviceType, uint32_t hFocusWindow, uint32_t BehaviorFlags,
                                         PresentParameters *pp, uint8_t **ppDevice)
 {
@@ -1737,12 +1800,15 @@ HRESULT __stdcall Direct3D_CreateDevice(uint32_t Adapter, uint32_t DeviceType, u
     if (bb_fmt != pp->BackBufferFormat || (pp->EnableAutoDepthStencil && z_fmt != pp->AutoDepthStencilFormat))
         logf("[d3d] frame buffers made linear: back buffer format 0x%x -> 0x%x, depth 0x%x -> 0x%x", pp->BackBufferFormat, bb_fmt,
              pp->AutoDepthStencilFormat, z_fmt);
-    g_backbuffer = make_surface(g_width, g_height, bb_fmt);
-    if (pp->EnableAutoDepthStencil)
-        g_depthbuffer = make_surface(g_width, g_height, z_fmt);
+    if (!game_frame_buffers(pp)) {
+        g_backbuffer = make_surface(g_width, g_height, bb_fmt);
+        if (pp->EnableAutoDepthStencil)
+            g_depthbuffer = make_surface(g_width, g_height, z_fmt);
+        g_frontbuffer = make_surface(g_width, g_height, bb_fmt);
+    }
+    set_multisample(pp);
     dev_field<Surface *>(DEV_RENDERTARGET) = g_backbuffer;
     dev_field<Surface *>(DEV_ZBUFFER) = g_depthbuffer;
-    g_frontbuffer = make_surface(g_width, g_height, bb_fmt);
     dev_field<Surface *>(DEV_BACKBUFFER) = g_backbuffer;
     dev_field<Surface *>(DEV_FRONTBUFFER) = g_frontbuffer;
     g_st.render_target = g_backbuffer;
@@ -1767,6 +1833,29 @@ HRESULT __stdcall Direct3D_CreateDevice(uint32_t Adapter, uint32_t DeviceType, u
     kthread_create(nullptr, nullptr, 0, 0, (uint32_t)(uintptr_t)&vblank_thread, 0, 0, false, "vblank");
     logf("[d3d] device object %p, push buffer %p (%u KB), back buffer surface %p, depth surface %p", g_dev, g_push_base,
          PUSH_BYTES / 1024, g_backbuffer, g_depthbuffer);
+    return D3D_OK;
+}
+
+HRESULT __stdcall D3DDevice_SetRenderTarget(Surface *pRenderTarget, Surface *pNewZStencil);
+HRESULT __stdcall D3DDevice_Clear(uint32_t Count, const D3DRECT *pRects, uint32_t Flags, uint32_t Color, float Z, uint32_t Stencil);
+
+// D3DDevice_Reset: new frame buffers, then the back buffer bound and its depth and stencil cleared (0x344720 in DOA2.xbe).
+// Dead or Alive 2 Ultimate resets to change the presentation interval, between interlaced and progressive scan, and to
+// and from its supersampled back buffer; always 720x480. The picture's size on the host does not change.
+HRESULT __stdcall D3DDevice_Reset(PresentParameters *pp)
+{
+    DTRACE("%p", pp);
+    pb_flush();
+    logf("[d3d] Reset: %ux%u fmt 0x%x x%u, ms 0x%x, swap %u, depth %u fmt 0x%x, flags 0x%x, interval 0x%x (frame %u)",
+         pp->BackBufferWidth, pp->BackBufferHeight, pp->BackBufferFormat, pp->BackBufferCount, pp->MultiSampleType, pp->SwapEffect,
+         pp->EnableAutoDepthStencil, pp->AutoDepthStencilFormat, pp->Flags, pp->FullScreen_PresentationInterval, g_frame_count.load());
+    if ((int)pp->BackBufferWidth != g_width || (int)pp->BackBufferHeight != g_height)
+        logf("[d3d] Reset to another size (%dx%d before): not done, the picture keeps its size", g_width, g_height);
+    set_multisample(pp);
+    game_frame_buffers(pp); // none given: the loader's own stay
+    render_state()[XRS_PRESENTATIONINTERVAL] = pp->FullScreen_PresentationInterval;
+    D3DDevice_SetRenderTarget(g_backbuffer, g_depthbuffer);
+    D3DDevice_Clear(0, nullptr, XCLEAR_ZBUFFER | 0x02, 0, 1.0f, 0);
     return D3D_OK;
 }
 
@@ -3699,6 +3788,7 @@ static const HleImpl kImpls[] = {
     HLE_IMPL(Direct3D_GetAdapterModeCount),
     HLE_IMPL(Direct3D_EnumAdapterModes),
     HLE_IMPL(Direct3D_CreateDevice),
+    HLE_IMPL(D3DDevice_Reset),
     HLE_IMPL(D3DDevice_Release),
     HLE_IMPL(D3DDevice_GetDisplayMode),
     HLE_IMPL(D3DDevice_GetDisplayFieldStatus),

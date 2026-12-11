@@ -28,13 +28,12 @@ const wchar_t *const kDoa2Paths[] = {L"game_dou\\DOA2.xbe"};
 const wchar_t *const kDoa3Paths[] = {L"game_doa3\\default.xbe"};
 const wchar_t *const kDoaxPaths[] = {L"game_doax\\default.xbe"};
 
-// The cache partition (cache_<disc> in the saves' folder) comes with --cache-dir (docs/35 step 4): a field then.
 const StubProgram kPrograms[] = {
-    {4, "Dead or Alive 1 Ultimate.exe", 0, L"game_dou", kDoa1Paths, std::size(kDoa1Paths), doa_not_found, nullptr, L"Doa1.xbe", L"savedata"},
-    {5, "Dead or Alive 2 Ultimate.exe", 0, L"game_dou", kDoa2Paths, std::size(kDoa2Paths), doa_not_found, nullptr, L"DOA2.xbe", L"savedata"},
-    {6, "Dead or Alive 3.exe", 0, L"game_doa3", kDoa3Paths, std::size(kDoa3Paths), doa_not_found, nullptr, L"default.xbe", L"savedata"},
+    {4, "Dead or Alive 1 Ultimate.exe", 0, L"game_dou", kDoa1Paths, std::size(kDoa1Paths), doa_not_found, nullptr, L"Doa1.xbe", L"savedata", L"dou"},
+    {5, "Dead or Alive 2 Ultimate.exe", 0, L"game_dou", kDoa2Paths, std::size(kDoa2Paths), doa_not_found, nullptr, L"DOA2.xbe", L"savedata", L"dou"},
+    {6, "Dead or Alive 3.exe", 0, L"game_doa3", kDoa3Paths, std::size(kDoa3Paths), doa_not_found, nullptr, L"default.xbe", L"savedata", L"doa3"},
     {7, "Dead or Alive Xtreme Beach Volleyball.exe", 0, L"game_doax", kDoaxPaths, std::size(kDoaxPaths), doa_not_found, nullptr,
-     L"default.xbe", L"savedata"},
+     L"default.xbe", L"savedata", L"doax"},
 };
 
 } // namespace

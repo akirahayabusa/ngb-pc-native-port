@@ -57,6 +57,9 @@ struct StubProgram {
     // share one disc, game_dou: Doa1.xbe, DOA2.xbe); nullptr: the value is the program's own path (Ninja Gaiden's)
     const wchar_t *xbe = nullptr;
     const wchar_t *hdd_default = nullptr; // the saves' folder when launcher.ini has no hdd (beside the program if relative)
+    // the cache partitions' folder in the saves' (cache_<this>, --cache-dir): one per disc, its games' install is one;
+    // nullptr: the saves' own (Ninja Gaiden's)
+    const wchar_t *cache = nullptr;
 };
 const StubProgram *stub_program(int id); // nullptr: no such program (games/programs.cpp: every game's)
 const StubProgram *stub_program_for_title(uint32_t title_id);

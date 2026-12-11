@@ -160,4 +160,4 @@ tools/
 （每步做完记一行：提交号、检查结果、发现的问题。）
 
 - 第 1 步（2026-12-11）：329d64b `--frame-hashes`；`tools/fingerprint.py`、`check_layers.py`（ALLOWED 29 项待第 2–3 步清掉）、`ngb_checks.ps1` 的 -SaveFingerprints / -FingerprintBaseline / -Only。反例：关雾（`--no-fog`）两次运行都判为不同——绘制状态缺 53%（画面、声音、着色器不变：标题画面不用雾，雾是渲染状态不在着色器里）；正常运行对三次基线缺 0.9%。
-- 第 2 步（2026-12-11）：712035d `Game` 加 DOA 四作、`Program::Boot`；5335c59 BLACK 改由 `games.h` 的 GameHooks（PC 输入、测试键 / 提示、视野缩放、interval TWO、屏幕偏移基数）和 `settings_add_lines` 接入，`check_layers` 允许名单 29 → 12。运行验证待指纹基线建完后对照。
+- 第 2 步（2026-12-11）：712035d `Game` 加 DOA 四作、`Program::Boot`；5335c59 BLACK 改由 `games.h` 的 GameHooks（PC 输入、测试键 / 提示、视野缩放、interval TWO、屏幕偏移基数）和 `settings_add_lines` 接入，`check_layers` 允许名单 29 → 12。运行验证（run/merge_check1.log）：启动器 400 张逐像素相同；12 个程序 + 附带程序 setup 逐行同基线；指纹全部通过（画面判定部分缺 0–0.3%，声音 0，着色器 0–1，绘制状态 0.7–11.6%）。2004 的着色器 / 绘制状态"未检查"：2004 没有演示，只自动播 CG，跳过视频后停在 2D 菜单（用户说明），要靠按键脚本进第 1 章补 3D 覆盖。BLACK（黑煞）没有游戏文件，只编译 + 逐行对照，未运行。

@@ -137,6 +137,14 @@ inline const BuildProfile kProfileDoax = {
 struct CriLockSites {
     uint32_t lock, unlock; // the CRI middleware's lock made of thread priorities (kernel/cri_lock.cpp): its two functions
 };
+// Dead or Alive Ultimate's two discs hold the same files but one: doa1.txt or doa2.txt, which says which disc it is and so
+// which game is the main one. 1 looks for d:\doa2.txt when a game is over and starts 2 if it is there (0x3A680: on that
+// disc 1 only runs for 2's online lobby). One folder serves both discs here, so only the marker of the game the player
+// started is there to the game, and the other program started from it is told which that was.
+struct DiscPair {
+    const char *marker; // this game's marker file, at the disc's root
+    const char *other;  // the other game's program on the same disc
+};
 struct VoicePorts {
     uint32_t microphone, headphone; // XPP's device types of the Xbox Communicator, {connected, changed, previous} port bits
 };
@@ -145,7 +153,7 @@ struct DoaNeeds {
     int pad_ports;                // 4: a port for each controller (input/ports.cpp) and two keyboard players
     bool widescreen_flag_43;      // a 4:3 picture when the game asks for no D3DPRESENTFLAG_WIDESCREEN (d3d/device.cpp)
     bool draw_base_vertex;        // DrawIndexedVertices from the device's base vertex (d3d/draw.cpp; docs/35: check for all)
-    bool disc_pair;               // one of two programs on a disc that start each other, told by doa1.txt / doa2.txt
+    const DiscPair *disc_pair;    // one of two programs on a disc that start each other; nullptr: none
     uint32_t save_xnaddr_call;    // where its saves ask XNetGetTitleXnAddr for the address they are encrypted with; 0: none
     const CriLockSites *cri_lock; // nullptr: none
     const VoicePorts *voice;      // nullptr: no Communicator
@@ -155,21 +163,23 @@ inline const CriLockSites kCriLockDoa3Eu = {0x00192F40, 0x00192F80};
 inline const CriLockSites kCriLockDoa3Jp = {0x001925D0, 0x00192610};
 inline const CriLockSites kCriLockDoa3As = {0x0018F920, 0x0018F960};
 inline const CriLockSites kCriLockDoax = {0x00189C40, 0x00189C80};
+inline const DiscPair kDiscPairDoa1 = {"doa1.txt", "DOA2.xbe"};
+inline const DiscPair kDiscPairDoa2 = {"doa2.txt", "Doa1.xbe"};
 inline const VoicePorts kVoiceDoa2 = {0x003B8594, 0x003B85A0};
 inline const VoicePorts kVoiceDoa1 = {0x00222794, 0x002227A0};
 inline const VoicePorts kVoiceDoa2Tu = {0x003BBF74, 0x003BBF80};
 inline const VoicePorts kVoiceDoa1Tu = {0x00222A94, 0x00222AA0};
 inline const DoaNeeds kDoaNeeds[] = {
-    // profile          pads  4:3   base  pair  save id     CRI lock         voice
-    {&kProfileDoa2,       4, true, true, true,  0x0002129C, nullptr,         &kVoiceDoa2},
-    {&kProfileDoa1,       4, true, true, true,  0x000A4786, nullptr,         &kVoiceDoa1},
-    {&kProfileDoa2Tu,     4, true, true, true,  0x00021485, nullptr,         &kVoiceDoa2Tu},
-    {&kProfileDoa1Tu,     4, true, true, true,  0x000A49C6, nullptr,         &kVoiceDoa1Tu},
-    {&kProfileDoaBoot,    4, true, true, false, 0,          nullptr,         nullptr},
-    {&kProfileDoaUpdater, 4, true, true, false, 0,          nullptr,         nullptr},
-    {&kProfileDoa3,       4, true, true, false, 0,          &kCriLockDoa3,   nullptr},
-    {&kProfileDoa3Eu,     4, true, true, false, 0,          &kCriLockDoa3Eu, nullptr},
-    {&kProfileDoa3Jp,     4, true, true, false, 0,          &kCriLockDoa3Jp, nullptr},
-    {&kProfileDoa3As,     4, true, true, false, 0,          &kCriLockDoa3As, nullptr},
-    {&kProfileDoax,       4, true, true, false, 0,          &kCriLockDoax,   nullptr},
+    // profile          pads  4:3   base  disc pair       save id     CRI lock         voice
+    {&kProfileDoa2,       4, true, true, &kDiscPairDoa2, 0x0002129C, nullptr,         &kVoiceDoa2},
+    {&kProfileDoa1,       4, true, true, &kDiscPairDoa1, 0x000A4786, nullptr,         &kVoiceDoa1},
+    {&kProfileDoa2Tu,     4, true, true, &kDiscPairDoa2, 0x00021485, nullptr,         &kVoiceDoa2Tu},
+    {&kProfileDoa1Tu,     4, true, true, &kDiscPairDoa1, 0x000A49C6, nullptr,         &kVoiceDoa1Tu},
+    {&kProfileDoaBoot,    4, true, true, nullptr,        0,          nullptr,         nullptr},
+    {&kProfileDoaUpdater, 4, true, true, nullptr,        0,          nullptr,         nullptr},
+    {&kProfileDoa3,       4, true, true, nullptr,        0,          &kCriLockDoa3,   nullptr},
+    {&kProfileDoa3Eu,     4, true, true, nullptr,        0,          &kCriLockDoa3Eu, nullptr},
+    {&kProfileDoa3Jp,     4, true, true, nullptr,        0,          &kCriLockDoa3Jp, nullptr},
+    {&kProfileDoa3As,     4, true, true, nullptr,        0,          &kCriLockDoa3As, nullptr},
+    {&kProfileDoax,       4, true, true, nullptr,        0,          &kCriLockDoax,   nullptr},
 };

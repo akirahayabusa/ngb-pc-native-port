@@ -20,6 +20,7 @@
 #include "input/mouse.h"
 #include "input/ports.h"
 #include "input/sdlpad.h"
+#include "input/voice.h"
 
 #include <algorithm>
 #include <cmath>
@@ -626,6 +627,7 @@ void __stdcall XInitDevices(uint32_t dwPreallocTypeCount, void *PreallocTypes)
 {
     DTRACE("%u, %p", dwPreallocTypeCount, PreallocTypes);
     load_xinput();
+    voice::devices_ready(); // the communicator, in the programs that have one
 }
 
 // Port bitmasks: bit n = port n (gamepads). One gamepad on port 0, reported once as an insertion; with a port for each
@@ -806,6 +808,7 @@ static const xd3d::HleImpl kImpls[] = {
     HLE_IMPL(XGetDevicesWithMasks),
     HLE_IMPL(XGetDeviceEnumerationStatus),
     HLE_IMPL(XInputGetCapabilities),
+    HLE_IMPL(XVoiceCreateMediaObjectEx), // input/voice.cpp
 };
 
 

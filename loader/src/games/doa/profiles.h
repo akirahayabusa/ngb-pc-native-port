@@ -144,9 +144,6 @@ inline const BuildProfile kProfileDoax = {
 // ---- What these builds need of the shared code (docs/35 §2.4 (1)): BuildProfile fields to come, the names a draft
 // until the Ninja Gaiden session adds them on doa-merge; then each moves into its profile above and this table goes.
 // In doa-native every one of them was asked as running_doa() (or a profile field there): docs/13 of the DOA port.
-struct VoicePorts {
-    uint32_t microphone, headphone; // XPP's device types of the Xbox Communicator, {connected, changed, previous} port bits
-};
 struct DoaNeeds {
     const BuildProfile *profile;
     int pad_ports;                // 4: a port for each controller (input/ports.cpp) and two keyboard players

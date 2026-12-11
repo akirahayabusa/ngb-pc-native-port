@@ -44,6 +44,12 @@ struct CriLockSites {
     uint32_t lock, unlock;
 };
 
+// The Xbox Communicator (voice headset, input/voice.cpp): XPP's device types of its microphone and headphone, each
+// {connected, changed, previous} port bits
+struct VoicePorts {
+    uint32_t microphone, headphone;
+};
+
 // The game a build belongs to
 enum class Game : uint8_t {
     Black,            // BLACK (Criterion / EA, 2006; 黑煞), the game black-pc -- this loader's origin -- was written for
@@ -93,6 +99,7 @@ struct BuildProfile {
     const PatchSites *patch_sites = nullptr;
     const CriLockSites *cri_lock = nullptr; // the CRI middleware's lock (kernel/cri_lock.cpp); nullptr: none
     bool pad_ports = false; // a controller port for each player, the keyboard two players (input/ports.h); false: every PC pad is port 0's
+    const VoicePorts *voice = nullptr; // a communicator on player 1's port (input/voice.cpp); nullptr: none
 };
 
 // BLACK (Criterion, NTSC-U): numbers from black-pc NOTES.md.

@@ -45,7 +45,7 @@ const GameInfo kGames[kGameCount] = {
         g.folder_key = L"game_dou"; g.key_holds_folder = true; g.folder = L"game_dou"; g.xbe = L"Doa1.xbe";
         g.title_id = L"54430006"; g.log = L"doa1.log"; g.brand = L"1 ULTIMATE";
         g.kicker = L"DEAD OR ALIVE ULTIMATE  \x00B7  NATIVE PC PORT"; g.tab = Str::TabDoa1; g.name = Str::NameDoa1;
-        g.title = Str::NameDoa1; g.subtitle = Str::SubDoa1; g.is_this = Str::GameIsDoaU;
+        g.title = Str::TitleDoa1; g.subtitle = Str::SubDoa1; g.is_this = Str::GameIsDoaU;
         g.help_from_image = Str::HelpFromImage; g.hero = IDR_HERO_DOA1; g.hero_h = 506; g.extra = Extra::TitleUpdate;
         g.aspects = kAspectsDoa; g.aspect_count = 2; g.aspect_note = Str::AspectNote; g.tdata_saves = true;
         g.pad_ports = true; g.online = true; g.voice = true; g.upnp = true;
@@ -57,7 +57,7 @@ const GameInfo kGames[kGameCount] = {
         g.folder_key = L"game_dou"; g.key_holds_folder = true; g.folder = L"game_dou"; g.xbe = L"DOA2.xbe";
         g.title_id = L"54430006"; g.log = L"doa2.log"; g.brand = L"2 ULTIMATE";
         g.kicker = L"DEAD OR ALIVE ULTIMATE  \x00B7  NATIVE PC PORT"; g.tab = Str::TabDoa2; g.name = Str::NameDoa2;
-        g.title = Str::NameDoa2; g.subtitle = Str::SubDoa2; g.is_this = Str::GameIsDoaU;
+        g.title = Str::TitleDoa2; g.subtitle = Str::SubDoa2; g.is_this = Str::GameIsDoaU;
         g.help_from_image = Str::HelpFromImage; g.hero = IDR_HERO_DOA2; g.hero_h = 506; g.extra = Extra::TitleUpdate;
         g.aspects = kAspectsDoa; g.aspect_count = 2; g.aspect_note = Str::AspectNote; g.tdata_saves = true;
         g.resign = L"ups.dat"; g.pad_ports = true; g.online = true; g.voice = true; g.upnp = true;
@@ -70,7 +70,7 @@ const GameInfo kGames[kGameCount] = {
         g.folder_key = L"game_doa3"; g.key_holds_folder = true; g.folder = L"game_doa3"; g.xbe = L"default.xbe";
         g.title_id = L"54430001"; g.log = L"doa3.log"; g.brand = L"3";
         g.kicker = L"DEAD OR ALIVE 3  \x00B7  NATIVE PC PORT"; g.tab = Str::TabDoa3; g.name = Str::NameDoa3;
-        g.title = Str::NameDoa3; g.subtitle = Str::SubDoa3; g.is_this = Str::GameIsDoa3;
+        g.title = Str::TitleDoa3; g.subtitle = Str::SubDoa3; g.is_this = Str::GameIsDoa3;
         g.help_from_image = Str::HelpFromImage; g.hero = IDR_HERO_DOA3; g.hero_h = 506; g.extra = Extra::None;
         g.aspects = kAspectsDoa; g.aspect_count = 2; g.aspect_note = Str::AspectNote; g.tdata_saves = true;
         g.pad_ports = true;
@@ -82,7 +82,7 @@ const GameInfo kGames[kGameCount] = {
         g.folder_key = L"game_doax"; g.key_holds_folder = true; g.folder = L"game_doax"; g.xbe = L"default.xbe";
         g.title_id = L"54430007"; g.log = L"doax.log"; g.brand = L"XTREME";
         g.kicker = L"DEAD OR ALIVE XTREME  \x00B7  NATIVE PC PORT"; g.tab = Str::TabDoax; g.name = Str::NameDoax;
-        g.title = Str::NameDoax; g.subtitle = Str::SubDoax; g.is_this = Str::GameIsDoax;
+        g.title = Str::TitleDoax; g.subtitle = Str::SubDoax; g.is_this = Str::GameIsDoax;
         g.help_from_image = Str::HelpFromImage; g.hero = IDR_HERO_DOAX; g.hero_h = 506; g.extra = Extra::None;
         g.aspects = kAspectsDoa; g.aspect_count = 2; g.aspect_note = Str::AspectNote; g.tdata_saves = true;
         g.resign = L"doaxuser.dat"; g.pad_ports = true;

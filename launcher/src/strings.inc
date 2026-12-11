@@ -1158,10 +1158,14 @@ X(TabDoa1, L"DOA1U", L"DOA1U")
 X(TabDoa2, L"DOA2U", L"DOA2U")
 X(TabDoa3, L"DOA3", L"DOA3")
 X(TabDoax, L"DOAX", L"DOAX")
-X(NameDoa1, L"死或生 1 终极版", L"DEAD OR ALIVE 1 ULTIMATE")
-X(NameDoa2, L"死或生 2 终极版", L"DEAD OR ALIVE 2 ULTIMATE")
-X(NameDoa3, L"死或生 3", L"DEAD OR ALIVE 3")
-X(NameDoax, L"死或生 沙滩排球", L"DOA XTREME BEACH VOLLEYBALL")
+X(NameDoa1, L"死或生 1 终极版", L"Dead or Alive 1 Ultimate")
+X(TitleDoa1, L"死或生 1 终极版", L"DEAD OR ALIVE 1 ULTIMATE") // the Start page's title: Dead or Alive's capitals
+X(NameDoa2, L"死或生 2 终极版", L"Dead or Alive 2 Ultimate")
+X(TitleDoa2, L"死或生 2 终极版", L"DEAD OR ALIVE 2 ULTIMATE") // the Start page's title: Dead or Alive's capitals
+X(NameDoa3, L"死或生 3", L"Dead or Alive 3")
+X(TitleDoa3, L"死或生 3", L"DEAD OR ALIVE 3") // the Start page's title: Dead or Alive's capitals
+X(NameDoax, L"死或生 沙滩排球", L"DOA Xtreme Beach Volleyball")
+X(TitleDoax, L"死或生 沙滩排球", L"DOA XTREME BEACH VOLLEYBALL") // the Start page's title: Dead or Alive's capitals
 X(SubDoa1, L"PC 原生移植 · 初代的终极版，4:3 画面", L"Native PC port · the first game, remastered; a 4:3 picture")
 X(SubDoa2, L"PC 原生移植 · 本地对战，每个手柄一位玩家", L"Native PC port · local versus, a controller for each player")
 X(SubDoa3, L"PC 原生移植 · 单人与双打，13 个场地", L"Native PC port · single and tag battles over 13 stages")

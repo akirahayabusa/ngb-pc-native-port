@@ -42,10 +42,12 @@ void Painter::start_page()
     text(game().kicker, {x, 104, x + 600, 126}, 12.5f, kGold, 1.0f,
          DWRITE_FONT_WEIGHT_SEMI_BOLD, L"Segoe UI", DWRITE_TEXT_ALIGNMENT_LEADING, 2.6f);
     // the title with a soft shadow (the website's h1: text-shadow 0 2px 20px #000)
+    // one line, 860 wide (Dead or Alive's): a longer title (Xtreme's) is set smaller rather than wrapped over the kicker
+    const float tw = 860, tsize = std::min(46.0f, 46.0f * (tw - 4) / std::max(1.0f, measure(S(game().title), 46, DWRITE_FONT_WEIGHT_BLACK)));
     for (int i = 0; i < 3; i++)
-        text(S(game().title), {x + 1.0f + i, 132.0f + 2 + i, x + 760, 196.0f + 2 + i}, 46, 0x000000, 0.28f,
+        text(S(game().title), {x + 1.0f + i, 132.0f + 2 + i, x + tw, 196.0f + 2 + i}, tsize, 0x000000, 0.28f,
              DWRITE_FONT_WEIGHT_BLACK, title_font());
-    text(S(game().title), {x, 132, x + 760, 196}, 46, kBone, 1.0f, DWRITE_FONT_WEIGHT_BLACK, title_font());
+    text(S(game().title), {x, 132, x + tw, 196}, tsize, kBone, 1.0f, DWRITE_FONT_WEIGHT_BLACK, title_font());
     // the subtitle and the not-ready note cross the 2004 key art's logo: a shadow like the title's, and a dark plate
     for (int i = 0; i < 2; i++)
         text(S(game().subtitle), {x + 1.0f + i, 201.0f + i, x + 761 + i, 229.0f + i}, 17, 0x000000, 0.55f);

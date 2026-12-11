@@ -771,11 +771,13 @@ void Painter::drop_list(int id, float x, float y, const ListShape &sh, const Lis
     bool open = g.list_open == id, hov = g.hover == id || open;
     fill(box, hov ? kInk3 : kInk, 0.9f, 3);
     stroke(box, hov ? kGold : kInk3, 1.0f, 3);
-    float a_end = shown.c.empty() ? box.right - 34 : box.right - 40 - measure(shown.c, 12.5f, DWRITE_FONT_WEIGHT_NORMAL);
+    // the choice keeps its whole width; the dimmer detail takes what is left (trimmed when long: 16:10's note)
+    const float a_full = std::min(box.left + 12 + measure(shown.a, 13.5f, DWRITE_FONT_WEIGHT_SEMI_BOLD) + 2, box.right - 34);
+    float a_end = shown.c.empty() ? box.right - 34 : std::max(box.right - 40 - measure(shown.c, 12.5f, DWRITE_FONT_WEIGHT_NORMAL), a_full);
     text(shown.a, {box.left + 12, box.top, a_end, box.bottom}, 13.5f, kBone, 1.0f, DWRITE_FONT_WEIGHT_SEMI_BOLD,
          nullptr, DWRITE_TEXT_ALIGNMENT_LEADING, 0.0f, true);
-    if (!shown.c.empty())
-        text(shown.c, {box.left + 12, box.top, box.right - 32, box.bottom}, 12.5f, kAsh, 0.85f, DWRITE_FONT_WEIGHT_NORMAL,
+    if (!shown.c.empty() && a_end + 8 < box.right - 32)
+        text(shown.c, {a_end + 8, box.top, box.right - 32, box.bottom}, 12.5f, kAsh, 0.85f, DWRITE_FONT_WEIGHT_NORMAL,
              nullptr, DWRITE_TEXT_ALIGNMENT_TRAILING, 0.0f, true);
     if (icon_font())
         text(L"\xE70D", {box.right - 28, box.top, box.right - 8, box.bottom}, 11, hov ? kGold : kAsh, 1.0f,

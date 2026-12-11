@@ -1,0 +1,128 @@
+# DOA 合并进本仓库：架构与计划
+
+2026-12-11 定（用户）：DOA 不再单独维护一份加载器，合并进本仓库（ngb-pc-native-port）。要求：**设计好架构，不再产生屎山；
+不能影响黑之章（及 2004）的准确性**。本文是架构、规矩、步骤和每一步的检查。和 docs/33（架构清理）、docs/34（回归测试）连着读。
+
+## 1. 现状（2026-12-11 实测）
+
+- DOA 仓库 `E:\games\emu\Dead or alive native port\doa-native`（GitHub: DOA123x-xbox-collection-pc-native-port）是从本仓库
+  **1099dc6（2026-11-18）分出去的**，之后 151 个提交：**127 个是从忍龙搬过去的**（2.3 帧节拍、2.3.1.x 修复等），DOA 自己的 24 个。
+- 两边今天的差别（`diff -w`，按文件，忍龙已挪位置的按新位置对）：
+  - 帧节拍几乎相同：`d3d/host.cpp` 差 9 行，`frame_clock.*` 相同。
+  - 共用层改法不同的：`d3d/device.cpp` 372 行、`main.cpp` 398、`settings.cpp` 321（忍龙已改成一张表）、`input/xinput.cpp` 209、
+    `net/vnet.cpp` 190、`input/padkeys.cpp` 143、`input/sdlpad.cpp` 112、内核 `k_misc / k_file / ktable` 约 200、`audio/dsound.cpp` 56、
+    `d3d/dispatch.cpp` 48、`d3d/draw.cpp` 16。
+  - 只有 DOA 有的共用层文件：`d3d/d3d_oldxdk.*`（XDK 3925 / 4134 层）、`d3d/d3d_4928.cpp`、`input/ports.*`（每个手柄一个口）、
+    `input/voice.*`（Xbox Communicator）、`kernel/cri_lock.cpp`、`net/upnp.*`；工具 `doa_checks.ps1`、`make_doa_release.ps1`、
+    `padkeys_test.cpp`、`ports_test.cpp`。
+  - 启动器：DOA 复制了一份忍龙启动器做成 `launcher_doa/`（main.cpp 约 4000 行、strings.inc 约 900 行），是最大的一块重复。
+  - DOA 加载器里仍编译着忍龙和 BLACK 的全部代码：共用代码里写死的游戏地址 181 个（`check_addresses.py`），版本配置 19 个。
+- 运行库名：忍龙 `blackrt.dll`，DOA `hayabusa.dll`（20606d2）。
+
+## 2. 目标架构
+
+### 2.1 三层，依赖只能往下
+
+```
+games/<游戏>/        每个游戏自己的：版本配置、生成的表、地址补丁、菜单、功能          ← 只有这里能写游戏地址
+xdk/<版本>/          按 XDK 版本不同的东西：D3D / DSound 结构布局、旧 XDK 的 HLE 实现    ← 不认游戏，只认 XDK 版本
+core（其余）          内核、D3D 翻译、声音、输入、联网、线程、加载、设置框架、日志        ← 不认游戏、不认 XDK 版本号
+```
+
+- **core 不 include `games/` 下的任何头文件**，只认 `games/games.h`（注册表）和 `build_profile.h`（数据结构）。
+- **core 不比较标题 ID、不写游戏地址、不出现游戏名**（`ngb_`、`ng04_`、`doa`、`black` 等前缀的符号只在 `games/` 里）。
+- **xdk/ 只按 XDK 版本选**：BuildProfile 写明 `xdk`（3925 / 4134 / 4928 / 5849 …），布局用数据表（`DataLayout` 一类）表达，
+  调用处不写 `if (xdk == …)`；旧 XDK 的函数实现是 xdk/ 里的一组 HLE 表项。
+- **游戏要的能力由版本配置声明，不靠 core 猜**：例如 `pads = 4`（每个手柄一个口）、`voice = true`（Communicator）、
+  `cri_lock = true`、`exit_menu = …`。core 只看这些字段；忍龙的配置不声明的能力，在忍龙里就完全不走。
+  启动时把生效的能力写进 setup 日志（一行），回归逐行对比，任何能力被意外打开都会被看到。
+
+### 2.2 目录
+
+```
+loader/src/
+  core 现有目录：kernel/ d3d/ audio/ input/ net/ …（共用）
+  xdk/3925/ xdk/4134/ xdk/4928/ …    ← DOA 的 d3d_oldxdk、d3d_4928 拆到这里
+  games/games.h                      ← 注册表：游戏 → 功能安装函数
+  games/ninja_gaiden/ ngb/ ng04/ black/   ← 已有
+  games/doa/                         ← DOA1 / DOA2 / DOA3（各区）/ DOAX 的配置、表、功能
+shared/known_xbes.inc                ← 加上 DOA 各版本（启动器和加载器共用一张）
+launcher/
+  common/                            ← 两个启动器共用：界面控件、文字表机制、XDVDFS 安装与镜像核对、存档、联网页、手柄 / 按键
+  ngb/                               ← 忍龙启动器（现在的 launcher/src 去掉共用部分）
+  doa/                               ← DOA 启动器
+tools/
+  checks.ps1（由 ngb_checks.ps1 推广）  ← 一套检查，游戏清单来自 known_xbes.inc + 本机的游戏目录
+```
+
+### 2.3 产品
+
+- 一份源码，CMake 出两个产品：忍龙（`Ninja Gaiden Black.exe`、`Ninja Gaiden.exe`、忍龙启动器、`blackrt.dll`）和 DOA
+  （DOA 的程序、DOA 启动器、`hayabusa.dll`）。**运行库名不改**（改名会让已装玩家的快捷方式、显卡首选项失效）：
+  同一份 core，按产品给输出名。
+- 发版各自独立：`make_release.ps1 -Product ngb|doa`，各发到各自的发布仓库；两个产品的包都不含对方的游戏代码以外的东西
+  （运行库是同一份 core，含全部 games/ 的代码，这没关系：只按版本配置启用）。
+
+## 3. 规矩（每个提交都要守）
+
+1. **只搬不改的提交和改逻辑的提交分开**；挪文件的提交里不改一行逻辑（`git diff -M` 只显示改名）。
+2. **忍龙的行为不变是硬条件**（见第 4 节），任何一个检查不过就不合并。
+3. **不复制代码**：DOA 有、忍龙也有的东西，只留一份；两边写法不同的，选更好的那份并在提交说明里写为什么，另一份删掉。
+4. **新东西先找位置再写**：属于某个游戏 → `games/`；属于某个 XDK 版本 → `xdk/`；其余才进 core，并且不能带游戏名或地址。
+5. **检查进仓库**：`check_addresses.py`（core 里 0 个游戏地址）、新的 `check_layers.py`（core 不 include games/、不出现游戏名前缀；
+   xdk/ 不 include games/）每次构建都跑，不过就构建失败。
+6. 每一步做完在本文末尾记一行：提交号、检查结果、发现的问题。
+
+## 4. 黑之章（和 2004）的准确性怎么保证
+
+现有的检查（docs/34）加上合并前新做的两项，**每个改到 core 或 xdk 的提交都跑**：
+
+| 检查 | 看什么 | 要求 |
+|---|---|---|
+| `ngb_checks`：每个已装版本开机 40 秒 + 附带程序 20 秒 | 无异常；setup 日志（版本、表、补丁、钩子、能力）逐行 | 与基线**逐行相同** |
+| 启动器 400 张截图 + 约 1000 次点击 | 每一页、面板、确认、列表 | 逐像素相同（只改 DOA 时） |
+| EXIT GAME（每个版本） | 开框、关、退出 | 全部通过 |
+| 版本识别 77 例 + 镜像核对 12 例 | 启动器认版本 | 输出相同 |
+| **新：画面指纹** | 黑之章开场演示、2004 开场，固定游戏时钟，固定帧号截图 | 与基线逐像素相同 |
+| **新：声音指纹** | 同一段演示的混音输出（Dolby / 立体声）录成 WAV | 与基线逐样本相同 |
+| 核显 A/B（2+2） | 游戏速度、平均帧时间、p99 | 不变慢（动到 d3d / 节拍 / 声音时必跑） |
+
+- 两项新指纹要先证明**同一个程序连跑两次结果相同**（确定性），才能当作检查用；如果某段不确定（例如线程时序），
+  就找确定的段落或只比确定的部分，并在 docs/34 写明。这是第 0 步的工作，做不出来就不开始合并 core。
+- 合法的改变只有两种：（a）DOA 带来的通用修复，忍龙也该有——单独一个提交，写明修了什么、忍龙哪里变了，
+  更新基线前给用户看差异；（b）只对声明了某能力的游戏生效——忍龙的检查必须完全不变。
+
+## 5. 步骤
+
+在分支 `doa-merge`（从 cleanup）上做，忍龙照常从 cleanup / 发布分支发版；全部检查通过后再合进 cleanup。
+
+| 步 | 内容 | 谁 | 检查 |
+|---|---|---|---|
+| 0 | 冻结 DOA：doa-native 打标签（1.1.0 之后的现状），之后 DOA 不在旧仓库加功能；只修紧急问题的，记下来稍后搬 | DOA 会话 | — |
+| 1 | 准备：画面 / 声音指纹（先证明确定性）；`check_layers.py`；`ngb_checks` 推广成 `checks.ps1`（游戏清单可含 DOA） | 忍龙会话 | 指纹两次相同 |
+| 2 | core 汇合，一个主题一个提交：内核（k_file / k_misc / ktable / k_thread）、输入（xinput / sdlpad / padkeys / ports / mouse）、联网（vnet / upnp）、声音（dsound）、D3D（device / dispatch / draw / texture / resources）、main / settings（DOA 的设置进 kSettings 表） | 忍龙会话主导，DOA 会话核对 DOA 的意图 | 第 4 节全套 |
+| 3 | xdk/ 层：`d3d_oldxdk`、`d3d_4928` 拆进 `xdk/`，BuildProfile 加 `xdk` 字段，忍龙的版本标 5849（或实际版本） | 忍龙会话 | 第 4 节全套 |
+| 4 | games/doa：DOA 各版本配置、生成的表（`gen_aux_tables.py` 支持 DOA）、DOA 功能；known_xbes.inc 加 DOA；CRI 锁、语音按能力开启 | DOA 会话（在本仓库 `doa-merge` 上） | 忍龙全套不变；DOA：`doa_checks` 的结果与 doa-native 标签版相同 |
+| 5 | 启动器：先把共用部分抽成 `launcher/common`（只搬不改，忍龙启动器截图逐像素不变），再把 DOA 启动器建在上面，只留 DOA 自己的页面和文字 | 先忍龙会话（抽共用），后 DOA 会话 | 两个启动器的截图 + 点击 |
+| 6 | 构建与发版：CMake 两个产品；`make_release.ps1 -Product`；DOA 的发版检查 | 忍龙会话 | 两个产品各打一次包，过全部检查 |
+| 7 | 切换：DOA 之后都在本仓库开发；doa-native 归档；DOA 的 GitHub 源码仓库怎么处理（停更并在 README 指向本仓库，或镜像推送）由用户定 | 用户定 | — |
+
+预计 2–3 周，主要在第 2 步（一个主题一个提交，每个都跑全套）。
+
+## 6. 两个会话怎么分工
+
+- 同一个仓库，**各自的分支**：忍龙会话在 `doa-merge` 上做 0–3、5 的前半、6；DOA 会话在 `doa-merge-games` 上做 4、5 的后半，
+  做完由忍龙会话按第 3 节规矩审一遍再合进 `doa-merge`。
+- 改 core 的提交只走 `doa-merge`，DOA 会话需要改 core 时提出来，由忍龙会话做（或审过后合）。
+- 合并期间 DOA 的玩家问题：在 doa-native 标签版上修紧急的，记进本文第 8 节，第 4 步时一起搬。
+
+## 7. 合并顺带解决的 DOA 待办（2026-12-10 记下、未发的三条）
+
+1. DOA 的 hooks / perf / k_file 里写死的 BLACK 地址范围 → 本仓库已改成按运行的程序判断（166175b、45c5e54），第 2 步自然带过去。
+2. DOA 里忍龙和 BLACK 的无用代码（181 个写死地址）→ 合并后它们本来就在 `games/` 下，只对自己的版本生效。
+3. stub 的 `XBOX_RESERVE_SIZE 0x1070000` 只比 DOA2 的程序末尾 0x106DAE0 多约 9 KB → 第 3 步加一个检查：已知版本里最大的程序
+   末尾 + 余量不超过保留区（加载时日志写出，checks 比对）。
+
+## 8. 记录
+
+（每步做完记一行：提交号、检查结果、发现的问题。）

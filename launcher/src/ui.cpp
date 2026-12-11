@@ -190,6 +190,8 @@ void show_page(Page p)
     if (g.page != p) g.page_scroll = g.scroll_target = 0; // another page opens at its top
     g.page = p;
     if (g.page == kSaves) g.saves_read = false; // read the disk again when the page is opened
+    if (g.page == kInstall) g.dlc_read = false; // (the game may have installed its update)
+    if (g.page == kOnline) g.audio_read = false; // and the microphones and speakers
 }
 
 // A confirmation's yes: what it asked

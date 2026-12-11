@@ -110,6 +110,12 @@ struct App {
     int virtual_pads = 0;        // --virtual-pads (tests: pads SDL makes up)
     int capture = -1;     // a key box waiting for a key: input * 2 + slot
     int restore_index = -1;
+    struct AudioDev {
+        std::string id;   // Windows' endpoint ID (hayabusa.ini voice_microphone / voice_speaker; input/voice.cpp)
+        std::wstring name;
+    };
+    std::vector<AudioDev> mics, speakers; // voice chat's lists, read when the Online page opens
+    bool audio_read = false;
     std::wstring import_root; // the Saves page's import: where the chosen folder keeps the saves
     std::wstring save_status; // the last action's result
     bool save_status_bad = false;
@@ -155,9 +161,10 @@ enum {
     kHitGain = 270, kHitGamma, kHitWin = 280, kHitVsync = 290, kHitHud = 294, kHitFsRes = 296, kHitBudget = 298, kHitResList = 300, kHitShadow = 320, kHitAniso = 340, kHitSysLang = 350, kHitAudioMode = 360, kHitDigital = 364, kHitShadowSoft = 370, kHitCpuMode = 380, kHitPresent = 384, kHitExcl60 = 386, kHitMoveFlash = 388, kHitFixedClock = 390,
     kHitCtlTab = 600, kHitKey = 620, kHitPadPorts = 680, kHitPadSwap = 684, kHitPadMap = 700, // + input * 2 + slot; + button * 16 (+ 1 + row: its list)
     kHitWebsite = 490, kHitClearCache = 495, kHitOpenSaves = 500, kHitBackupNow, kHitOpenBackups, kHitPickXrevive, kHitImport, kHitExport, kHitRestore = 510,
-    kHitOnline = 520, kHitPickEeprom = 530, kHitPickHdd, kHitImportXemu, kHitNewConsole, kHitRegister, kHitDashboard, kHitRebuildConsole, kHitDnsMode = 540, kHitNetCheck = 545, kHitInsignia, kHitDnsAddr, kHitDnsFind, kHitHelpRegister,
+    kHitOnline = 520, kHitPickEeprom = 530, kHitPickHdd, kHitImportXemu, kHitNewConsole, kHitRegister, kHitDashboard, kHitRebuildConsole, kHitDnsMode = 540, kHitNetCheck = 545, kHitInsignia, kHitDnsAddr, kHitDnsFind, kHitHelpRegister, kHitVoice = 560, kHitUpnp = 562,
     kHitPickDlc = 585, kHitInstallDlc, kHitHelpDlc, kHitExportDlc, kHitPickDlcImage,
     kHitResign = 590, kHitImportFolder,
+    kHitVoiceMic = 1600, kHitVoiceOut = 1700, // the voice devices' lists (+ 1 + row)
     kHitDupRemove = 1900, // + row of the Saves page's same-number list (App::dup_rows): its Remove
     kHitUninstall = 2000, // Ninja Gaiden 2004's content to uninstall: its drop-down list (+ 1 + row)
     kHitModule = 3000, // + GameId: the game switch
@@ -350,6 +357,7 @@ const std::vector<GpuChoice> &gpu_choices();
 int gpu_choice_index(bool saved = false);
 std::wstring gpu_label(const GpuChoice &ch);
 std::function<void(int)> on_off(const char *key);
+void read_audio_devices();
 int kb_tabs();                         // the Controls page: keyboard players (2 with ports, else 1)
 int pad_tab();                         // the pad page open: its player 0-3; -1 a keyboard's
 uint16_t kb_key(int player, int input, int slot);

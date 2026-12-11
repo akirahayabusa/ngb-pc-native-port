@@ -469,9 +469,15 @@ void reset_page(Page p)
             game_ini_set("pad_ports", "1");
             game_ini_set("pad_swap", "0");
         }
-    } else if (p == kOnline) { // the chosen files stay
-        game_ini_set("online", "0");
+    } else if (p == kOnline) { // the chosen files and the console stay
+        if (game().online) game_ini_set("online", "0");
         game_ini_set("online_dns_mode", "insignia");
+        if (game().upnp) game_ini_set("online_upnp", "1");
+        if (game().voice) {
+            game_ini_set("voice", "1");
+            game_ini_set("voice_microphone", "");
+            game_ini_set("voice_speaker", "");
+        }
     }
 }
 

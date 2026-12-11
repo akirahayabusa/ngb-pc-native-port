@@ -182,22 +182,37 @@ bool read_all(const fs::path &p, std::vector<uint8_t> &b)
 
 } // namespace
 
-bool resign(const std::wstring &root, const std::wstring &backup_root, int *count, std::wstring *made, std::wstring *error)
+// name matches one of the space-separated patterns (case ignored; * any run of characters)
+static bool name_matches(const std::wstring &name, const wchar_t *patterns)
+{
+    auto match = [](const wchar_t *p, const wchar_t *pe, const wchar_t *s, auto &self) -> bool {
+        if (p == pe) return !*s;
+        if (*p == L'*') return self(p + 1, pe, s, self) || (*s && self(p, pe, s + 1, self));
+        return *s && towlower(*p) == towlower(*s) && self(p + 1, pe, s + 1, self);
+    };
+    for (const wchar_t *p = patterns; *p;) {
+        while (*p == L' ') p++;
+        const wchar_t *e = p;
+        while (*e && *e != L' ') e++;
+        if (e > p && match(p, e, name.c_str(), match)) return true;
+        p = e;
+    }
+    return false;
+}
+
+bool resign(const std::wstring &root, const std::wstring &backup_root, const wchar_t *patterns, int *count, std::wstring *made,
+            std::wstring *error)
 {
     *count = 0;
     std::error_code ec;
-    std::vector<fs::path> files; // system.dat, and the slots' save*.dat
-    fs::path sys = fs::path(root) / title_dirs()[1] / L"system.dat";
-    if (fs::exists(sys, ec)) files.push_back(sys);
-    for (const auto &slot : fs::directory_iterator(fs::path(root) / title_dirs()[0], ec)) {
-        if (!slot.is_directory(ec)) continue;
-        for (const auto &f : fs::directory_iterator(slot.path(), ec)) {
-            std::wstring n = f.path().filename().wstring();
-            if (f.is_regular_file(ec) && n.size() > 8 && !_wcsnicmp(n.c_str(), L"save", 4) &&
-                !_wcsicmp(n.c_str() + n.size() - 4, L".dat"))
-                files.push_back(f.path());
-        }
-    }
+    std::vector<fs::path> files; // the named files in TDATA and in each slot of UDATA
+    auto take = [&](const fs::path &dir) {
+        for (const auto &f : fs::directory_iterator(dir, ec))
+            if (f.is_regular_file(ec) && name_matches(f.path().filename().wstring(), patterns)) files.push_back(f.path());
+    };
+    take(fs::path(root) / title_dirs()[1]);
+    for (const auto &slot : fs::directory_iterator(fs::path(root) / title_dirs()[0], ec))
+        if (slot.is_directory(ec)) take(slot.path());
     std::vector<std::pair<fs::path, std::vector<uint8_t>>> todo; // file, its new first 20 bytes
     for (const fs::path &p : files) {
         std::vector<uint8_t> b;

@@ -301,12 +301,14 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int show)
     wchar_t **argv = CommandLineToArgvW(GetCommandLineW(), &argc);
     std::wstring snap_iso, snap_dlc_iso;
     for (int i = 1; i < argc; i++) {
-        if (!wcscmp(argv[i], L"--resign") && i + 3 < argc) { // tests: --resign <hdd> <title id folder> <backup root>
+        if (!wcscmp(argv[i], L"--resign") && i + 3 < argc) { // tests: --resign <hdd> <title id folder> <backup root> [game key]
             if (AttachConsole(ATTACH_PARENT_PROCESS)) freopen("CONOUT$", "w", stdout);
-            saves::set_title(argv[i + 2], false); // Ninja Gaiden's (the only re-signed saves)
+            // the game's files to sign (Black's when not given); a game without re-sign signs nothing
+            const GameInfo &gi = kGames[i + 4 < argc && argv[i + 4][0] != L'-' ? game_by_key(argv[i + 4]) : kBlack];
+            saves::set_title(argv[i + 2], gi.tdata_saves);
             int n = 0;
             std::wstring made, err;
-            bool ok = saves::resign(saves::our_root(argv[i + 1]), argv[i + 3], &n, &made, &err);
+            bool ok = saves::resign(saves::our_root(argv[i + 1]), argv[i + 3], gi.resign ? gi.resign : L"", &n, &made, &err);
             wprintf(L"resign: %ls, %d files signed again, backup %ls %ls\n", ok ? L"ok" : L"failed", n, made.c_str(), err.c_str());
             fflush(stdout);
             return ok ? 0 : 1;

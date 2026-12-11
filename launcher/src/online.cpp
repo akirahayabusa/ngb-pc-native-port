@@ -1,5 +1,8 @@
 #include "app.h"
 
+#include <functiondiscoverykeys_devpkey.h>
+#include <mmdeviceapi.h>
+
 namespace launcher {
 
 
@@ -463,6 +466,40 @@ bool dns_ask(const std::string &server, bool pc, std::wstring *out)
         *out = result;
         return bad;
     }
+}
+
+// Windows' active microphones and speakers for voice chat's lists: endpoint ID (what hayabusa.ini keeps, the game program
+// opens it, input/voice.cpp) and the name Windows shows (the Dead or Alive port's launcher)
+void read_audio_devices()
+{
+    g.audio_read = true;
+    g.mics.clear();
+    g.speakers.clear();
+    IMMDeviceEnumerator *e = nullptr;
+    if (FAILED(CoCreateInstance(__uuidof(MMDeviceEnumerator), nullptr, CLSCTX_ALL, IID_PPV_ARGS(&e)))) return;
+    for (EDataFlow flow : {eCapture, eRender}) {
+        IMMDeviceCollection *c = nullptr;
+        UINT n = 0;
+        if (FAILED(e->EnumAudioEndpoints(flow, DEVICE_STATE_ACTIVE, &c))) continue;
+        c->GetCount(&n);
+        for (UINT i = 0; i < n; i++) {
+            IMMDevice *d = nullptr;
+            if (FAILED(c->Item(i, &d))) continue;
+            LPWSTR id = nullptr;
+            IPropertyStore *ps = nullptr;
+            PROPVARIANT name;
+            PropVariantInit(&name);
+            if (SUCCEEDED(d->GetId(&id)) && SUCCEEDED(d->OpenPropertyStore(STGM_READ, &ps)) &&
+                SUCCEEDED(ps->GetValue(PKEY_Device_FriendlyName, &name)) && name.vt == VT_LPWSTR)
+                (flow == eCapture ? g.mics : g.speakers).push_back({to_utf8(id), name.pwszVal});
+            PropVariantClear(&name);
+            if (ps) ps->Release();
+            if (id) CoTaskMemFree(id);
+            d->Release();
+        }
+        c->Release();
+    }
+    e->Release();
 }
 
 } // namespace launcher

@@ -56,10 +56,14 @@ struct GameInfo {
     bool shadow_pixels;        // shadow quality as the map's size (Ninja Gaiden's 128x128 base), else as its scale
     bool move_flash;           // the move glow setting (hayabusa.ini move_flash: Ninja Gaiden's)
     bool tdata_saves;          // TDATA holds saves too (saves::set_title)
-    bool resign;               // the Saves page's re-sign (saves are checked with the console's key; docs/37 §4: Dead or
-                               // Alive only where its saves prove machine-bound, 3 never)
+    const wchar_t *resign;     // the Saves page's re-sign: the files signed with the console's key (saves::resign), from
+                               // what the game proves machine-bound (Dead or Alive: the signature probe, 2026-12-12);
+                               // nullptr: no re-sign (1 Ultimate's saves roam, 3 signs none)
     bool pad_ports;            // a port for each player (BuildProfile::pad_ports): two keyboard players, a pad page each
                                // port, the ports card; else one keyboard and one pad page (every pad is player 1's)
+    bool online;               // has Xbox Live (XNET): the Online page's switch (docs/37 §4: not 3, not Xtreme)
+    bool voice;                // voice chat (BuildProfile::voice): its switch and the microphone / speaker lists
+    bool upnp;                 // players connect to each other (matches): the UPnP switch (leaderboards alone need none)
     bool xrevive;              // xRevive's saves can be imported (where xRevive keeps the others' is not known)
     bool same_number;          // its saves are checked for two with one number (2004 names them SAVE GAME NOnn)
 };

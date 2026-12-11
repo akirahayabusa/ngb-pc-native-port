@@ -68,6 +68,9 @@ bool replace(const std::wstring &from, const std::wstring &to, const std::wstrin
 // Xbox, in xemu or by another player, or with online play on before 1.2.1, has another signature and reads as damaged.
 // resign signs every such file again; when any is to change, the title's saves are first copied into a backup
 // ("before-resign", *made). *count: files signed again (0: all were right).
-bool resign(const std::wstring &root, const std::wstring &backup_root, int *count, std::wstring *made, std::wstring *error);
+// files: the names signed again, space-separated, * a wildcard (Ninja Gaiden "system.dat save*.dat"; Dead or Alive 2
+// Ultimate "ups.dat", not 1's doasave.sav in the same folder: games.h GameInfo::resign), in TDATA and in each slot.
+bool resign(const std::wstring &root, const std::wstring &backup_root, const wchar_t *files, int *count, std::wstring *made,
+            std::wstring *error);
 
 } // namespace saves

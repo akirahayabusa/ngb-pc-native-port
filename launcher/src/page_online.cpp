@@ -12,7 +12,8 @@ void Painter::online_page()
     auto it_acc = g.online.find("local_account");
     size_t n_acc = it_acc == g.online.end() ? 0 : it_acc->second.size();
     bool local_ok = online_value("local") == "ok";
-    float y = settings_page(Str::NavOnline, Str::OnlineCard, 2 + (local_ok ? (int)std::max<size_t>(n_acc, 1) : 0), &c);
+    const bool live = game().online, voice = game().voice;
+    float y = settings_page(Str::NavOnline, Str::OnlineCard, 2 + (game().upnp ? 1 : 0) + (voice ? 3 : 0) + (local_ok ? (int)std::max<size_t>(n_acc, 1) : 0), &c);
     const float lx = c.left + 26, cx = c.left + 210, right = c.right - 26, bw = 120;
     auto label = [&](Str s) { text(S(s), {lx, y, cx - 10, y + 30}, 13.5f, kAsh); };
     auto path_row = [&](Str s, const char *key, int hit) {
@@ -31,9 +32,49 @@ void Painter::online_page()
         });
         y += 40;
     };
-    label(Str::OnlineSwitch);
-    segmented(kHitOnline, cx, y, {S(Str::On), S(Str::Off)}, game_ini("online") == "1" ? 0 : 1, on_off("online"), 72);
-    y += 40;
+    auto switch_row = [&](int hit, const char *key, bool on_default) { // hayabusa.ini key: 1 / 0, absent: on_default
+        const std::string v = game_ini(key);
+        segmented(hit, cx, y, {S(Str::On), S(Str::Off)}, (v.empty() ? on_default : v != "0") ? 0 : 1, on_off(key), 72);
+    };
+    if (live) {
+        label(Str::OnlineSwitch);
+        switch_row(kHitOnline, "online", false);
+        y += 40;
+    } else { // no Xbox Live in this game: the shared console and DNS stay manageable here
+        text(S(Str::OnlineNotThisGame), {lx, y - 4, right, y + 34}, 12.5f, kGold, 0.9f);
+        y += 40;
+    }
+    if (game().upnp) {
+        // UPnP: the home router asked to forward Xbox Live's port to this PC for the players' matches (online_upnp,
+        // default on; every game's setting)
+        label(Str::UpnpRow);
+        switch_row(kHitUpnp, "online_upnp", true);
+        text(S(Str::UpnpNote), {cx + 2 * 78 + 10, y - 4, right, y + 34}, 12, kAsh, 0.8f);
+        y += 40;
+    }
+    if (voice) { // voice chat: its switch (this game's), the devices (every game's; empty: Windows' default)
+        label(Str::VoiceSwitch);
+        switch_row(kHitVoice, "voice", true);
+        text(S(Str::VoiceNote), {cx + 2 * 78 + 10, y - 4, right, y + 34}, 12, kAsh, 0.8f);
+        y += 40;
+        if (!g.audio_read) read_audio_devices();
+        auto device_list = [&](int hit, Str row, const char *key, const std::vector<App::AudioDev> &devs) {
+            label(row);
+            std::vector<ListRow> rows = {{S(Str::VoiceDefaultDev), L"", L""}};
+            int sel = 0;
+            const std::string chosen = game_ini(key);
+            for (size_t i = 0; i < devs.size(); i++) {
+                rows.push_back({devs[i].name, L"", L""});
+                if (devs[i].id == chosen) sel = (int)i + 1;
+            }
+            drop_list(hit, cx, y - 1, {420, 480, 0, 0}, rows[sel], rows, sel, L"", [k = std::string(key), devs](int row) {
+                if (row >= 0 && row <= (int)devs.size()) game_ini_set(k.c_str(), row ? devs[row - 1].id : std::string());
+            });
+            y += 40;
+        };
+        device_list(kHitVoiceMic, Str::VoiceMicRow, "voice_microphone", g.mics);
+        device_list(kHitVoiceOut, Str::VoiceOutRow, "voice_speaker", g.speakers);
+    }
     auto names = [&](const char *k) {
         std::wstring s;
         auto it = g.online.find(k);
@@ -187,9 +228,9 @@ void Painter::online_page()
     }
 
     // how to sign in
-    D2D1_RECT_F c3 = {c.left, c2.bottom + 12, c.right, c2.bottom + 12 + 50 + 48};
+    D2D1_RECT_F c3 = {c.left, c2.bottom + 12, c.right, c2.bottom + 12 + 50 + 62}; // three lines (Dead or Alive's wording)
     y = card(c3, S(Str::LoginCard));
-    text(S(Str::LoginHow), {lx, y - 6, right - 300, y + 42}, 12.5f, kBone, 0.9f);
+    text(S(Str::LoginHow), {lx, y - 6, right - 300, y + 56}, 12.5f, kBone, 0.9f);
     button(kHitHelpRegister, {right - 280, y + 2, right - 152, y + 32}, S(Str::RegisterSteps), false, [] { g.help = kHitHelpRegister; });
     button(kHitInsignia, {right - 140, y + 2, right, y + 32}, S(Str::InsigniaSite), false, [] { ShellExecuteW(g.hwnd, L"open", L"https://insignia.live/", nullptr, nullptr, SW_SHOWNORMAL); });
 }

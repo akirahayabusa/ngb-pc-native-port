@@ -620,6 +620,9 @@ X(HelpGpuCard, L"选择游戏用哪张显卡（Windows「图形设置」里按�
   L"Which graphics card the game uses (Windows\u2019 per-program graphics preference). Only the cards that can be chosen are listed; the default is the high-performance one.\n\nPerformance: a dedicated card is usually much faster but uses more power and runs hotter on a laptop; integrated graphics saves power but stutters sooner at high render scales.")
 X(OnlineCard, L"联网排行榜",
   L"Online leaderboards")
+X(OnlineNotThisGame,
+  L"这一作原版没有 Xbox Live，不能联网。下面的主机和 DNS 是各作共用的，也可以在这里管理。",
+  L"This game had no Xbox Live and cannot go online. The console and DNS below are shared by the games, and can be managed here too.")
 X(OnlineSwitch, L"联网",
   L"Online")
 X(OnlineEeprom, L"xemu EEPROM",

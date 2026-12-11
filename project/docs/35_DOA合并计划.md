@@ -157,11 +157,19 @@ BLACK、忍龙 x2.1、各附带程序的表（`{地址, 库函数名, &实现, �
    - 第 7 节第 3 条：保留区大小检查（已知版本里最大的程序末尾 + 余量不超过 stub 的保留区），加载时写日志。
 4. **性能**：查名字只在安装时做一次，运行时和现在一样是直接跳转，没有额外开销。
 
+**D 的细节（2026-12-11 与 DOA 会话定）**：
+- 层的版本：DOA3 美版 D3D8 3925 / DSOUND 3936，欧日亚 4134；DOAX 4928；DOA2 和忍龙 5849。D3D 部分看 D3D8 版本，DSOUND 部分看 DSOUND 版本。
+- oldxdk 层（3925、4134）：安装函数按版本选参数组，把 g_layout 的 render_state / texture_state 换成加载器按 5849 顺序排的表。
+  它必须在取表组布局之后、装钩子之前运行。core 通过 `XdkHooks`（sync_in、sync_out、stored、stored_texture；没装层时为空）调用层。
+  层的实现名带前缀（`oldxdk.SetIndices`）：3925 共 20 个，4134 共 14 个。旧 XDK 的 SetIndices 写的是程序自己的 texture_state 表，
+  还要写 DEV_BASEVERTEX。层要用的 core 实现由 core 头文件公开。
+- 4928 层：没有安装函数，4 个实现（`x4928.` 前缀：GetViewport、GetScreenSpaceOffset、GetVisibilityTestResult、SetIndices）。
+- DSOUND：3936 及以下 mix bins 用掩码，4134 及以上用结构。没见过的版本写日志，按较近的已知版本处理。
+
 **准确性怎么证明**（先于重构）：
-- A. 先单独提交一行日志：安装完成后对最终结果（按地址排序的 `{地址, 实现函数地址相对 blackrt 的偏移, 参数, 返回}`）算一个摘要，
-  写成 `hooks: digest XXXXXXXX`。用 A 之前的代码不能算，所以 A 本身不改任何行为，只加这一行；用 A 的程序重建
-  12 个主程序 + 附带程序的 setup 基线（这一行进 setup）。
-- B 之后每一步：setup 基线逐行相同（摘要相同 = 每个地址装的是同一个实现、同样的参数），加指纹对照。
+- A. 测试参数 `--hooks-dump FILE`（默认关）：每个库函数一行"地址 种类 库名 -> 实现的符号名 (参数) returns"，符号名用 pdb 查
+  （实现的偏移随任何代码改动都会变，不能直接比）。重构前用 A 的程序把 game\ 下所有 XBE 导出一份作基准。
+- B 之后每一步：所有 XBE 的 hooks-dump 逐行相同（每个地址装的是同一个实现、同样的参数），setup 基线和指纹也对照。
 - 实现名拼错、清单漏项：启动即失败，检查第一步就会报。
 
 **顺序**：A 摘要 → B 实现清单 + BLACK / NGB 改成数据表（生成器改输出格式）→ C 附带程序 / 2004 / XOD 的表组移进

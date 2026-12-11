@@ -103,6 +103,7 @@ add_library(blackrt SHARED
   src/kernel/k_content.cpp
   src/games/ngb/d3d_ngb.cpp
   src/d3d/dispatch.cpp
+  src/d3d/hooks_dump.cpp
   src/d3d/device.cpp
   src/d3d/frame_clock.cpp
   src/d3d/display_refresh.cpp

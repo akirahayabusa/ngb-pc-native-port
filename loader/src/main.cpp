@@ -105,6 +105,7 @@ void usage()
            "  --wav <file>      record the audio output as a WAV file\n"
            "  --rawvideo <file> record the picture as raw BGRX frames from --shot-start for --clip-seconds (default 4)\n"
            "  --frame-hashes <file> a hash of the shown picture at every frame of the run (tests: tools/fingerprint.py)\n"
+           "  --hooks-dump <file> what every library function was hooked with, by name (tests: docs/35 5b)\n"
            "  --mouse-sens K    mouse look sensitivity, K x 0.022 degrees per count (default 2.0)\n"
            "  --mouse-invert    mouse forward looks down\n"
            "  --autoaim         the game's auto-aim (the view pulling toward enemies), off by default; --no-autoaim\n"
@@ -326,6 +327,7 @@ bool parse_args()
         else if (a == L"--wav") { if (!next(g_cfg.wav_path)) return false; }
         else if (a == L"--rawvideo") { if (!next(g_cfg.rawvideo)) return false; }
         else if (a == L"--frame-hashes") { if (!next(g_cfg.frame_hashes)) return false; }
+        else if (a == L"--hooks-dump") { if (!next(g_cfg.hooks_dump)) return false; }
         else if (a == L"--clip-seconds") {
             std::wstring v;
             if (!next(v)) return false;

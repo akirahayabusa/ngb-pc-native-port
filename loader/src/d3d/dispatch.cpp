@@ -4,6 +4,7 @@
 
 #include "build_profile.h"
 #include "d3d/draw.h"
+#include "d3d/hooks_dump.h"
 #include "d3d/state.h"
 #include "d3d/xd3d.h"
 #include "game_load.h"
@@ -404,28 +405,30 @@ bool install_d3d_hooks(const BuildProfile &profile)
     // D3DDevice_SetShaderConstantMode, which its European disc's same library has as one function). It is left to the jump.
     uint32_t jump_end = 0;
     const char *jump_of = nullptr;
+    std::vector<HookRecord> dump; // --hooks-dump (tests)
+    const bool dumping = !g_cfg.hooks_dump.empty();
     for (size_t i = 0; i < g_funcs.size(); i++) {
         const LibFunc &f = g_funcs[i];
         uint8_t *fn = (uint8_t *)(uintptr_t)f.addr;
         if (f.addr < jump_end) {
             logf("hooks: %s (0x%08x) starts inside %s's jump: a wrong split, left to it", f.name, f.addr, jump_of);
+            if (dumping) dump.push_back({f.addr, f.name, 'W'});
             continue;
         }
         const Hle *h = nullptr;
         for (const Hle &r : all)
             if (r.addr == f.addr) h = &r;
-        if (!h && std::find(keep.begin(), keep.end(), f.addr) != keep.end()) {
+        if (!h && (std::find(keep.begin(), keep.end(), f.addr) != keep.end() ||
+                   std::find(initializers.begin(), initializers.end(), f.addr) != initializers.end())) {
             native++;
-            continue;
-        }
-        if (!h && std::find(initializers.begin(), initializers.end(), f.addr) != initializers.end()) {
-            native++;
+            if (dumping) dump.push_back({f.addr, f.name, 'N'});
             continue;
         }
         uint32_t room = f.size;
         if (!h && i + 1 < g_funcs.size() && g_funcs[i + 1].addr - f.addr < room) room = g_funcs[i + 1].addr - f.addr;
         if (h && !h->impl) {
             native++;
+            if (dumping) dump.push_back({f.addr, f.name, 'N'});
             continue;
         }
         void *target;
@@ -447,6 +450,7 @@ bool install_d3d_hooks(const BuildProfile &profile)
             target = t;
             stopped++;
         }
+        if (dumping) dump.push_back({f.addr, f.name, h ? 'H' : room >= 5 ? 'S' : 'I', h ? h->impl : nullptr, h ? h->params : nullptr, h && h->returns});
         if (room >= 5) {
             write_jmp(fn, target);
             if (h) jump_end = f.addr + 5, jump_of = f.name;
@@ -471,6 +475,7 @@ bool install_d3d_hooks(const BuildProfile &profile)
             n_timed += span;
             write_jmp((uint8_t *)(uintptr_t)r.addr, make_thunk(r, span));
             replaced++;
+            if (dumping) dump.push_back({r.addr, r.name, 'O', r.impl, r.params, r.returns});
         }
     }
     AddVectoredExceptionHandler(1, int3_handler);
@@ -478,6 +483,7 @@ bool install_d3d_hooks(const BuildProfile &profile)
     logf("hooks: D3D+DSOUND+XPP (%zu functions): %d replaced by HLE, %d run natively, %d stop on first call (%d via int3)",
          g_funcs.size(), replaced, native, stopped, traps);
     game_load::log_installed(n_timed);
+    if (dumping) hooks_dump_write(g_cfg.hooks_dump, std::move(dump));
     return true;
 }
 

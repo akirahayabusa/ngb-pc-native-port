@@ -61,6 +61,7 @@ const GameInfo kGames[kGameCount] = {
         g.help_from_image = Str::HelpFromImage; g.hero = IDR_HERO_DOA2; g.hero_h = 506; g.extra = Extra::TitleUpdate;
         g.aspects = kAspectsDoa; g.aspect_count = 2; g.aspect_note = Str::AspectNote; g.tdata_saves = true;
         g.resign = L"ups.dat"; g.pad_ports = true; g.online = true; g.voice = true; g.upnp = true;
+        g.english_for = 1u << 7 | 1u << 8 | 1u << 9; // Korean, Chinese, Portuguese
         return g;
     }(),
     [] { // Dead or Alive 3
@@ -85,6 +86,7 @@ const GameInfo kGames[kGameCount] = {
         g.help_from_image = Str::HelpFromImage; g.hero = IDR_HERO_DOAX; g.hero_h = 506; g.extra = Extra::None;
         g.aspects = kAspectsDoa; g.aspect_count = 2; g.aspect_note = Str::AspectNote; g.tdata_saves = true;
         g.resign = L"doaxuser.dat"; g.pad_ports = true;
+        g.english_for = 1u << 7 | 1u << 8 | 1u << 9; // Korean, Chinese, Portuguese
         return g;
     }(),
 };

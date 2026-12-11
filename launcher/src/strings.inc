@@ -284,8 +284,8 @@ X(ResetPage, L"恢复默认",
   L"Restore defaults")
 X(ResetTitle, L"恢复默认设定",
   L"Restore the defaults")
-X(ResetDisplay, L"把「显示」页恢复为默认：窗口模式、16:9、自动窗口大小、全屏分辨率跟随屏幕、亮度与伽马 1.00。\n\n按「保存」后才会生效；其他页的设定不受影响。",
-  L"Back to the Display page's defaults: window mode, 16:9, automatic window size, fullscreen at the screen\u2019s size, brightness and gamma 1.00.\n\nIt takes effect once saved; the other pages keep their settings.")
+X(ResetDisplay, L"把「显示」页恢复为默认：窗口模式、16:9、自动窗口大小、全屏分辨率跟随屏幕、亮度与伽马 1.00；主机设置（全部游戏共用，六作都变）：系统语言英文、立体声、数字输出关。\n\n按「保存」后才会生效；其他页的设定不受影响。",
+  L"Back to the Display page's defaults: window mode, 16:9, automatic window size, fullscreen at the screen\u2019s size, brightness and gamma 1.00; and the console settings (all games share them): English, stereo, digital output off.\n\nIt takes effect once saved; the other pages keep their settings.")
 X(ResetGraphics, L"把「图形」页恢复为默认：渲染 3×、阴影「中」、影子柔化开、抗锯齿 FXAA、纹理过滤关、垂直同步关、全屏时用 60 Hz 开、低延迟呈现关、填补接缝关、特效原尺寸关、屏幕白光开、性能参数关、编译预算关、显卡高性能。\n\n按「保存」后才会生效；其他页的设定不受影响。",
   L"Back to the Graphics page's defaults: 3\u00D7 rendering, medium shadows, soft shadows on, FXAA anti-aliasing, texture filtering off, vertical sync off, 60 Hz in fullscreen on, low-latency present off, seam fill off, effects at Xbox size off, screen flashes on, performance overlay off, compile budget off, the high-performance graphics card.\n\nIt takes effect once saved; the other pages keep their settings.")
 X(ResetYes, L"恢复",
@@ -1181,6 +1181,22 @@ X(GameCheckedDoa3Jp,
 X(GameCheckedDoa3As, L"已核对：死或生 3（亚洲版，和美版共用存档）", L"Checked: Dead or Alive 3 (Asia; saves shared with the US disc)")
 X(GameCheckedXtreme, L"已核对：死或生 沙滩排球（美版）", L"Checked: Dead or Alive Xtreme Beach Volleyball (US)")
 X(AllGames, L"六作一览（点一行切换过去）", L"The six games (click one to show it)")
+X(AllGamesTag, L"全部游戏", L"All games")
+X(HelpAllGames,
+  L"标着「全部游戏」的设定，六个游戏共用一份：在哪一作里改，六作都跟着变。\n\n共用的有：联网的主机、账号、DNS、UPnP、麦克风和语音输出；显卡；主机的系统语言、声音、数字输出；CPU 核心、固定游戏时钟。\n\n其余设定（画面、图形、键位、联网开关、语音开关）每作各存一份，只对左上选中的这一作生效；想让几作一样，用页头的「复制自…」。",
+  L"Settings marked All games are one for all six games: change one in any game and every game has it.\n\nShared: the online console, its accounts, DNS, UPnP, the microphone and voice output; the graphics card; the console\u2019s language, sound and digital output; CPU cores and the fixed game clock.\n\nEvery other setting (picture, graphics, keys, the online and voice switches) is kept for each game and applies to the game chosen at the top left; to make games alike, use Copy from at the top of the page.")
+X(CopyFrom, L"复制自", L"Copy from")
+X(CopyFromNote, L"把那一作这一页的设定复制过来（先确认，按「保存」后才生效）",
+  L"Takes that game\u2019s settings on this page (asked first; they take effect once saved)")
+X(CopyNotSame, L"按键布局不同", L"other controls")
+X(AskCopyTitle, L"复制设定", L"Copy settings")
+X(AskCopy,
+  L"把《%s》「%s」页的设定复制到《%s》。%s\n\n复制后要按「保存」才生效；不想要就按「放弃更改」。标着「全部游戏」的设定本来就共用，不在其中。",
+  L"Copy %s\u2019s %s settings to %s?%s\n\nThey take effect once saved; Discard undoes them. Settings marked All games are shared already and not part of this.")
+X(CopySkipped, L"\n不复制：%s（%s 没有这一项）。", L"\nNot copied: %s (%s does not have it).")
+X(CopyYes, L"复制", L"Copy")
+X(ListComma, L"、", L", ")
+X(LangEnglish, L"%s 没有这种语言：会用英文（实测）", L"%s has no such language: it shows English (tested)")
 X(StateInstalled, L"已安装", L"Installed")
 X(AspectNote,
   L"1 终极版是 4:3 的游戏，这里选什么都按 4:3 显示",
@@ -1246,7 +1262,7 @@ X(VoiceNote,
 X(VoiceMicRow, L"麦克风", L"Microphone")
 X(VoiceOutRow, L"语音输出", L"Voice output")
 X(VoiceDefaultDev, L"Windows 默认（通信设备）", L"Windows default (communications)")
-X(UpnpRow, L"自动开端口（UPnP）", L"Open the port (UPnP)")
+X(UpnpRow, L"UPnP 开端口", L"UPnP")
 X(UpnpNote,
   L"联网时请路由器把 Xbox Live 端口转到这台电脑，异地对手更容易连进来。路由器不支持时没有影响。",
   L"Asks the router to forward Xbox Live’s port here while online, so opponents elsewhere reach you; harmless without UPnP.")

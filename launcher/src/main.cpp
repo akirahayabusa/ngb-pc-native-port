@@ -401,6 +401,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int show)
                             : !wcscmp(v, L"language") ? kHitSysLang
                             : !wcscmp(v, L"padmap") ? kHitPadMap
                             : !wcscmp(v, L"uninstall") ? kHitUninstall
+                            : !wcscmp(v, L"copy") ? kHitCopyFrom
                                                     : kHitResList;
         }
         if (!wcscmp(argv[i], L"--show-help") && i + 1 < argc) // with --snap: open a "?" panel (image | installed | register | dlc | 0..27 a setting's)
@@ -416,8 +417,15 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int show)
         if (!wcscmp(argv[i], L"--module") && i + 1 < argc) { // with --snap; the saved choice stays as it was
             switch_module(game_by_key(argv[i + 1]), false);
         }
+        if (!wcscmp(argv[i], L"--copy-from") && i + 1 < argc) g.copy_from = game_by_key(argv[i + 1]); // with --show-ask 16
+        if (!wcscmp(argv[i], L"--copy-now") && i + 1 < argc) { // tests, after --module and --copy-from: page N copied, saved
+            const Page p = (Page)_wtoi(argv[i + 1]);
+            if (!can_copy(p, g.copy_from)) return 2;
+            for (Str s : copy_settings(p, g.copy_from, true)) wprintf(L"not copied: %d\n", (int)s);
+            save_settings();
+            return 0;
+        }
         if (!wcscmp(argv[i], L"--virtual-pads") && i + 1 < argc) g.virtual_pads = _wtoi(argv[i + 1]); // tests: pads SDL makes up
-        if (!wcscmp(argv[i], L"--ctl-tab") && i + 1 < argc) g.ctl_tab = _wtoi(argv[i + 1]); // with --snap: the Controls page's tab
         if (!wcscmp(argv[i], L"--lang") && i + 1 < argc) g_lang = !wcscmp(argv[i + 1], L"en") ? Lang::En : Lang::Zh;
         if (!wcscmp(argv[i], L"--dup-pick") && i + 1 < argc) { // with --snap: row N's Remove pressed (its confirmation)
             refresh_saves();

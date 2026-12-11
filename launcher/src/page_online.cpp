@@ -47,7 +47,7 @@ void Painter::online_page()
     if (game().upnp) {
         // UPnP: the home router asked to forward Xbox Live's port to this PC for the players' matches (online_upnp,
         // default on; every game's setting)
-        label(Str::UpnpRow);
+        shared_label(Str::UpnpRow, lx, y, cx);
         switch_row(kHitUpnp, "online_upnp", true);
         text(S(Str::UpnpNote), {cx + 2 * 78 + 10, y - 4, right, y + 34}, 12, kAsh, 0.8f);
         y += 40;
@@ -59,7 +59,7 @@ void Painter::online_page()
         y += 40;
         if (!g.audio_read) read_audio_devices();
         auto device_list = [&](int hit, Str row, const char *key, const std::vector<App::AudioDev> &devs) {
-            label(row);
+            shared_label(row, lx, y, cx);
             std::vector<ListRow> rows = {{S(Str::VoiceDefaultDev), L"", L""}};
             int sel = 0;
             const std::string chosen = game_ini(key);
@@ -83,7 +83,7 @@ void Painter::online_page()
         return s;
     };
     // the port's own console, what the game uses: registered and its gamertags, or what to do
-    label(Str::OnlineLocal);
+    shared_label(Str::OnlineLocal, lx, y, cx);
     {
         std::string local = online_value("local");
         std::wstring st;
@@ -142,7 +142,7 @@ void Painter::online_page()
 
     // importing from xemu: its files and what they hold (only for a console registered in xemu)
     D2D1_RECT_F cx2 = {c.left, c.bottom + 12, c.right, c.bottom + 12 + 50 + 3 * 40 + 8};
-    y = card(cx2, S(Str::OnlineXemuCard));
+    y = card(cx2, S(Str::OnlineXemuCard), 0, true);
     path_row(Str::OnlineEeprom, "online_eeprom", kHitPickEeprom);
     path_row(Str::OnlineHdd, "online_hdd", kHitPickHdd);
     label(Str::OnlineStatus);
@@ -182,7 +182,7 @@ void Painter::online_page()
     // DNS
     bool pc = dns_by_pc(); // a row more: the InsigniaDNS address
     D2D1_RECT_F c2 = {c.left, cx2.bottom + 12, c.right, cx2.bottom + 12 + 50 + (pc ? 4 : 3) * 40 + 8};
-    y = card(c2, S(Str::DnsCard), help_id(Str::DnsCard));
+    y = card(c2, S(Str::DnsCard), help_id(Str::DnsCard), true);
     // the DNS the game will use, as chosen below (not the console's own setting: the port redirects every lookup)
     label(Str::DnsConsole);
     bool by_pc = false;

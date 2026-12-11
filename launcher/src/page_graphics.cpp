@@ -70,7 +70,7 @@ void Painter::graphics_page()
     text(S(Str::CompileBudgetNote), {cx + 2 * 78 + 12, y, c.right - 20, y + 30}, 12, kAsh, 0.7f);
 
     D2D1_RECT_F c2 = {c.left, c.bottom + 14, c.right, c.bottom + 14 + 92};
-    float y2 = card(c2, S(Str::GpuCard), help_id(Str::GpuCard));
+    float y2 = card(c2, S(Str::GpuCard), help_id(Str::GpuCard), true);
     gpu_list(cx, y2, c2.right - 26);
 
     D2D1_RECT_F c3 = {c.left, c2.bottom + 14, c.right, c2.bottom + 14 + 100};

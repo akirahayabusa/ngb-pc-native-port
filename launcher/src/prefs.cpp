@@ -145,23 +145,26 @@ Str checked_text(install::Edition e)
 
 std::wstring settings_path() { return g.dir + L"\\" + kSettingsFile; }
 
-// hayabusa.ini as saved, for the shown game
-std::string game_ini_saved(const char *key)
+// hayabusa.ini as saved, for a game's section
+static std::string saved_in(const char *section, const char *key)
 {
     hini::File f;
     hini::load(settings_path(), &f);
-    return hini::get(f, ini_section(), key);
+    return hini::get(f, section, key);
 }
+std::string game_ini_saved(const char *key) { return saved_in(ini_section(), key); }
 
-std::string game_ini(const char *key)
+// A game's value as its pages show it: changed and not saved yet, else saved
+std::string game_ini_of(int module, const char *key)
 {
-    const auto s = g_pending.find(pending_section(key));
+    const auto s = g_pending.find(hini::is_global(key) ? "" : kGames[module].section);
     if (s != g_pending.end()) {
         const auto it = s->second.find(key);
         if (it != s->second.end()) return it->second;
     }
-    return game_ini_saved(key);
+    return saved_in(kGames[module].section, key);
 }
+std::string game_ini(const char *key) { return game_ini_of(g.module, key); }
 
 // Sets key = value in hayabusa.ini for a game (its section; a global key in the head), keeping every other line (the
 // game writes the file on exit too)
@@ -325,9 +328,18 @@ int pad_tab()
 }
 
 // A keyboard player's hayabusa.ini key for an input: kb_<input>, or with ports kp1_ / kp2_<input> (loader input/padkeys.h)
-static std::string kb_ini(int player, int input)
+static std::string kb_ini(bool ports, int player, int input)
 {
-    return std::string(game().pad_ports ? (player ? "kp2_" : "kp1_") : "kb_") + padlayout::kIni[input];
+    return std::string(ports ? (player ? "kp2_" : "kp1_") : "kb_") + padlayout::kIni[input];
+}
+static std::string kb_ini(int player, int input) { return kb_ini(game().pad_ports, player, input); }
+// A key slot pair as hayabusa.ini writes it: "a,b", "a", or "none"
+static std::string kb_value(uint16_t k0, uint16_t k1)
+{
+    if (!k0) k0 = k1, k1 = 0;
+    std::string v = k0 ? keynames::ini_name(k0) : "none";
+    if (k1) v += "," + keynames::ini_name(k1);
+    return v;
 }
 
 // The key in a slot (the page's value: changed or saved; no line = the game program's default layout)
@@ -339,13 +351,7 @@ uint16_t kb_key(int player, int input, int slot)
     return keynames::from_ini(slot == 0 ? v.substr(0, comma) : comma == std::string::npos ? "" : v.substr(comma + 1));
 }
 
-static void kb_write(int player, int input, uint16_t k0, uint16_t k1)
-{
-    if (!k0) k0 = k1, k1 = 0;
-    std::string v = k0 ? keynames::ini_name(k0) : "none";
-    if (k1) v += "," + keynames::ini_name(k1);
-    game_ini_set(kb_ini(player, input).c_str(), v);
-}
+static void kb_write(int player, int input, uint16_t k0, uint16_t k1) { game_ini_set(kb_ini(player, input).c_str(), kb_value(k0, k1)); }
 
 // A key into a slot (0: clear it); taken from wherever else it was, the other player's too, so one key means one input
 void kb_set(int player, int input, int slot, uint16_t k)
@@ -362,10 +368,11 @@ void kb_set(int player, int input, int slot, uint16_t k)
 }
 
 // A pad's hayabusa.ini key for a game button: padmap_<button>, or with ports pad1_ .. pad4_<button>
-static std::string pad_ini(int player, int button)
+static std::string pad_ini(bool ports, int player, int button)
 {
-    return (game().pad_ports ? "pad" + std::to_string(player + 1) + "_" : std::string("padmap_")) + padlayout::kIni[button];
+    return (ports ? "pad" + std::to_string(player + 1) + "_" : std::string("padmap_")) + padlayout::kIni[button];
 }
+static std::string pad_ini(int player, int button) { return pad_ini(game().pad_ports, player, button); }
 
 // The PC pad button a game button comes from (its own by default)
 int pad_source(int player, int button)
@@ -408,10 +415,8 @@ void watch_pads(HWND h)
 
 // The shape chosen: 0 16:9, 1 16:10, 2 21:9, 3 4:3, 4 the monitor's, 5 64:27, 6 43:18, 7 12:5 (hayabusa.ini widescreen,
 // aspect); a named shape before the monitor's when they are the same
-int aspect_index(bool saved)
+static int shape_of(const std::string &wide, const std::string &a)
 {
-    std::string wide = saved ? game_ini_saved("widescreen") : game_ini("widescreen");
-    std::string a = saved ? game_ini_saved("aspect") : game_ini("aspect");
     if (wide == "0") return 3;
     if (a == "16:10") return 1;
     if (a == "21:9") return 2;
@@ -421,55 +426,75 @@ int aspect_index(bool saved)
         return kAspectMonitor;
     return 0;
 }
+int aspect_index(bool saved)
+{
+    return saved ? shape_of(game_ini_saved("widescreen"), game_ini_saved("aspect"))
+                 : shape_of(game_ini("widescreen"), game_ini("aspect"));
+}
+
+// A settings page's keys and their defaults (what the game uses with no hayabusa.ini line, loader common.h Config):
+// Restore defaults sets them, Copy from takes them from another game. shape: the picture shape's keys, set together
+// by its list (16:9 / 4:3, the ratio, and the window size that belongs to it); only: the game flag the key needs.
+struct PageKey {
+    const char *key, *def;
+    bool shape;
+    bool GameInfo::*only;
+};
+const PageKey kDisplayKeys[] = {
+    {"fullscreen", "0", false, nullptr},     {"fullscreen_kind", "1", false, nullptr}, // Alt+Enter: borderless first
+    {"widescreen", "1", true, nullptr},      {"aspect", "16:9", true, nullptr},       {"window", "auto", true, nullptr},
+    {"fullscreen_res", "screen", false, nullptr}, {"gain", "1.00", false, nullptr}, {"gamma", "1.00", false, nullptr},
+    {"language", "1", false, nullptr},       {"audio_mode", "stereo", false, nullptr}, {"audio_ac3", "0", false, nullptr},
+    {"audio_dts", "0", false, nullptr}};
+const PageKey kGraphicsKeys[] = {
+    {"render", "scale", false, nullptr},     {"render_factor", "1.00", false, nullptr}, {"scale", "3", false, nullptr},
+    {"shadow", "4", false, nullptr},         {"shadowsoft", "1", false, nullptr},      {"aniso", "1", false, nullptr},
+    {"aa", "1", false, nullptr},             {"msaa", "0", false, nullptr},            {"vsync", "0", false, nullptr},
+    {"seamfill", "0", false, nullptr},       {"compile_budget", "-1", false, nullptr}, {"low_latency_present", "0", false, nullptr},
+    {"exclusive_60hz", "1", false, nullptr}, {"move_flash", "1", false, &GameInfo::move_flash},
+    {"effectsnative", "0", false, nullptr},  {"perfhud", "0", false, nullptr}};
+
+// A page's keys for a game, with their defaults (the Controls page's follow its keyboard and pad layout)
+struct KeyDefault {
+    std::string key, def;
+    bool shape;
+    bool GameInfo::*only;
+};
+static std::vector<KeyDefault> page_keys(Page p, const GameInfo &gi)
+{
+    std::vector<KeyDefault> out;
+    if (p == kDisplay || p == kGraphics) {
+        const PageKey *t = p == kDisplay ? kDisplayKeys : kGraphicsKeys;
+        const size_t n = p == kDisplay ? std::size(kDisplayKeys) : std::size(kGraphicsKeys);
+        for (size_t i = 0; i < n; i++)
+            if (!t[i].only || gi.*t[i].only) out.push_back({t[i].key, t[i].def, t[i].shape, t[i].only});
+        return out;
+    }
+    if (p != kControls) return out;
+    const bool ports = gi.pad_ports;
+    for (int pl = 0; pl < (ports ? 2 : 1); pl++)
+        for (int i = 0; i < padlayout::kInputs; i++)
+            out.push_back({kb_ini(ports, pl, i),
+                           ports ? kb_value(padlayout::kPlayerKeys[pl][i][0], padlayout::kPlayerKeys[pl][i][1])
+                                 : kb_value(padlayout::kDefaults[i][0], padlayout::kDefaults[i][1]),
+                           false, nullptr});
+    for (int pl = 0; pl < (ports ? kPadPlayers : 1); pl++)
+        for (int b = 0; b < padlayout::kButtons; b++) out.push_back({pad_ini(ports, pl, b), padlayout::kIni[b], false, nullptr});
+    if (ports) {
+        out.push_back({"pad_ports", "1", false, nullptr});
+        out.push_back({"pad_swap", "0", false, nullptr});
+    }
+    return out;
+}
 
 // "Restore defaults" on a settings page: that page's settings only, back to what the game uses with no hayabusa.ini
-// (loader common.h Config) and, for the graphics card, what the game sets on its first run (high performance)
+// and, for the graphics card, what the game sets on its first run (high performance). The Display page's console
+// settings are every game's (the page and its confirmation say so).
 void reset_page(Page p)
 {
-    if (p == kDisplay) {
-        game_ini_set("fullscreen", "0");
-        game_ini_set("fullscreen_kind", "1"); // from a window Alt+Enter goes borderless first, as with no hayabusa.ini
-        game_ini_set("widescreen", "1");
-        game_ini_set("aspect", "16:9");
-        game_ini_set("window", "auto");
-        game_ini_set("fullscreen_res", "screen");
-        game_ini_set("gain", "1.00");
-        game_ini_set("gamma", "1.00");
-        game_ini_set("language", "1");
-        game_ini_set("audio_mode", "stereo");
-        game_ini_set("audio_ac3", "0");
-        game_ini_set("audio_dts", "0");
-    } else if (p == kGraphics) {
-        game_ini_set("render", "scale");
-        game_ini_set("render_factor", "1.00");
-        game_ini_set("scale", "3");
-        game_ini_set("shadow", "4");
-        game_ini_set("shadowsoft", "1");
-        game_ini_set("aniso", "1");
-        game_ini_set("aa", "1");
-        game_ini_set("msaa", "0");
-        game_ini_set("vsync", "0");
-        game_ini_set("seamfill", "0");
-        game_ini_set("compile_budget", "-1");
-        game_ini_set("low_latency_present", "0");
-        game_ini_set("exclusive_60hz", "1");
-        if (game().move_flash) game_ini_set("move_flash", "1");
-        game_ini_set("effectsnative", "0");
-        game_ini_set("perfhud", "0");
-        set_gpu_preference(2);
-    } else if (p == kControls) {
-        const bool ports = game().pad_ports;
-        for (int p = 0; p < kb_tabs(); p++)
-            for (int i = 0; i < padlayout::kInputs; i++)
-                kb_write(p, i, ports ? padlayout::kPlayerKeys[p][i][0] : padlayout::kDefaults[i][0],
-                         ports ? padlayout::kPlayerKeys[p][i][1] : padlayout::kDefaults[i][1]);
-        for (int p = 0; p < (ports ? kPadPlayers : 1); p++)
-            for (int b = 0; b < padlayout::kButtons; b++) pad_source_set(p, b, b);
-        if (ports) {
-            game_ini_set("pad_ports", "1");
-            game_ini_set("pad_swap", "0");
-        }
-    } else if (p == kOnline) { // the chosen files and the console stay
+    for (const KeyDefault &k : page_keys(p, game())) game_ini_set(k.key.c_str(), k.def);
+    if (p == kGraphics) set_gpu_preference(2);
+    else if (p == kOnline) { // the chosen files and the console stay
         if (game().online) game_ini_set("online", "0");
         game_ini_set("online_dns_mode", "insignia");
         if (game().upnp) game_ini_set("online_upnp", "1");
@@ -479,6 +504,41 @@ void reset_page(Page p)
             game_ini_set("voice_speaker", "");
         }
     }
+}
+
+// Copy from: whether another game's settings on page p can be copied to the shown one (controls only between games
+// with one keyboard and pad layout: their keys differ)
+bool can_copy(Page p, int from)
+{
+    if (from < 0 || from >= kGameCount || from == g.module) return false;
+    return p == kDisplay || p == kGraphics || (p == kControls && kGames[from].pad_ports == game().pad_ports);
+}
+
+// Copy from: another game's settings on page p (its page's values: changed or saved, the default where it has none)
+// become changes to save here. The shared settings are not copied (they are one already). Returns the settings not
+// copied, which the shown game does not have (a shape it does not offer, the move glow); apply false: only that.
+std::vector<Str> copy_settings(Page p, int from, bool apply)
+{
+    std::vector<Str> skipped;
+    if (!can_copy(p, from)) return skipped;
+    const GameInfo &src = kGames[from];
+    bool shape_ok = true;
+    if (p == kDisplay) {
+        const std::string wide = game_ini_of(from, "widescreen"), a = game_ini_of(from, "aspect");
+        const int shape = shape_of(wide.empty() ? "1" : wide, a.empty() ? "16:9" : a);
+        shape_ok = false;
+        for (int i = 0; i < game().aspect_count; i++) shape_ok |= game().aspects[i] == shape;
+        if (!shape_ok) skipped.push_back(Str::Aspect);
+    }
+    if (p == kGraphics && src.move_flash && !game().move_flash) skipped.push_back(Str::MoveFlash);
+    if (!apply) return skipped;
+    for (const KeyDefault &k : page_keys(p, src)) {
+        if (hini::is_global(k.key.c_str()) || (k.shape && !shape_ok) || (k.only && !(game().*k.only))) continue;
+        const std::string v = game_ini_of(from, k.key.c_str());
+        if (v.empty() && game_ini(k.key.c_str()).empty()) continue; // both at the default with no line: none written
+        game_ini_set(k.key.c_str(), v.empty() ? k.def : v);
+    }
+    return skipped;
 }
 
 } // namespace launcher

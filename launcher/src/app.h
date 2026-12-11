@@ -98,6 +98,7 @@ struct App {
     install::Edition game_edition = install::Edition::None; // which supported build the check found
     int help = 0; // the "?" panel open: 0 none, else its hit id
     int ask = 0;  // the confirmation open: 0 none, else kAsk*
+    int copy_from = -1; // the game whose settings Copy from takes (kAskCopy)
     // the Saves page: what is on disk (read when the page is opened and after each action), the backup to restore
     std::vector<saves::Slot> slots;
     std::vector<std::vector<saves::Slot>> same_number; // Black's slots claiming one slot number (saves.h)
@@ -149,7 +150,7 @@ struct App {
     bool dns_note_bad = false;
 };
 enum { kAskOverwrite = 1, kAskNonEmpty, kAskDelete, kAskReset, kAskUnsavedStart, kAskUnsavedClose, kAskRestore, kAskImport,
-       kAskExport, kAskResign, kAskUninstall, kAskNewConsole, kAskRebuildConsole, kAskRemoveDup, kAskImportFolder };
+       kAskExport, kAskResign, kAskUninstall, kAskNewConsole, kAskRebuildConsole, kAskRemoveDup, kAskImportFolder, kAskCopy };
 
 // Hit ids: 0..kPageCount-1 the navigation, then these
 enum {
@@ -170,6 +171,7 @@ enum {
     kHitModule = 3000, // + GameId: the game switch
     kHitSeries = 3010, // + Series: the series switch
     kHitLibrary = 3020, // + GameId: a row of the Install page's list of the games
+    kHitCopyFrom = 3030, // a settings page's Copy from list (+ 1 + row)
 };
 // The Start page's prominent toggles. One entry per card; the click handler and the card share this table,
 // so adding a second one does not duplicate the key or the geometry.
@@ -228,7 +230,8 @@ const struct {
     {Str::PadCard, Str::HelpPad},
     {Str::PortsCard, Str::HelpPorts},
     {Str::OnlineCard, Str::HelpOnline},
-    {Str::DnsCard, Str::HelpDns}
+    {Str::DnsCard, Str::HelpDns},
+    {Str::AllGamesTag, Str::HelpAllGames}
 };
 constexpr int kSettingHelpCount = (int)(sizeof kSettingHelp / sizeof kSettingHelp[0]);
 // Texture filtering levels (1 = off, the game's own linear filtering)
@@ -345,6 +348,7 @@ Str checked_text(install::Edition e);
 std::wstring settings_path();
 std::string game_ini_saved(const char *key);
 std::string game_ini(const char *key);
+std::string game_ini_of(int module, const char *key);
 void game_ini_write_in(const char *section, const char *key, const std::string &value);
 void game_ini_write(const char *key, const std::string &value);
 void game_ini_set(const char *key, const std::string &value);
@@ -364,7 +368,6 @@ void read_audio_devices();
 int kb_tabs();                         // the Controls page: keyboard players (2 with ports, else 1)
 int pad_tab();                         // the pad page open: its player 0-3; -1 a keyboard's
 uint16_t kb_key(int player, int input, int slot);
-void kb_write(int input, uint16_t k0, uint16_t k1);
 void kb_set(int player, int input, int slot, uint16_t k);
 int pad_source(int player, int button);
 void pad_source_set(int player, int button, int from);
@@ -372,6 +375,8 @@ bool read_pads();
 void watch_pads(HWND h);
 int aspect_index(bool saved = false);
 void reset_page(Page p);
+std::vector<Str> copy_settings(Page p, int from, bool apply);
+bool can_copy(Page p, int from);
 
 // game.cpp
 void launch_game();

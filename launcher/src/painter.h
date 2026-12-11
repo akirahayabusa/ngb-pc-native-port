@@ -48,7 +48,11 @@ struct Painter {
     float measure(const std::wstring &s, float size, DWRITE_FONT_WEIGHT weight);
 
     // A card with a gold edge and a heading, a "?" after it when help is set; returns the content's top
-    float card(D2D1_RECT_F c, const std::wstring &heading, int help = 0);
+    float card(D2D1_RECT_F c, const std::wstring &heading, int help = 0, bool shared = false);
+    // "All games" after a setting shared by every game (docs/37 §8); a click explains (its help). Returns its right edge
+    float all_games_tag(float x, float y);
+    // A row's label with that tag after it
+    void shared_label(Str s, float lx, float y, float cx);
 
     // A round "?" at (x, y) (its box's top-left) opening help `id`
     void help_mark(int id, float x, float y, float r);

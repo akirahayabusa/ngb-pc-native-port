@@ -28,7 +28,8 @@ void Painter::start_toggle(const StartToggle &t, D2D1_RECT_F f)
     const float row = f.top + 5;
     text(S(t.title), {f.left + 16, row, f.left + 172, row + 30}, 14, kBone, 1.0f,
          DWRITE_FONT_WEIGHT_SEMI_BOLD);
-    text(S(t.note), {f.left + 180, row, f.right - 132, row + 30}, 10, kAsh, 0.82f);
+    const float tag = all_games_tag(f.left + 16 + measure(S(t.title), 14, DWRITE_FONT_WEIGHT_SEMI_BOLD) + 8, row + 5); // every game's
+    text(S(t.note), {tag + 10, row, f.right - 132, row + 30}, 10, kAsh, 0.82f);
     segmented(t.base, f.right - 122, row, {S(Str::On), S(Str::Off)}, on ? 0 : 1, [key = t.key](int i) {
         game_ini_write(key, i == 0 ? "1" : "0"); // written at once (like CPU cores), not kept in g_pending: closing the
         forget_pending(key);                       // launcher without starting the game keeps it; the game reads it at start
@@ -103,6 +104,7 @@ void Painter::start_page()
         forget_pending("multicore");
         game_ini_write("multicore", i == 0 ? "0" : "1"); // written at once: the Start page has no Save button
     }, 170);
+    all_games_tag(x + 130 + 2 * 176 + 4, cy + 5);
     text(S(Str::CpuNote), {x + 130, cy + 38, x + 760, cy + 94}, 12, kAsh, 0.8f); // three lines (the footer is below at kH - 44)
 
     wchar_t foot[160];

@@ -209,6 +209,7 @@ void ask_yes(int ask)
     else if (ask == kAskUninstall) uninstall_now();
     else if (ask == kAskNewConsole) new_console();
     else if (ask == kAskRebuildConsole) rebuild_console();
+    else if (ask == kAskCopy) copy_settings(g.page, g.copy_from, true);
     else start_install();
 }
 
@@ -458,14 +459,36 @@ float Painter::measure(const std::wstring &s, float size, DWRITE_FONT_WEIGHT wei
 }
 
 // A card with a gold edge and a heading, a "?" after it when help is set; returns the content's top
-float Painter::card(D2D1_RECT_F c, const std::wstring &heading, int help)
+float Painter::card(D2D1_RECT_F c, const std::wstring &heading, int help, bool shared)
 {
     fill(c, kInk, 0.66f);
     stroke(c, kInk3);
     fill({c.left, c.top, c.left + 3, c.bottom}, kGold, 0.8f);
     text(heading, {c.left + 26, c.top + 10, c.right - 20, c.top + 44}, 16, kBone, 1.0f, DWRITE_FONT_WEIGHT_SEMI_BOLD);
-    if (help) help_mark(help, c.left + 26 + measure(heading, 16, DWRITE_FONT_WEIGHT_SEMI_BOLD) + 10, c.top + 17, 9.5f);
+    float x = c.left + 26 + measure(heading, 16, DWRITE_FONT_WEIGHT_SEMI_BOLD) + 10;
+    if (help) help_mark(help, x, c.top + 17, 9.5f), x += 2 * 9.5f + 1 + 10;
+    if (shared) all_games_tag(x, c.top + 17);
     return c.top + 50;
+}
+
+float Painter::all_games_tag(float x, float y)
+{
+    const int id = help_id(Str::AllGamesTag);
+    const std::wstring s = S(Str::AllGamesTag);
+    const float w = measure(s, 11, DWRITE_FONT_WEIGHT_SEMI_BOLD) + 14;
+    D2D1_RECT_F r = {x, y, x + w, y + 20};
+    const bool hov = g.hover == id;
+    fill(r, kGold, hov ? 0.22f : 0.10f, 10);
+    stroke(r, kGold, hov ? 0.9f : 0.55f, 10);
+    text(s, r, 11, kGold, 1.0f, DWRITE_FONT_WEIGHT_SEMI_BOLD, nullptr, DWRITE_TEXT_ALIGNMENT_CENTER, 0.0f, true);
+    g_hits.push_back({id, {r.left - 3, r.top - 4, r.right + 3, r.bottom + 4}, [id] { g.help = id; }});
+    return r.right;
+}
+
+void Painter::shared_label(Str s, float lx, float y, float cx)
+{
+    text(S(s), {lx, y, cx - 10, y + 30}, 13.5f, kAsh, 1.0f, DWRITE_FONT_WEIGHT_NORMAL, nullptr, DWRITE_TEXT_ALIGNMENT_LEADING, 0.0f, true);
+    all_games_tag(lx + measure(S(s), 13.5f, DWRITE_FONT_WEIGHT_NORMAL) + 8, y + 5);
 }
 
 // A round "?" at (x, y) (its box's top-left) opening help `id`
@@ -519,7 +542,18 @@ void Painter::ask_panel()
     if (g.ask == kAskUninstall) title = Str::AskUninstallTitle, body = Str::AskUninstall;
     if (g.ask == kAskNewConsole) title = Str::AskNewConsoleTitle, body = Str::AskNewConsole;
     if (g.ask == kAskRebuildConsole) title = Str::AskRebuildTitle, body = Str::AskRebuild;
+    if (g.ask == kAskCopy) title = Str::AskCopyTitle, body = Str::AskCopy;
     std::wstring body_text = S(body);
+    if (g.ask == kAskCopy && can_copy(g.page, g.copy_from)) {
+        std::wstring skipped;
+        for (Str s : copy_settings(g.page, g.copy_from, false)) skipped += (skipped.empty() ? L"" : S(Str::ListComma)) + std::wstring(S(s));
+        wchar_t sk[512] = L"";
+        if (!skipped.empty()) swprintf(sk, 512, S(Str::CopySkipped), skipped.c_str(), S(game().name));
+        const Str page = g.page == kDisplay ? Str::NavDisplay : g.page == kGraphics ? Str::NavGraphics : Str::NavControls;
+        wchar_t b[2048];
+        swprintf(b, 2048, S(Str::AskCopy), S(kGames[g.copy_from].name), S(page), S(game().name), sk);
+        body_text = b;
+    }
     if (g.ask == kAskUninstall) {
         wchar_t b[1024];
         swprintf(b, 1024, S(body), g.uninstall_name.c_str(), g.uninstall_size.c_str());
@@ -565,7 +599,7 @@ void Painter::ask_panel()
            });
     button(kHitAskYes, {p.right - 34 - 120, p.bottom - 56, p.right - 34, p.bottom - 20},
            S(g.ask == kAskDelete ? Str::MoveToBin : g.ask == kAskReset ? Str::ResetYes : unsaved_ask ? Str::Save
-             : g.ask == kAskRemoveDup ? Str::SavesDupRemove : Str::Continue), true, [ask = g.ask] {
+             : g.ask == kAskRemoveDup ? Str::SavesDupRemove : g.ask == kAskCopy ? Str::CopyYes : Str::Continue), true, [ask = g.ask] {
                g.ask = 0;
                ask_yes(ask);
            });
@@ -662,11 +696,30 @@ float Painter::settings_page(Str title, Str heading, int rows, D2D1_RECT_F *card
     const float x = kNavW + 56, w = 800;
     text(S(title), {x, 46, x + 700, 98}, 32, kBone, 1.0f, DWRITE_FONT_WEIGHT_BOLD);
     fill({x, 102, x + 36, 104}, kBlood);
-    // under the title: when the settings take effect, or that there are changes still to save
-    if (unsaved()) text(S(Str::Unsaved), {x + 60, 88, x + w - 380, 112}, 12.5f, kGold, 1.0f, DWRITE_FONT_WEIGHT_SEMI_BOLD);
+    // Copy from (docs/37 §5): another game's settings on this page, as changes to save (confirmed first, kAskCopy)
+    const bool copy = g.page == kDisplay || g.page == kGraphics || g.page == kControls;
+    if (copy) {
+        std::vector<ListRow> rows;
+        std::vector<int> games;
+        for (int m = 0; m < kGameCount; m++) {
+            if (m == g.module) continue;
+            const bool ok = can_copy(g.page, m);
+            rows.push_back({S(kGames[m].name), L"", ok ? L"" : S(Str::CopyNotSame), 0, !ok});
+            games.push_back(m);
+        }
+        drop_list(kHitCopyFrom, x + w - 372 - 124, 68, {124, 380, 0, 0}, {S(Str::CopyFrom), L"", L""}, rows, -1,
+                  S(Str::CopyFromNote), [games](int row) {
+                      if (row < 0 || row >= (int)games.size()) return;
+                      g.copy_from = games[row];
+                      g.ask = kAskCopy;
+                  });
+    }
+    // under the title: when the settings take effect, or that there are changes still to save (two lines beside Copy from)
+    const D2D1_RECT_F note = {x + 60, 88, x + w - (copy ? 510 : 380), copy ? 124.0f : 112.0f};
+    if (unsaved()) text(S(Str::Unsaved), note, 12.5f, kGold, 1.0f, DWRITE_FONT_WEIGHT_SEMI_BOLD);
     else if (game_running()) // the game read its settings when it started; it keeps what is saved now (loader settings_save)
-        text(S(Str::GameRunningNote), {x + 60, 88, x + w - 380, 112}, 12.5f, kGold, 1.0f, DWRITE_FONT_WEIGHT_SEMI_BOLD);
-    else text(S(Str::AppliesNext), {x + 60, 88, x + w - 380, 112}, 12.5f, kAsh, 0.85f);
+        text(S(Str::GameRunningNote), note, 12.5f, kGold, 1.0f, DWRITE_FONT_WEIGHT_SEMI_BOLD);
+    else text(S(Str::AppliesNext), note, 12.5f, kAsh, 0.85f);
     // Save / Discard (enabled with unsaved changes, on any page) and Restore defaults (this page only, reset_page)
     bool dirty = unsaved();
     button(kHitSave, {x + w - 110, 66, x + w, 102}, S(Str::Save), true, [] { save_settings(); }, dirty);

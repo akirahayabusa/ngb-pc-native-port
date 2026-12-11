@@ -66,6 +66,8 @@ struct GameInfo {
     bool upnp;                 // players connect to each other (matches): the UPnP switch (leaderboards alone need none)
     bool xrevive;              // xRevive's saves can be imported (where xRevive keeps the others' is not known)
     bool same_number;          // its saves are checked for two with one number (2004 names them SAVE GAME NOnn)
+    unsigned english_for;      // the console languages (bit n: hayabusa.ini language n) it is known to show in English
+                               // (tested by the Dead or Alive session, 2026-12-12); untested ones are not claimed
 };
 
 extern const SeriesInfo kSeries[kSeriesCount];

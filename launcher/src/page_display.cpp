@@ -35,7 +35,7 @@ void Painter::display_page()
 
     // the console's settings the game reads at start (loader kernel/k_misc.cpp ExQueryNonVolatileSetting)
     D2D1_RECT_F c2 = {c.left, c.bottom + 14, c.right, c.bottom + 14 + 172};
-    float y2 = card(c2, S(Str::ConsoleCard), help_id(Str::ConsoleCard));
+    float y2 = card(c2, S(Str::ConsoleCard), help_id(Str::ConsoleCard), true);
     setting_label(Str::SysLang, lx, y2, cx);
     sys_lang_list(cx, y2 - 2);
     // the dashboard's Audio: analog mono / stereo / Dolby Surround, digital Dolby Digital and DTS (hayabusa.ini audio_*)
@@ -68,6 +68,11 @@ void Painter::sys_lang_list(float x, float y)
     std::vector<ListRow> rows;
     for (int i = 0; i < 9; i++) rows.push_back({names[i], L"", i == 0 ? S(Str::ShadowDefault) : L""});
     drop_list(kHitSysLang, x, y, {200, 340, 0, 0}, {rows[sel].a, L"", L""}, rows, sel, S(Str::SysLangNote), [](int row) { if (row >= 0 && row < 9) game_ini_set("language", std::to_string(row + 1)); });
+    if (game().english_for >> (sel + 1) & 1) { // this game is known to show it in English (games.h english_for)
+        wchar_t b[256];
+        swprintf(b, 256, S(Str::LangEnglish), S(game().name));
+        text(b, {x + 212, y + 2, x + 590, y + 34}, 12, kGold, 0.9f, DWRITE_FONT_WEIGHT_NORMAL, nullptr, DWRITE_TEXT_ALIGNMENT_LEADING, 0.0f, true);
+    }
 }
 
 // A value slider over the loader's range (kSliderMin - kSliderMax), with a mark at 1.00 (no change) and the

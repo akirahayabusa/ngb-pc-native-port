@@ -14,32 +14,79 @@ const SeriesInfo kSeries[kSeriesCount] = {
 // Ninja Gaiden's launcher.ini keys hold the default.xbe's path (game, game_ng04), Dead or Alive's the folder (game_dou,
 // game_doa3, game_doax): each as its launcher wrote them, so an older launcher.ini keeps working.
 const GameInfo kGames[kGameCount] = {
-    {kSeriesNg, L"black", "black", L"Ninja Gaiden Black.exe", L"game", false, L"game", L"default.xbe", L"5443000d",
-     L"savedata_backups", kLogFile, L"NINJA GAIDEN BLACK", L"NINJA GAIDEN BLACK  \x00B7  NATIVE PC PORT", Str::ModuleBlack,
-     Str::GameNameBlack, Str::Title, Str::Subtitle, Str::GameIsBlack, Str::HelpFromImage, IDR_HERO, 450, Extra::None, kAspectShown, kAspectCount, Str::AspectSoon, true, true, false, L"system.dat save*.dat", false, true, false, false,
-     true, true},
-    {kSeriesNg, L"ng04", "ng04", L"Ninja Gaiden.exe", L"game_ng04", false, L"game_ng04", L"default.xbe", L"54430003",
-     L"savedata_backups_ng2004", kLogFile, L"NINJA GAIDEN", L"NINJA GAIDEN  \x00B7  NATIVE PC PORT", Str::ModuleNg04,
-     Str::GameNameNg04, Str::TitleNg04, Str::SubtitleNg04, Str::GameIsNg04, Str::HelpFromImageNg04, IDR_HERO_NG04, 450,
-     Extra::HurricanePacks, kAspectShown, kAspectCount, Str::AspectSoon, true, true, false, L"system.dat save*.dat", false, true, false, false,
-     false, false},
-    {kSeriesDoa, L"doa1", "doa1u", L"Dead or Alive 1 Ultimate.exe", L"game_dou", true, L"game_dou", L"Doa1.xbe", L"54430006",
-     nullptr, L"doa1.log", L"1 ULTIMATE", L"DEAD OR ALIVE ULTIMATE  \x00B7  NATIVE PC PORT", Str::TabDoa1, Str::NameDoa1,
-     Str::NameDoa1, Str::SubDoa1, Str::GameIsDoaU, Str::HelpFromImage, IDR_HERO_DOA1, 506, Extra::TitleUpdate, kAspectsDoa, 2, Str::AspectNote, false, false, true, nullptr, true, true, true, true,
-     false, false},
-    {kSeriesDoa, L"doa2", "doa2u", L"Dead or Alive 2 Ultimate.exe", L"game_dou", true, L"game_dou", L"DOA2.xbe", L"54430006",
-     nullptr, L"doa2.log", L"2 ULTIMATE", L"DEAD OR ALIVE ULTIMATE  \x00B7  NATIVE PC PORT", Str::TabDoa2, Str::NameDoa2,
-     Str::NameDoa2, Str::SubDoa2, Str::GameIsDoaU, Str::HelpFromImage, IDR_HERO_DOA2, 506, Extra::TitleUpdate, kAspectsDoa, 2, Str::AspectNote, false, false, true, L"ups.dat", true, true, true, true,
-     false, false},
-    {kSeriesDoa, L"doa3", "doa3", L"Dead or Alive 3.exe", L"game_doa3", true, L"game_doa3", L"default.xbe", L"54430001",
-     nullptr, L"doa3.log", L"3", L"DEAD OR ALIVE 3  \x00B7  NATIVE PC PORT", Str::TabDoa3, Str::NameDoa3, Str::NameDoa3,
-     Str::SubDoa3, Str::GameIsDoa3, Str::HelpFromImage, IDR_HERO_DOA3, 506, Extra::None, kAspectsDoa, 2, Str::AspectNote, false, false, true, nullptr, true, false, false, false,
-     false, false},
-    {kSeriesDoa, L"doax", "doax", L"Dead or Alive Xtreme Beach Volleyball.exe", L"game_doax", true, L"game_doax",
-     L"default.xbe", L"54430007", nullptr, L"doax.log", L"XTREME", L"DEAD OR ALIVE XTREME  \x00B7  NATIVE PC PORT",
-     Str::TabDoax, Str::NameDoax, Str::NameDoax, Str::SubDoax, Str::GameIsDoax, Str::HelpFromImage, IDR_HERO_DOAX, 506,
-     Extra::None, kAspectsDoa, 2, Str::AspectNote, false, false, true, L"doaxuser.dat", true, false, false, false,
-     false, false},
+    [] { // Ninja Gaiden Black
+        GameInfo g = {};
+        g.series = kSeriesNg; g.key = L"black"; g.section = "black"; g.exe = L"Ninja Gaiden Black.exe";
+        g.folder_key = L"game"; g.folder = L"game"; g.xbe = L"default.xbe"; g.title_id = L"5443000d";
+        g.backups = L"savedata_backups"; g.log = kLogFile; g.brand = L"NINJA GAIDEN BLACK";
+        g.kicker = L"NINJA GAIDEN BLACK  \x00B7  NATIVE PC PORT"; g.tab = Str::ModuleBlack; g.name = Str::GameNameBlack;
+        g.title = Str::Title; g.subtitle = Str::Subtitle; g.is_this = Str::GameIsBlack;
+        g.help_from_image = Str::HelpFromImage; g.hero = IDR_HERO; g.hero_h = 450; g.extra = Extra::None;
+        g.aspects = kAspectShown; g.aspect_count = kAspectCount; g.aspect_note = Str::AspectSoon; g.shadow_pixels = true;
+        g.move_flash = true; g.resign = L"system.dat save*.dat"; g.online = true; g.xrevive = true; g.same_number = true;
+        return g;
+    }(),
+    [] { // Ninja Gaiden (2004)
+        GameInfo g = {};
+        g.series = kSeriesNg; g.key = L"ng04"; g.section = "ng04"; g.exe = L"Ninja Gaiden.exe";
+        g.folder_key = L"game_ng04"; g.folder = L"game_ng04"; g.xbe = L"default.xbe"; g.title_id = L"54430003";
+        g.backups = L"savedata_backups_ng2004"; g.log = kLogFile; g.brand = L"NINJA GAIDEN";
+        g.kicker = L"NINJA GAIDEN  \x00B7  NATIVE PC PORT"; g.tab = Str::ModuleNg04; g.name = Str::GameNameNg04;
+        g.title = Str::TitleNg04; g.subtitle = Str::SubtitleNg04; g.is_this = Str::GameIsNg04;
+        g.help_from_image = Str::HelpFromImageNg04; g.hero = IDR_HERO_NG04; g.hero_h = 450;
+        g.extra = Extra::HurricanePacks; g.aspects = kAspectShown; g.aspect_count = kAspectCount;
+        g.aspect_note = Str::AspectSoon; g.shadow_pixels = true; g.move_flash = true; g.resign = L"system.dat save*.dat";
+        g.online = true;
+        return g;
+    }(),
+    [] { // Dead or Alive 1 Ultimate
+        GameInfo g = {};
+        g.series = kSeriesDoa; g.key = L"doa1"; g.section = "doa1u"; g.exe = L"Dead or Alive 1 Ultimate.exe";
+        g.folder_key = L"game_dou"; g.key_holds_folder = true; g.folder = L"game_dou"; g.xbe = L"Doa1.xbe";
+        g.title_id = L"54430006"; g.log = L"doa1.log"; g.brand = L"1 ULTIMATE";
+        g.kicker = L"DEAD OR ALIVE ULTIMATE  \x00B7  NATIVE PC PORT"; g.tab = Str::TabDoa1; g.name = Str::NameDoa1;
+        g.title = Str::NameDoa1; g.subtitle = Str::SubDoa1; g.is_this = Str::GameIsDoaU;
+        g.help_from_image = Str::HelpFromImage; g.hero = IDR_HERO_DOA1; g.hero_h = 506; g.extra = Extra::TitleUpdate;
+        g.aspects = kAspectsDoa; g.aspect_count = 2; g.aspect_note = Str::AspectNote; g.tdata_saves = true;
+        g.pad_ports = true; g.online = true; g.voice = true; g.upnp = true;
+        return g;
+    }(),
+    [] { // Dead or Alive 2 Ultimate
+        GameInfo g = {};
+        g.series = kSeriesDoa; g.key = L"doa2"; g.section = "doa2u"; g.exe = L"Dead or Alive 2 Ultimate.exe";
+        g.folder_key = L"game_dou"; g.key_holds_folder = true; g.folder = L"game_dou"; g.xbe = L"DOA2.xbe";
+        g.title_id = L"54430006"; g.log = L"doa2.log"; g.brand = L"2 ULTIMATE";
+        g.kicker = L"DEAD OR ALIVE ULTIMATE  \x00B7  NATIVE PC PORT"; g.tab = Str::TabDoa2; g.name = Str::NameDoa2;
+        g.title = Str::NameDoa2; g.subtitle = Str::SubDoa2; g.is_this = Str::GameIsDoaU;
+        g.help_from_image = Str::HelpFromImage; g.hero = IDR_HERO_DOA2; g.hero_h = 506; g.extra = Extra::TitleUpdate;
+        g.aspects = kAspectsDoa; g.aspect_count = 2; g.aspect_note = Str::AspectNote; g.tdata_saves = true;
+        g.resign = L"ups.dat"; g.pad_ports = true; g.online = true; g.voice = true; g.upnp = true;
+        return g;
+    }(),
+    [] { // Dead or Alive 3
+        GameInfo g = {};
+        g.series = kSeriesDoa; g.key = L"doa3"; g.section = "doa3"; g.exe = L"Dead or Alive 3.exe";
+        g.folder_key = L"game_doa3"; g.key_holds_folder = true; g.folder = L"game_doa3"; g.xbe = L"default.xbe";
+        g.title_id = L"54430001"; g.log = L"doa3.log"; g.brand = L"3";
+        g.kicker = L"DEAD OR ALIVE 3  \x00B7  NATIVE PC PORT"; g.tab = Str::TabDoa3; g.name = Str::NameDoa3;
+        g.title = Str::NameDoa3; g.subtitle = Str::SubDoa3; g.is_this = Str::GameIsDoa3;
+        g.help_from_image = Str::HelpFromImage; g.hero = IDR_HERO_DOA3; g.hero_h = 506; g.extra = Extra::None;
+        g.aspects = kAspectsDoa; g.aspect_count = 2; g.aspect_note = Str::AspectNote; g.tdata_saves = true;
+        g.pad_ports = true;
+        return g;
+    }(),
+    [] { // Dead or Alive Xtreme Beach Volleyball
+        GameInfo g = {};
+        g.series = kSeriesDoa; g.key = L"doax"; g.section = "doax"; g.exe = L"Dead or Alive Xtreme Beach Volleyball.exe";
+        g.folder_key = L"game_doax"; g.key_holds_folder = true; g.folder = L"game_doax"; g.xbe = L"default.xbe";
+        g.title_id = L"54430007"; g.log = L"doax.log"; g.brand = L"XTREME";
+        g.kicker = L"DEAD OR ALIVE XTREME  \x00B7  NATIVE PC PORT"; g.tab = Str::TabDoax; g.name = Str::NameDoax;
+        g.title = Str::NameDoax; g.subtitle = Str::SubDoax; g.is_this = Str::GameIsDoax;
+        g.help_from_image = Str::HelpFromImage; g.hero = IDR_HERO_DOAX; g.hero_h = 506; g.extra = Extra::None;
+        g.aspects = kAspectsDoa; g.aspect_count = 2; g.aspect_note = Str::AspectNote; g.tdata_saves = true;
+        g.resign = L"doaxuser.dat"; g.pad_ports = true;
+        return g;
+    }(),
 };
 
 const GameInfo &game() { return kGames[g.module]; }

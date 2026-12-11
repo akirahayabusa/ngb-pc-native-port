@@ -25,8 +25,12 @@ import sys
 import wave
 
 SOUND_BLOCK = 4800  # frames of audio per hashed block (0.1 s at 48 kHz)
-# A stretch of this many frames no other baseline run shows ends the part of the run every run shows alike
+# A stretch of this many frames no other baseline run shows ends the part of the run every run shows alike, unless
+# RESUME frames they do show follow it: then it was a short piece that differs each run (Dead or Alive 1 Ultimate: a
+# fade of 64 frames at about frame 40, then 3,000 frames all three runs show; 2026-12-11, 19 programs' baselines: only it
+# and Ninja Gaiden 2004's European title update, 10,054 -> 10,390 stable, change, no verdict does)
 PREFIX_GAP = 30
+RESUME = 300
 # Most of the stable part that may be missing from a new run (fraction), and the least a baseline must hold to count
 LIMITS = {
     'pictures': (0.03, 200),   # noise 0.7 % (fades)
@@ -67,13 +71,24 @@ def summarize(run, out):
 
 
 def shown_alike(run, others):
-    """The run's frames up to its first stretch of PREFIX_GAP frames no other run shows"""
+    """The run's frames up to its first stretch of PREFIX_GAP frames no other run shows that RESUME shown ones do not follow"""
     other = set().union(*map(set, others))
-    miss = 0
-    for i, h in enumerate(run):
-        miss = miss + 1 if h not in other else 0
+    shown = [h in other for h in run]
+    n, i, miss = len(run), 0, 0
+    while i < n:
+        miss = 0 if shown[i] else miss + 1
         if miss >= PREFIX_GAP:
-            return run[:i - PREFIX_GAP + 1]
+            j = i + 1  # the end of the gap, and how long the others show the run after it
+            while j < n and not shown[j]:
+                j += 1
+            k = j
+            while k < n and shown[k]:
+                k += 1
+            if k - j < RESUME:
+                return run[:i - PREFIX_GAP + 1]
+            i, miss = j, 0
+            continue
+        i += 1
     return run
 
 

@@ -441,7 +441,7 @@ void page_script(Movie &mv, const PageScript &p)
     a.function2("Update", [&](Asm &f) {
         emit_heal(f, row_var(0), classes, std::to_string(p.page_id));
         call_function(f, "Update0");
-        if (debug) { // tests: each input reports the page's state (PCDebug in black.log)
+        if (debug) { // tests: each input reports the page's state (PCDebug in hayabusa.log)
             at({"_global", "externObject", "FEInputId"})(f);
             f.logical_not();
             size_t none = f.branch(0x9D);

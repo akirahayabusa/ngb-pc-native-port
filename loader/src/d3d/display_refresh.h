@@ -6,7 +6,7 @@
 // The change is temporary (ChangeDisplaySettingsEx with CDS_FULLSCREEN): Windows does not move the desktop's windows for
 // it, and puts the desktop's mode back if the program ends without doing so. The loader does it itself on leaving
 // borderless, on minimising and on closing; back from minimised it switches again. Same switch as exclusive fullscreen:
-// black.ini exclusive_60hz (the key's name since 2.2.34) / --keep-refresh. UI thread only.
+// hayabusa.ini exclusive_60hz (the key's name since 2.2.34) / --keep-refresh. UI thread only.
 #pragma once
 
 #include <windows.h>

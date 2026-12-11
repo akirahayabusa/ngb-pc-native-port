@@ -14,6 +14,7 @@
 #include "d3d/host.h"
 #include "hooks.h"
 #include "image.h"
+#include "port_files.h"
 #include "settings.h"
 #include "kernel/ktable.h"
 #include "kernel/xboxkrnl.h"
@@ -71,7 +72,7 @@ void usage()
            "usage: black.exe [options] [path\\to\\default.xbe | game folder]\n"
            "  --info            print the XBE structure and exit\n"
            "  --hdd <dir>       host folder for the Xbox hard disk (saved games; default savedata next to black.exe)\n"
-           "  --log <file>      log file (default black.log next to black.exe)\n"
+           "  --log <file>      log file (default hayabusa.log next to the game program)\n"
            "  --symbols <csv>   functions.csv for names in logs (default notes\\functions.csv if present)\n"
            "  --trace           log every kernel call, not only the first of each kind\n"
            "  --trace-d3d       log every D3D call\n"
@@ -112,14 +113,14 @@ void usage()
            "  --autoaim         the game's auto-aim (the view pulling toward enemies), off by default; --no-autoaim\n"
            "  --fov D           horizontal field of view in play, 50-120 degrees (default 70, the game's; PC SETTINGS > VIDEO)\n"
            "  --language N      the console's language: 1 English (default), 2 Japanese, 3 German, 4 French, 5 Spanish,\n"
-           "                    6 Italian, 7 Korean, 8 Chinese, 9 Portuguese (black.ini language)\n"
+           "                    6 Italian, 7 Korean, 8 Chinese, 9 Portuguese (hayabusa.ini language)\n"
            "  --audio M         the console's audio: stereo (default), mono, surround (Dolby Surround: rear matrixed\n"
-           "                    into the two channels), ac3 or dts (Dolby Digital / DTS: 5.1 out) (black.ini audio_mode...)\n"
+           "                    into the two channels), ac3 or dts (Dolby Digital / DTS: 5.1 out) (hayabusa.ini audio_mode...)\n"
            "  --no-movie-skip   movies skip only as in the original (default: A / START skip every movie)\n"
            "  --no-sdl-pads     XInput controllers only (default: also DualShock, DualSense, Switch and DirectInput pads)\n"
            "  --online-eeprom F --online-hdd F  online play through Insignia with this registered EEPROM and xemu disk\n"
-           "                    image (both only read; black.ini online = 1, online_eeprom, online_hdd); --offline: off\n"
-           "  --online-check F  check the online files (black.ini or the flags above), write what was found to F, exit\n"
+           "                    image (both only read; hayabusa.ini online = 1, online_eeprom, online_hdd); --offline: off\n"
+           "  --online-check F  check the online files (hayabusa.ini or the flags above), write what was found to F, exit\n"
            "  --online-import F import the xemu console's accounts the port lacks into the hard disk folder, report to F, exit\n"
            "  --online-new-console F  make a console of the port's own in the hard disk folder (none there yet), report to F\n"
            "  --online-dns-mode M  insignia (default): every DNS query to Insignia's; insigniadns: every query to the\n"
@@ -129,9 +130,9 @@ void usage()
            "  --gain K          output gain after the game's gamma ramp (default 1.0; F5/F6 adjust live)\n"
            "  --no-ramp         ignore the game's gamma ramp (no fades, half brightness: the raw framebuffer)\n"
            "  --no-aa           no anti-aliasing (default: edge-directed post filter)\n"
-           "  --vsync           wait for the display's refresh when presenting (black.ini vsync)\n"
-           "  --perfhud         the performance overlay: frame rate, GPU, CPU, memory, disk (black.ini perfhud)\n"
-           "  --aniso N         anisotropic texture filtering 2-16 (black.ini aniso; 1 = as the game sets)\n"
+           "  --vsync           wait for the display's refresh when presenting (hayabusa.ini vsync)\n"
+           "  --perfhud         the performance overlay: frame rate, GPU, CPU, memory, disk (hayabusa.ini perfhud)\n"
+           "  --aniso N         anisotropic texture filtering 2-16 (hayabusa.ini aniso; 1 = as the game sets)\n"
            "  --no-seamfill     do not fill hairline cracks between geometry pieces (destructible walls)\n"
            "  --perf-at S:D     record performance for D seconds from S seconds after the first frame (perf\\)\n"
            "  --timer-vblank    vblank from a 59.94 Hz timer instead of the display's refresh (default: follow a ~60 Hz display)\n"
@@ -146,10 +147,10 @@ void usage()
 const StubProgram *g_stub = nullptr;
 bool g_game_from_default; // no game on the command line: found beside the program (launcher.ini, game folders)
 
-// Command-line flags that set a black.ini setting for this run: each becomes the file's line "key = value", read by the
+// Command-line flags that set a hayabusa.ini setting for this run: each becomes the file's line "key = value", read by the
 // same code as the file (settings.cpp kSettings) after it, so the file does not override it and settings_save does not
 // write it. value nullptr: the next argument. (docs/33 stage 3: up to then each flag parsed its value its own way, and
-// some clamped it differently from black.ini.) --window, --resolution and --audio, which black.ini cannot say as one
+// some clamped it differently from hayabusa.ini.) --window, --resolution and --audio, which hayabusa.ini cannot say as one
 // line, are below in parse_args.
 struct CliSetting {
     const wchar_t *flag;
@@ -166,7 +167,7 @@ const CliSetting kCliSettings[] = {
     {L"--msaa", "msaa", nullptr},
     {L"--normal-aspect", "widescreen", "0"},
     {L"--aspect", "aspect", nullptr}, // W:H widescreen shape (Ninja Gaiden Black: 16:9, 16:10, 21:9)
-    {L"--fullscreen", "fullscreen", "1"}, // this run only: neither black.ini's mode nor where its Alt+Enter goes is saved
+    {L"--fullscreen", "fullscreen", "1"}, // this run only: neither hayabusa.ini's mode nor where its Alt+Enter goes is saved
     {L"--windowed", "fullscreen", "0"},
     {L"--fullscreen-res", "fullscreen_res", nullptr},
     {L"--no-reverb", "reverb", "0"},
@@ -218,7 +219,7 @@ bool parse_args()
             settings_cli_flag(cs->key, cs->value ? std::string(cs->value) : narrow(v));
             if (a == L"--online-eeprom" || a == L"--online-hdd" || a == L"--online-dns") settings_cli_flag("online", "1");
             if (!strcmp(cs->key, "fullscreen")) settings_mark_cli("fullscreen_kind"); // nor where Alt+Enter goes
-            if (!strcmp(cs->key, "scale")) settings_mark_cli("render"); // else black.ini's render replaced it (r287)
+            if (!strcmp(cs->key, "scale")) settings_mark_cli("render"); // else hayabusa.ini's render replaced it (r287)
             continue;
         }
         if (a == L"--info") g_cfg.info_only = true;
@@ -280,7 +281,7 @@ bool parse_args()
         else if (a == L"--online-import") { if (!next(g_cfg.online_import)) return false; }
         else if (a == L"--online-new-console") { if (!next(g_cfg.online_new_console)) return false; }
         else if (a == L"--online-dash-from") { if (!next(g_cfg.online_dash_from) || !next(g_cfg.online_dash_out)) return false; }
-        else if (a == L"--set" && i + 1 < argc) settings_cli_set(narrow(argv[++i])); // a black.ini line, e.g. --set shadowsoft=0 (tests)
+        else if (a == L"--set" && i + 1 < argc) settings_cli_set(narrow(argv[++i])); // a hayabusa.ini line, e.g. --set shadowsoft=0 (tests)
         else if (a == L"--game-cpu") {
             std::wstring v;
             if (!next(v)) return false;
@@ -330,7 +331,7 @@ bool parse_args()
             if (!next(v)) return false;
             g_cfg.clip_seconds = (uint32_t)_wtoi(v.c_str());
         }
-        else if (a == L"--audio") { // stereo | mono | surround | ac3 | dts: black.ini's audio_mode, audio_ac3, audio_dts
+        else if (a == L"--audio") { // stereo | mono | surround | ac3 | dts: hayabusa.ini's audio_mode, audio_ac3, audio_dts
             std::wstring v;
             if (!next(v)) return false;
             settings_cli_flag("audio_mode", v == L"mono" ? "mono" : v == L"surround" ? "surround" : "stereo");
@@ -464,8 +465,8 @@ bool parse_args()
     size_t slash = target.find_last_of(L"\\/");
     g_cfg.game_dir = slash == std::wstring::npos ? L"." : target.substr(0, slash);
     if (g_cfg.hdd_dir.empty()) g_cfg.hdd_dir = g_cfg.port_dir + L"\\savedata";
-    if (g_cfg.log_path.empty()) g_cfg.log_path = g_cfg.port_dir + L"\\black.log";
-    settings_load(); // black.ini in the port folder; flags given above keep their values
+    if (g_cfg.log_path.empty()) g_cfg.log_path = g_cfg.port_dir + L"\\" + kLogFile;
+    settings_load(); // hayabusa.ini in the port folder; flags given above keep their values
     if (g_cfg.symbols_path.empty() && GetFileAttributesW(L"notes\\functions.csv") != INVALID_FILE_ATTRIBUTES)
         g_cfg.symbols_path = L"notes\\functions.csv";
     return true;
@@ -500,14 +501,14 @@ void limit_to_performance_cores()
     for (auto &c : all)
         if (c.second == best) mask |= c.first;
     if (best <= worst || !mask || mask == proc) {
-        logf("cpu: game threads not pinned: Windows spreads them over all the cores (black.ini multicore = 1, the launcher's "
+        logf("cpu: game threads not pinned: Windows spreads them over all the cores (hayabusa.ini multicore = 1, the launcher's "
              "automatic CPU cores; experimental)");
         return;
     }
     g_game_threads_mask = mask;
     SetThreadAffinityMask(GetCurrentThread(), mask);
     logf("cpu: game threads not pinned to one CPU: Windows spreads them over the performance cores, mask 0x%lx of 0x%lx "
-         "(black.ini multicore = 1, the launcher's automatic CPU cores; experimental); host threads use any core",
+         "(hayabusa.ini multicore = 1, the launcher's automatic CPU cores; experimental); host threads use any core",
          (unsigned long)mask, (unsigned long)proc);
 }
 
@@ -605,7 +606,7 @@ bool g_image_mapped; // once true, black.exe's code is gone and BlackMain must n
 // The graphics card: the dedicated one where there is one, else the integrated one (the user, 2026-10-22). That is
 // Windows' per-program "high performance" preference (HKCU\Software\Microsoft\DirectX\UserGpuPreferences, a value
 // named by the program's path, "GpuPreference=2;"), which Direct3D 9 follows here: 82 runs logged the RTX 3060 with
-// it, 185 the Iris Xe without (run\*\black.log, 2026-10-17..22). Written only when nothing is set for this program, so
+// it, 185 the Iris Xe without (run\*\hayabusa.log, 2026-10-17..22). Written only when nothing is set for this program, so
 // a choice made in Windows' graphics settings stays.
 void prefer_dedicated_gpu()
 {
@@ -714,7 +715,7 @@ int run(void *reserve, unsigned reserve_size)
     logc("BLACK loader " BLACK_VERSION " (hayabusa) - XBE %s, hdd %s, log %s%s%s", narrow(g_cfg.xbe_path).c_str(), narrow(g_cfg.hdd_dir).c_str(),
          narrow(g_cfg.log_path).c_str(), g_cfg.trace ? ", trace" : "", g_cfg.strict ? ", strict" : "");
     logf("address-space stub: reserve %p + 0x%x", reserve, reserve_size);
-    // What black.ini (the launcher's pages) and the command line set, as read: the launcher's choices can be checked here
+    // What hayabusa.ini (the launcher's pages) and the command line set, as read: the launcher's choices can be checked here
     logf("settings: render %s, scale %.2f, aa %d, seamfill %d, effectsnative %d, shadow %d, vsync %d, perfhud %d, aniso %d, widescreen %d, fullscreen %d, "
          "fullscreen_kind %d, window %dx%d, fullscreen_res %s, gain %.2f, gamma %.2f, shadowsoft %d, msaa %d, low_latency_present %d, exclusive_60hz %d, "
          "timer_vblank %d, move_flash %d",

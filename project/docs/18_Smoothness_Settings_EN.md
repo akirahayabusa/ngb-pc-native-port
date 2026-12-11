@@ -69,9 +69,9 @@ Applies from 2.3.1 (2.3.0's in the version history). What the picture looks like
   or the laptop's dedicated-GPU-only mode.
 - **V-Sync**: exclusive fullscreen only. On: no tearing. Off: on a 60 Hz-class screen the tear is put at the picture's edges; the
   lowest lag. A window and borderless never tear.
-- **60 Hz in fullscreen** (was "60 Hz with V-Sync"; still `exclusive_60hz` in `black.ini`): on a 144 / 165 Hz-class screen, borderless
+- **60 Hz in fullscreen** (was "60 Hz with V-Sync"; still `exclusive_60hz` in `hayabusa.ini`): on a 144 / 165 Hz-class screen, borderless
   and exclusive fullscreen (with V-Sync on) switch to 60 Hz. A 60 / 120 / 240 Hz screen is not switched. It never changes the game's speed.
-- **Fixed game clock** (the launcher's Play page; `timer_vblank` in `black.ini`; first called "Steady game speed". Off the launcher in
+- **Fixed game clock** (the launcher's Play page; `timer_vblank` in `hayabusa.ini`; first called "Steady game speed". Off the launcher in
   2.3.1, back in 2.3.1.2 at players' request): the console's fixed 59.94 Hz clock, never lined up with the screen in any mode (on a 60 Hz
   screen a frame shows twice about every 17 s). Since 2.3 the clock never waits on the screen and falls back to a fixed 59.94 Hz by itself
   where it cannot line up (G-SYNC / FreeSync, no readable refresh times, a 75 Hz-class rate), so it is rarely needed. Best off; switch it on
@@ -121,4 +121,4 @@ off if you prefer (a 144 / 165 Hz screen goes back to 3 / 2).
 **Exclusive fullscreen without V-Sync tears at the edges when turning the camera**: the tear is kept at the very top or bottom; turn
 V-Sync on to never see it.
 
-**The game's speed looks wrong**: send `logs\black.log` to the author; its `[clock]` lines tell what the clock was doing.
+**The game's speed looks wrong**: send `logs\hayabusa.log` to the author; its `[clock]` lines tell what the clock was doing.

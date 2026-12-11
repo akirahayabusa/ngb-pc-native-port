@@ -1,4 +1,4 @@
-// Ninja Gaiden Black x2.1 in 16:10 or 21:9 (black.ini aspect).
+// Ninja Gaiden Black x2.1 in 16:10 or 21:9 (hayabusa.ini aspect).
 //
 // The game takes its picture shape from one constant: five places (0xE7F07, 0xFDE66, 0x2E075F, 0x31151E, 0x312CFD)
 // load the float at 0x414AF8 (16/9) when the console reports a widescreen TV ([0x9776A8] & 0x10, our XC_VIDEO) and

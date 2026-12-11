@@ -14,7 +14,7 @@ constexpr int kSlots = 2; // keys per action
 using keynames::KEY_NONE, keynames::KEY_WHEEL_UP, keynames::KEY_WHEEL_DOWN;
 
 struct Action {
-    const char *ini;     // black.ini: key_<ini> = Key[,Key]
+    const char *ini;     // hayabusa.ini: key_<ini> = Key[,Key]
     const wchar_t *name; // shown on the KEY BINDINGS page (upper case)
     int game;            // the action's index in the game's binding table
     uint16_t defaults[kSlots];
@@ -26,7 +26,7 @@ void reset_defaults();
 bool fixed(int action, int slot); // Esc is always the first pause key (it also cancels a key capture)
 std::wstring key_name(uint16_t k);
 
-bool load_ini(const char *key, const char *value); // black.ini lines key_<ini>; false if not one of ours
+bool load_ini(const char *key, const char *value); // hayabusa.ini lines key_<ini>; false if not one of ours
 void save_ini(FILE *f);
 
 // Once per pad poll (input/xinput.cpp): in play, the bound keys and mouse buttons pressed into the Xbox pad, through
@@ -39,7 +39,7 @@ bool in_play(); // the player is being updated (not a menu, pause or cutscene)
 // 5 select (Enter), 6 back (Backspace); 0 none. The front end's input (fe/calls.cpp) takes it.
 int take_menu_input();
 bool menu_select_held(); // Enter held in a menu or movie (movies: skip)
-// Tests: --press "SECONDSs:k:Name" holds a key (black.ini spelling) for the next poll, without focus.
+// Tests: --press "SECONDSs:k:Name" holds a key (hayabusa.ini spelling) for the next poll, without focus.
 void script_hold(const std::string &name);
 
 // In-game key capture (the KEY BINDINGS page, fe/bind_list.cpp): the next key or mouse button pressed after all are

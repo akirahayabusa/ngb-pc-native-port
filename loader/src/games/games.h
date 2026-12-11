@@ -88,7 +88,7 @@ void install_doa_save_address(uint32_t call); // the console address Dead or Ali
 
 // Ninja Gaiden Black (games/ngb/)
 void install_ngb_exitmenu(const NgbExitMenuSites &s); // the main menu's EXIT GAME row (ngb_exitmenu.cpp)
-void install_ngb_aspect();   // black.ini aspect 16:10 / 21:9 (ngb_aspect.cpp)
+void install_ngb_aspect();   // hayabusa.ini aspect 16:10 / 21:9 (ngb_aspect.cpp)
 void install_music51_fix(uint32_t text_va, uint32_t text_size); // the music player's six channels at -96 dB (ngb_music51.cpp)
 
 // Ninja Gaiden (2004) (games/ng04/)

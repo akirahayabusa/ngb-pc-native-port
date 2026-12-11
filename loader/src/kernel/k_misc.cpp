@@ -154,7 +154,7 @@ NTSTATUS __stdcall ExQueryNonVolatileSetting(uint32_t ValueIndex, uint32_t *Type
 {
     // The whole EEPROM for a program without a build profile (the Insignia Setup Assistant) online: the console's own,
     // whose section checksums it checks before registering (it offers to rewrite them otherwise; 0x11E87). The games and
-    // the dashboard keep the port's zeros: their settings come from black.ini, one by one (below).
+    // the dashboard keep the port's zeros: their settings come from hayabusa.ini, one by one (below).
     if (ValueIndex == 0xFFFF && running_unknown() && ValueLength >= 256 && online_whole_eeprom((uint8_t *)Value)) {
         if (Type) *Type = 3;
         if (ResultLength) *ResultLength = 256;
@@ -182,10 +182,10 @@ NTSTATUS __stdcall ExQueryNonVolatileSetting(uint32_t ValueIndex, uint32_t *Type
     case 0x001: case 0x004: type = 3; break;       // XC_TZ_STD_NAME / XC_TZ_DLT_NAME (4 bytes)
     case 0x002: case 0x005: type = 3; break;       // XC_TZ_STD_DATE / XC_TZ_DLT_DATE
     case 0x003: case 0x006: dword = 0; break;      // XC_TZ_STD_BIAS / XC_TZ_DLT_BIAS
-    case 0x007: dword = (uint32_t)g_cfg.language; break; // XC_LANGUAGE: black.ini language (1 English by default)
+    case 0x007: dword = (uint32_t)g_cfg.language; break; // XC_LANGUAGE: hayabusa.ini language (1 English by default)
     case 0x008: dword = g_cfg.widescreen ? 0x00010000 : 0; break; // XC_VIDEO: bit 16 = widescreen TV, no HD modes
     case 0x009: dword = ((uint32_t)g_cfg.audio_mode | (g_cfg.audio_ac3 ? 0x10000u : 0u) | (g_cfg.audio_dts ? 0x20000u : 0u)); break; // XC_AUDIO: 0 stereo, 1 mono,
-                                                   // 2 surround; 0x10000 Dolby Digital, 0x20000 DTS (black.ini audio_*)
+                                                   // 2 surround; 0x10000 Dolby Digital, 0x20000 DTS (hayabusa.ini audio_*)
     case 0x00A: dword = 0; break;                  // XC_P_CONTROL_GAMES: no limit
     case 0x00B: dword = 0; break;                  // XC_P_CONTROL_PASSWORD
     case 0x00C: dword = 0; break;                  // XC_P_CONTROL_MOVIES
@@ -319,7 +319,7 @@ static bool relaunch(const std::wstring &xbe, bool with_data = true, const XLAUN
 {
     if (!page) page = LaunchDataPage;
     if (with_data && !page) with_data = false;
-    // the page beside the log, the log renamed after the target ("black.log" -> "black.NinjaFCJ.log")
+    // the page beside the log, the log renamed after the target ("hayabusa.log" -> "black.NinjaFCJ.log")
     std::wstring log = g_cfg.log_path, dir = L".", stem = log;
     size_t slash = log.find_last_of(L"\\/");
     if (slash != std::wstring::npos) {

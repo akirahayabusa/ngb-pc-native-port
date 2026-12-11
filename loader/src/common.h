@@ -36,7 +36,7 @@ constexpr NTSTATUS XSTATUS_INVALID_DEVICE_REQUEST = (NTSTATUS)0xC0000010;
 
 #define NT_OK(s) ((NTSTATUS)(s) >= 0)
 
-// The game window's display mode; the numbers are black.ini fullscreen's (0 window, 1 borderless, 2 exclusive)
+// The game window's display mode; the numbers are hayabusa.ini fullscreen's (0 window, 1 borderless, 2 exclusive)
 enum class DisplayMode : uint8_t { Window = 0, Borderless = 1, Fullscreen = 2 };
 
 struct BuildProfile; // build_profile.h: per-build facts (hash, fs patch count, initializer tables, hooked sections)
@@ -45,11 +45,11 @@ struct Config {
     const BuildProfile *profile = nullptr; // the build default.xbe matched (main.cpp); nullptr with --force on an unknown build
     std::wstring xbe_path;     // game\default.xbe
     std::wstring game_dir;     // directory holding default.xbe = \Device\CdRom0
-    std::wstring port_dir;     // black.exe's folder: the port's own files (savedata, black.ini, black.log, cache, perf)
+    std::wstring port_dir;     // black.exe's folder: the port's own files (savedata, hayabusa.ini, hayabusa.log, cache, perf)
     std::wstring hdd_dir;      // host folder backing \Device\Harddisk0\PartitionN (default port_dir\savedata)
     std::wstring cache_dir;    // --cache-dir D: the hard disk's cache partitions (3-5) and partition table there instead: games
                                // that keep files of the same names in them can share the saves (games.h StubProgram::cache)
-    std::wstring log_path;     // default port_dir\black.log
+    std::wstring log_path;     // default port_dir\hayabusa.log
     std::wstring launch_data;  // --launch-data FILE: the 4 KB XLAUNCH_DATA_PAGE the previous XBE left (XLaunchNewImage)
     std::vector<std::wstring> args; // the command line as given (without the program), for relaunching another XBE
     int xbe_arg = -1;               // index in args of the XBE path, -1 = none given
@@ -75,51 +75,51 @@ struct Config {
     float render_factor = 1.0f;     // with native: render at this multiple of the window
     std::wstring rescale_at;        // tests: --rescale-at "S:factor,..." = native at that factor from S seconds
     int window_w = 0, window_h = 0; // window client size; 0 = fit the screen
-    bool fs_window_res = false;     // black.ini fullscreen_res = window: fullscreen at the window size (host frame_layout)
+    bool fs_window_res = false;     // hayabusa.ini fullscreen_res = window: fullscreen at the window size (host frame_layout)
     // The console's video settings report a widescreen TV (EEPROM XC_VIDEO bit 16), as the Xbox Series does
     // for original Xbox games: BLACK then uses a 16:9 projection and its `_wide` UI layouts in the same 640x480
     // buffer (anamorphic), and the loader renders and shows that buffer at 16:9. --normal-aspect turns it off.
     bool widescreen = true;
-    // The widescreen shape (black.ini aspect, Ninja Gaiden Black only): 16:9 as the game has it, or 16:10 / 21:9 by
+    // The widescreen shape (hayabusa.ini aspect, Ninja Gaiden Black only): 16:9 as the game has it, or 16:10 / 21:9 by
     // replacing the game's 16:9 constant (ngb_aspect.cpp). 4:3 is widescreen = false.
     int aspect_w = 16, aspect_h = 9;
-    // black.ini fullscreen: the mode at the start, then the one the player switched to (d3d/host.cpp switch_display),
+    // hayabusa.ini fullscreen: the mode at the start, then the one the player switched to (d3d/host.cpp switch_display),
     // saved on quitting. Fullscreen is exclusive (D3D9 Windowed = FALSE). --fullscreen / --windowed: this run only.
     DisplayMode display = DisplayMode::Window;
-    // black.ini fullscreen_kind (1 borderless, 2 exclusive): where Alt+Enter goes from a window. Each fullscreen entered
+    // hayabusa.ini fullscreen_kind (1 borderless, 2 exclusive): where Alt+Enter goes from a window. Each fullscreen entered
     // makes the other one next, so a window sits between them: window, borderless, window, fullscreen, window, ...
     DisplayMode next_fullscreen = DisplayMode::Borderless;
     // Mouse look rotates the player directly (input/mouselook.cpp): mouse_sens x 0.022 degrees per count, the
     // scale most PC shooters use.
     float mouse_sens = 2.0f;
     bool mouse_invert = false;
-    bool timer_vblank = false; // black.ini timer_vblank / --timer-vblank: the 59.94 Hz timer, never following the display (d3d/frame_clock.h)
+    bool timer_vblank = false; // hayabusa.ini timer_vblank / --timer-vblank: the 59.94 Hz timer, never following the display (d3d/frame_clock.h)
     bool display_vblank = false; // --display-vblank (tests): follow the display even with --background
     float tick_phase_ms = 0;     // --tick-phase MS (tests): a followed tick this long after the vblank (negative: before; 0: automatic)
     bool no_scanline = false;    // --no-scanline (tests): the clock follows the compositor's timing as when the scanline cannot be read
     bool frame_marker = false;   // --frame-marker (tests): each Present's number in the top-left corner (d3d/host.cpp present)
     bool tear_trace = false;     // --tear-trace (tests): the scanline at each exclusive Present (d3d/host.cpp)
     bool copy_present = false;   // --copy-present (tests): windows present by COPY, not by flip (d3d/host.cpp decide_window_flip)
-    bool move_flash = true;     // black.ini move_flash: the full-screen glow and blur some moves add (d3d/draw.cpp skip_move_flash)
-    // black.ini exclusive_60hz (named so since 2.2.34) / --keep-refresh: on a screen the game's clock cannot follow (144,
+    bool move_flash = true;     // hayabusa.ini move_flash: the full-screen glow and blur some moves add (d3d/draw.cpp skip_move_flash)
+    // hayabusa.ini exclusive_60hz (named so since 2.2.34) / --keep-refresh: on a screen the game's clock cannot follow (144,
     // 165 Hz), exclusive fullscreen with vsync (d3d/host.cpp exclusive_mode) and borderless (d3d/display_refresh.cpp) at 60 Hz
     bool fullscreen_60hz = true;
     bool effects_native = false; // the small effect buffers at their Xbox size (PC SETTINGS); default: render scale, smoothed
-    int shadow_scale = 4;        // shadow maps at this many times their Xbox size (black.ini shadow: 1, 2, 4, 8, 16)
-    bool vsync = false;          // present on the display's refresh (black.ini vsync); off: frames paced by the Xbox vblank only
-    bool perfhud = false;        // the performance overlay (black.ini perfhud; d3d/perfhud.cpp)
-    int aniso = 1;               // anisotropic texture filtering (black.ini aniso: 1 off = as the game sets, 2-16; d3d/draw.cpp)
-    bool seam_fill = false;    // fill hairline cracks between geometry pieces (PC SETTINGS, black.ini seamfill = 1; off by default since 2.2.32, --no-seamfill)
+    int shadow_scale = 4;        // shadow maps at this many times their Xbox size (hayabusa.ini shadow: 1, 2, 4, 8, 16)
+    bool vsync = false;          // present on the display's refresh (hayabusa.ini vsync); off: frames paced by the Xbox vblank only
+    bool perfhud = false;        // the performance overlay (hayabusa.ini perfhud; d3d/perfhud.cpp)
+    int aniso = 1;               // anisotropic texture filtering (hayabusa.ini aniso: 1 off = as the game sets, 2-16; d3d/draw.cpp)
+    bool seam_fill = false;    // fill hairline cracks between geometry pieces (PC SETTINGS, hayabusa.ini seamfill = 1; off by default since 2.2.32, --no-seamfill)
     bool autoaim = false;      // the game's view pull toward targets, off by default (input/autoaim.cpp; --autoaim, PC SETTINGS)
     float fov = 70.0f;         // horizontal field of view in play, degrees (fov.cpp; --fov, PC SETTINGS; the game's is 70)
     int language = 1;          // the console's language (EEPROM XC_LANGUAGE, kernel/k_misc.cpp): 1 English, 2 Japanese,
                                // 3 German, 4 French, 5 Spanish, 6 Italian, 7 Korean, 8 Chinese, 9 Portuguese (--language)
     int audio_mode = 0;        // the console's analog audio (EEPROM XC_AUDIO, kernel/k_misc.cpp): 0 stereo, 1 mono,
-                               // 2 Dolby Surround (black.ini audio_mode; --audio)
+                               // 2 Dolby Surround (hayabusa.ini audio_mode; --audio)
     bool audio_ac3 = false;    // digital output: Dolby Digital / DTS on (audio_ac3 / audio_dts): the mix goes out as 5.1
     bool audio_dts = false;
     bool skip_movies = true;   // A / START skip any movie, also unseen ones (input/movies.cpp; --no-movie-skip, PC SETTINGS)
-    // Online play through Insignia (net/online.cpp, project/docs/09): off unless black.ini online = 1 (or --online-eeprom
+    // Online play through Insignia (net/online.cpp, project/docs/09): off unless hayabusa.ini online = 1 (or --online-eeprom
     // and --online-hdd) names the player's registered xemu EEPROM and hard disk image; both are only read.
     bool online = false;
     std::wstring return_xbe; // --return-xbe F: the game the port's Xbox Live dashboard goes back to (kernel/k_misc.cpp)
@@ -129,7 +129,7 @@ struct Config {
     bool online_unplugged = false; // --online-unplugged (tests): the console and its accounts as online, the cable out
                                    // (the NIC reports no link and drops what it is given: net/nvnet.cpp)
     std::wstring online_eeprom, online_hdd, online_dns; // online_dns: Insignia's DNS server (default 46.101.64.175)
-    // black.ini online_dns_mode: insignia (default) relays every DNS query to online_dns; console sends them where the
+    // hayabusa.ini online_dns_mode: insignia (default) relays every DNS query to online_dns; console sends them where the
     // console's network settings say (manual DNS such as a PC running InsigniaDNS), as the Xbox / xemu would
     bool online_dns_console = false;
     // insigniadns: every DNS query to online_insigniadns, the address of a PC running InsigniaDNS (for a proxy that
@@ -152,19 +152,19 @@ struct Config {
     std::wstring menu_cache;    // the port's rebuilt front-end files (fe/pages.cpp), served like --game-override after it
     bool pc_menus = true;       // build the in-game PC SETTINGS pages (--no-pc-menus: the game's own menus only)
     std::wstring press_file;    // --press-file (tests): presses and screenshot requests appended by a driver
-    std::wstring dump_settings; // --dump-settings FILE (tests): the settings as parsed (black.ini lines, the keys the
+    std::wstring dump_settings; // --dump-settings FILE (tests): the settings as parsed (hayabusa.ini lines, the keys the
                                 // command line set) written there, then exit (settings.cpp settings_dump; docs/33 stage 3)
     int fps = 60;              // 60 (default): swap interval TWO paced as ONE, world step 1/60 s, weapon refire kept at
                                // whole 1/30 s steps (timing.cpp); --fps 30 = the original
-    // Menu choices for widescreen and fps, which the game reads at boot: saved to black.ini for the next run while
+    // Menu choices for widescreen and fps, which the game reads at boot: saved to hayabusa.ini for the next run while
     // the running session keeps the values above (0 / -1 = no change chosen).
     int fps_next = 0;
     int widescreen_next = -1;
     bool reverb = true;        // mix the I3DL2 reverb send (--no-reverb to compare)
-    bool hrtf = true;          // 3D voices through the Xbox HRTF when the game asks for it (audio/hrtf.h); black.ini hrtf,
+    bool hrtf = true;          // 3D voices through the Xbox HRTF when the game asks for it (audio/hrtf.h); hayabusa.ini hrtf,
                                // press-file "cfg:hrtf:0/1"
     bool gpfx = true;          // the console's DSP effects for the 3D bins and the reverb (audio/gp_effects.h) when the game
-                               // loads the XDK's standard image; black.ini gpfx, press-file "cfg:gpfx:0/1"
+                               // loads the XDK's standard image; hayabusa.ini gpfx, press-file "cfg:gpfx:0/1"
     float reverb_gain = 1.0f;  // --reverb-gain: overall reverb level
     bool background = false;   // --background (tests): window minimised without focus, audio muted
     bool trace_fog_ps = false; // --trace-fog-ps (diagnosis): trace the frame after the first fogged pixel-shader draw
@@ -185,11 +185,11 @@ struct Config {
                               // (on: alpha 0 past the edge, d3d/draw.cpp apply_texture_stages)
     bool sdl_pads = true;     // --no-sdl-pads: XInput pads only (input/sdlpad.cpp)
     int virtual_pads = 0;     // --virtual-pads N (tests): N pads made by SDL, pressed by "v1:a" .. in --press / --press-file
-    bool pad_ports = true;    // black.ini pad_ports: in a program with a port for each player (BuildProfile::pad_ports), each PC pad is a player; 0: all are player 1's
-    bool pad_swap = false;    // black.ini pad_swap: there the first pad is player 2 and the second player 1 (input/ports.h)
-    bool voice = true;        // black.ini voice: the Xbox Communicator from the PC's microphone and speakers, in programs
+    bool pad_ports = true;    // hayabusa.ini pad_ports: in a program with a port for each player (BuildProfile::pad_ports), each PC pad is a player; 0: all are player 1's
+    bool pad_swap = false;    // hayabusa.ini pad_swap: there the first pad is player 2 and the second player 1 (input/ports.h)
+    bool voice = true;        // hayabusa.ini voice: the Xbox Communicator from the PC's microphone and speakers, in programs
                               // that have one (BuildProfile::voice, input/voice.cpp)
-    std::wstring voice_microphone, voice_speaker; // black.ini: the endpoints chosen in the launcher (IDs); empty: Windows' default
+    std::wstring voice_microphone, voice_speaker; // hayabusa.ini: the endpoints chosen in the launcher (IDs); empty: Windows' default
     bool rhw_edge_fix = true; // press-file "cfg:rhwedge:0": keep XYZRHW quads that stop a pixel short of their target (d3d/draw.cpp)
     int shadow_pull_bias = -1; // press-file "cfg:shadowpullc:N" / "cfg:shadowpulls:N": the pull's constant and slope
     int shadow_pull_slope = -1; // parts in steps on their own (-1: shadow_pull's); tests
@@ -205,12 +205,12 @@ struct Config {
     int shadow_pcf = 1;        // shadow maps read with linear filtering: 2x2 percentage-closer filtering, as the NV2A
                                // does (d3d/nv2a_psh.cpp); 1 over the host map's texels (since 2.2.18: smooth at every
                                // shadow resolution, as ngbrecomp), 2 over the Xbox map's (the console's width, stepped like
-                               // a 128x128 map above 1x), 0 one sample; black.ini shadowsoft = 1 / 0; press-file "cfg:shadowpcf:N"
+                               // a 128x128 map above 1x), 0 one sample; hayabusa.ini shadowsoft = 1 / 0; press-file "cfg:shadowpcf:N"
     bool quad_snap = true;     // press-file "cfg:quadsnap:0": 2D quads above 1x drawn as before (d3d/draw.cpp quad_snap)
     bool quad_weight = true;   // press-file "cfg:quadweight:0": QuadSnap without the alpha-weighted four-texel read (diagnosis)
-    int msaa = 0;              // black.ini msaa: 0 off, 2 / 4 / 8 samples for the frame's targets (d3d/device.cpp)
+    int msaa = 0;              // hayabusa.ini msaa: 0 off, 2 / 4 / 8 samples for the frame's targets (d3d/device.cpp)
     bool hud_trace = false;    // --hud-trace: each new call chain of the 2D squeezed on a screen not 16:9, with its box (d3d/draw.cpp)
-    bool hud_centre = false;   // black.ini hud_centre = 1 / press-file "cfg:hudcentre:1": wider than 16:9 (21:9 and the ultrawides) the whole HUD
+    bool hud_centre = false;   // hayabusa.ini hud_centre = 1 / press-file "cfg:hudcentre:1": wider than 16:9 (21:9 and the ultrawides) the whole HUD
                                // about the middle 16:9, as before 2.2.12 (d3d/draw.cpp wide_hud_place)
     bool quad_grad = false;    // press-file "cfg:quadgrad:1": QuadSnap's four texel reads with explicit gradients, as before 2.2.5 (comparison; d3d/ffp_ps.cpp)
     int resolve = 1;           // press-file "cfg:resolve:2": the tap resolve (kResolvePS) instead of the box resolve; "cfg:resolve:0": the frame to the window by the old chain (seam fill, ramp and FXAA at the frame's size, then a bilinear scale; d3d/device.cpp present_backbuffer)
@@ -263,7 +263,7 @@ struct Config {
     bool cpu_tex = true;       // --no-cpu-tex: the game's CPU-made ripple textures computed every time (ngb_cpu_textures.cpp)
     bool saved_volumes = true; // --no-saved-volumes: a cold start keeps the default sound volumes, as the console (ngb_sound_boot.cpp)
     double compile_budget_ms = -1; // --compile-budget MS: compiling on the render thread a frame before the rest go to threads and their draws are left out (-1, the default: all now)
-    bool present_early = false; // black.ini low_latency_present / --present-early 0|1: the Present before the vblank wait (d3d/device.cpp; off by default again since 2.2.34)
+    bool present_early = false; // hayabusa.ini low_latency_present / --present-early 0|1: the Present before the vblank wait (d3d/device.cpp; off by default again since 2.2.34)
     unsigned ffp_debug = 0;    // press-file "cfg:ffpdebug:N": the stage shader shows stage 1's texture colour (1) or alpha (2)
     std::wstring press_script; // --press: "frame:button,frame:button" scripted controller input
     std::wstring perf_at;      // --perf-at S:D: record performance for D seconds from S seconds after the first frame

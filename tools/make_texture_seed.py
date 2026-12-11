@@ -3,9 +3,9 @@ texture_pool_start): for each texture shape, how many the pool keeps made ahead.
 
   python -I tools/make_texture_seed.py -o seed/texture_pool.txt INPUT [INPUT ...]   (logs and / or target files)
 
-An input is either a black.log of a run with --hitch-detail, or a file of targets in this seed's format: an earlier
+An input is either a hayabusa.log of a run with --hitch-detail, or a file of targets in this seed's format: an earlier
 seed (to add to it) or a player's cache\\texture_pool.txt (d3d/texture.cpp writes there every target its runs reached,
-the seed's included), its counts taken as they are. Each LOG is a black.log of a run with --hitch-detail, whose "[tex] made" lines give every texture made, its frame and
+the seed's included), its counts taken as they are. Each LOG is a hayabusa.log of a run with --hitch-detail, whose "[tex] made" lines give every texture made, its frame and
 shape. A shape's count is the most of it made in one burst -- textures less than 30 frames apart, the quiet gap the
 pool waits for before it is filled again (kQuietFrames in texture.cpp) -- the largest over the logs. Left out as the loader leaves them: cube maps, textures over 512 KB a copy,
 and shapes past 24 MB in all (the largest counts first). Lines: width height levels d3dformat count.

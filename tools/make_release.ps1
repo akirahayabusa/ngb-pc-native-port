@@ -5,7 +5,7 @@
 # line had replaced theirs; the file list is checked below). The launcher's background art is inside its
 # .exe and both programs carry the Dragon Sword icon (launcher/art: the exceptions to "no game assets", README, Legal).
 # The launcher installs the game into game\ inside that folder by default, where the game program also looks when it
-# is double-clicked; what the programs write stays there too (savedata\, black.ini, cache\). The script checks that
+# is double-clicked; what the programs write stays there too (savedata\, hayabusa.ini, cache\). The script checks that
 # the game program has its icon (a build made with PORT_ICON empty has none). hayabusa.pdb and hayabusa.map go into a
 # separate -symbols zip, kept to read crash reports. seed\shader_seed.bin (tools\make_shader_seed.py) goes beside the
 # game program: the shaders made at the first start instead of as each area first shows them; check it before a

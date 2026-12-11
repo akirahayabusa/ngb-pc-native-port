@@ -498,7 +498,7 @@ struct Ticker::Impl {
     {
         char b[160];
         const Timing &tm = display.timing();
-        if (g_cfg.timer_vblank) return "the fixed clock is asked (black.ini timer_vblank)";
+        if (g_cfg.timer_vblank) return "the fixed clock is asked (hayabusa.ini timer_vblank)";
         if (g_cfg.background && !g_cfg.display_vblank) return "--background";
         if (clock.state() == State::FollowsUs) return "the display's refreshes follow the presents (variable refresh)";
         if (!display.readable() && !compositor.available()) return "neither the scanline nor the compositor's timing can be read";

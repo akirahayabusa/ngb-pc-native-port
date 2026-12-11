@@ -295,13 +295,13 @@ void read_press_file(uint32_t now_ms)
                     bool v = c != std::string::npos && line[c + 1] == '1';
                     if (k == "aa") g_cfg.aa = v;
                     else if (k == "seamfill") g_cfg.seam_fill = v;
-                    else if (k == "perfhud") g_cfg.perfhud = v; // the performance overlay (black.ini perfhud)
-                    else if (k == "moveflash") g_cfg.move_flash = v; // a move's full-screen flash (black.ini move_flash)
-                    else if (k == "aniso") { // anisotropic filtering N (black.ini aniso), sent again with every sampler state
+                    else if (k == "perfhud") g_cfg.perfhud = v; // the performance overlay (hayabusa.ini perfhud)
+                    else if (k == "moveflash") g_cfg.move_flash = v; // a move's full-screen flash (hayabusa.ini move_flash)
+                    else if (k == "aniso") { // anisotropic filtering N (hayabusa.ini aniso), sent again with every sampler state
                         g_cfg.aniso = std::clamp(atoi(line.c_str() + c + 1), 1, 16);
                         xd3d::forget_sent_state();
                     }
-                    else if (k == "shadow") { // shadow maps at N x their Xbox size (black.ini shadow)
+                    else if (k == "shadow") { // shadow maps at N x their Xbox size (hayabusa.ini shadow)
                         g_cfg.shadow_scale = std::clamp(atoi(line.c_str() + c + 1), 1, 16);
                         xd3d::request_render_rebuild();
                     }

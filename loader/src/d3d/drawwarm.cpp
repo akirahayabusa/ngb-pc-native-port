@@ -96,7 +96,7 @@ uint8_t shape_of(const D3DLIGHT9 &l)
     return s;
 }
 
-// A draw on a multisampled target (black.ini msaa) recorded as it is without MSAA: no samples, the depth buffer's
+// A draw on a multisampled target (hayabusa.ini msaa) recorded as it is without MSAA: no samples, the depth buffer's
 // own format instead of its multisampled twin's D24S8 (device.cpp ms_depth: INTZ where the card has it), and
 // MULTISAMPLEANTIALIAS at its default (the screen-space 2D turns it off on the multisampled target). The drivers'
 // programs do not depend on these: with MSAA 2x the attract demo's area entry was as smooth replaying only the

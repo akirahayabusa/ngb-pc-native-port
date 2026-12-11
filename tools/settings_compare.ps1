@@ -1,5 +1,6 @@
-# The settings code, old program against new (docs/33 stage 3): each case is a black.ini and a command line; both
-# programs parse them (--dump-settings: every setting as black.ini would get it, and the keys the command line set) and
+# The settings code, old program against new (docs/33 stage 3): each case is a settings file (hayabusa.ini; black.ini
+# for builds before 2026-12-11) and a command line; both
+# programs parse them (--dump-settings: every setting as the settings file would get it, and the keys the command line set) and
 # the two outputs must be the same. -Old / -New: folders holding "Ninja Gaiden Black.exe" and hayabusa.dll (blackrt.dll before 2026-12-11).
 #   tools\settings_compare.ps1 -Old <dir> -New <dir>
 param([Parameter(Mandatory = $true)][string]$Old, [Parameter(Mandatory = $true)][string]$New)
@@ -8,7 +9,7 @@ $root = Split-Path -Parent $PSScriptRoot
 $Old = (Resolve-Path -LiteralPath $Old).Path
 $New = (Resolve-Path -LiteralPath $New).Path
 
-# Every key black.ini has, away from its default
+# Every key the settings file has, away from its default
 $full = @'
 render = 1080
 render_factor = 1.50
@@ -121,8 +122,10 @@ try {
             $d = "$work\$($side[0])"
             Remove-Item -Recurse -Force -LiteralPath $d -ErrorAction SilentlyContinue
             New-Item -ItemType Directory -Force $d | Out-Null
-            Copy-Item -LiteralPath "$($side[1])\Ninja Gaiden Black.exe", (Get-Runtime $side[1]) $d
-            if ($null -ne $c.ini) { Set-Content -LiteralPath "$d\black.ini" -Value $c.ini -Encoding ascii }
+            $rt = Get-Runtime $side[1]
+            Copy-Item -LiteralPath "$($side[1])\Ninja Gaiden Black.exe", $rt $d
+            $ini = if ($rt -like '*\blackrt.dll') { 'black.ini' } else { 'hayabusa.ini' } # the settings file's name went with the runtime's
+            if ($null -ne $c.ini) { Set-Content -LiteralPath "$d\$ini" -Value $c.ini -Encoding ascii }
             $a = @('--dump-settings', "`"$d\dump.txt`"") + ($c.args | ForEach-Object { if ($_ -match ' ') { "`"$_`"" } else { $_ } })
             $p = Start-Process -FilePath "$d\Ninja Gaiden Black.exe" -ArgumentList $a -WorkingDirectory $d -PassThru -Wait
             if ($p.ExitCode -or -not (Test-Path -LiteralPath "$d\dump.txt")) { throw "$($c.name): the $($side[0]) program did not dump (exit $($p.ExitCode))" }

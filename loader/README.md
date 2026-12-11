@@ -23,7 +23,7 @@ loader\build\win32\RelWithDebInfo\black.exe --timeout 30 game\default.xbe
 ```
 
 Options: `--hdd <dir>` (host folder for HDD partitions, default `savedata` next to black.exe), `--log <file>` (default
-`black.log` next to black.exe),
+`hayabusa.log` next to black.exe),
 `--verbose` (the whole log on the console too), `--trace` (log every kernel call), `--strict` (stop at the first unimplemented kernel call), `--multicore`,
 `--symbols <functions.csv>` (default `notes\functions.csv`), `--force` (other XBE builds),
 `--skip-videos` (dev: 9-second logo video instead of the long ones). `black.exe --help` lists the debugging
@@ -41,17 +41,17 @@ output after the game's own gamma ramp (default 1.0 / 1.0; `--no-ramp` shows the
 filling of hairline cracks between geometry pieces (Video > Fill geometry seams).
 
 `black.exe` is a windowed program: no console window opens. Started from a command prompt it prints a short summary
-there (startup, setup errors, exit, crashes); the full log is in `black.log`.
+there (startup, setup errors, exit, crashes); the full log is in `hayabusa.log`.
 
 The port keeps its own files next to black.exe (the release's `port` folder): `savedata\` (the Xbox hard disk),
-`black.ini`, `black.log`, `cache\menus`, `perf\`. If the game is not found in the current folder, black.exe looks
+`hayabusa.ini`, `hayabusa.log`, `cache\menus`, `perf\`. If the game is not found in the current folder, black.exe looks
 upwards from its own folder for `game\default.xbe` and makes that folder current (so it can be started from anywhere);
 relative paths given on the command line resolve against it.
 
 The port's settings are in the game's menus (Options > PC SETTINGS, and PC SETTINGS in the pause menu; `src/fe/`):
 render resolution, anti-aliasing, field of view, brightness, gamma, fullscreen, aspect ratio and frame rate (main menu
 only, used from the next start), seam filling, effects at Xbox size, reverb, auto-aim, movie skipping, mouse and key
-bindings. Choices are saved to `black.ini`; command-line flags override it for that run. The port has no keys of its
+bindings. Choices are saved to `hayabusa.ini`; command-line flags override it for that run. The port has no keys of its
 own and the window title is just BLACK. `--perf-at S:D` records performance for D seconds from S seconds after the
 first frame: frame times, where the CPU time goes, threads, saved in `perf\<date_time>\` (summary.txt, frames.csv,
 threads.csv). On a ~60 Hz display the frame clock follows the
@@ -60,14 +60,14 @@ one CPU like the Xbox (the last physical core, its hyperthread sibling kept free
 PCs (old laptops with Intel graphics) play at 30 fps (Video > Frame rate), the game's original rate.
 
 Controls: every PC controller drives the Xbox pad on port 0. Keys and mouse buttons are bound to the game's actions
-(`src/input/bindings.cpp`; KEY BINDINGS page, `key_<action> = Key[,Key]` in black.ini): each poll a held key looks
+(`src/input/bindings.cpp`; KEY BINDINGS page, `key_<action> = Key[,Key]` in hayabusa.ini): each poll a held key looks
 up its action in the game's live binding table and presses the pad input the game reads for it, so the keys follow
 the game's controller layout. Defaults: WASD move, left / right mouse button = fire / aim, R reload, E action, C crouch,
 G grenade, F melee, wheel down / up = next / previous weapon, Z firing mode, Q suppressor, X health pack, Space
 objectives, Esc pause (always; Esc also lets go of the mouse, in menus too, and play starting or resuming takes it
 again). In menus, pauses and cutscenes (no player update) bound keys do nothing; arrows, Enter and Backspace go to the
 menus' own input directly (`src/fe/calls.cpp`), not through the pad, and Enter at PRESS START makes port 0 the
-player's controller. Mouse = look; click the window to capture it, Alt+Tab releases it. Tests: `--press "95s:k:W*1500"` holds a bound key (black.ini spelling) without focus.
+player's controller. Mouse = look; click the window to capture it, Alt+Tab releases it. Tests: `--press "95s:k:W*1500"` holds a bound key (hayabusa.ini spelling) without focus.
 
 ## Local launcher (icon + shortcut)
 

@@ -3,6 +3,7 @@
 #include "build_profile.h"
 #include "common.h"
 #include "input/padkeys.h"
+#include "port_files.h"
 
 #include <algorithm>
 #include <cstdio>
@@ -16,7 +17,7 @@
 
 namespace {
 
-std::wstring ini_file() { return g_cfg.port_dir.empty() ? L"black.ini" : g_cfg.port_dir + L"\\black.ini"; }
+std::wstring ini_file() { return g_cfg.port_dir.empty() ? kSettingsFile : g_cfg.port_dir + L"\\" + kSettingsFile; }
 std::set<std::string> g_cli; // keys given on the command line
 std::map<std::string, std::string> g_base; // each key's line as the settings stood once loaded (settings_save)
 std::mutex g_lock;           // the menu (window thread) and the exit path may both save
@@ -32,7 +33,7 @@ void take_base();
 bool apply_line(const char *line, bool from_cli);
 
 namespace {
-std::vector<std::string> g_flag_lines; // the command line's settings (--fov 90 ...) as black.ini lines, in order
+std::vector<std::string> g_flag_lines; // the command line's settings (--fov 90 ...) as hayabusa.ini lines, in order
 std::vector<std::string> g_cli_lines;  // --set key=value, in order (after those: as before, a --set wins over a flag)
 }
 
@@ -41,10 +42,13 @@ void settings_cli_flag(const char *key, const std::string &value) { g_flag_lines
 
 void settings_load()
 {
-    // --background (scripted runs) reads no black.ini, so a test's settings come only from its command line; --set
-    // gives any of them in black.ini's own form (2026-11-16: a settings sweep wrote black.ini, and every run of it
+    // --background (scripted runs) reads no hayabusa.ini, so a test's settings come only from its command line; --set
+    // gives any of them in hayabusa.ini's own form (2026-11-16: a settings sweep wrote hayabusa.ini, and every run of it
     // ran with the defaults)
-    if (!g_cfg.background) load_file();
+    if (!g_cfg.background) {
+        if (!g_cfg.port_dir.empty()) settings_file_carry_over(g_cfg.port_dir); // an older install's black.ini
+        load_file();
+    }
     for (const std::string &line : g_flag_lines)
         if (!apply_line(line.c_str(), true)) logf("settings: the command line's %s not understood", line.c_str());
     for (const std::string &kv : g_cli_lines) {
@@ -66,8 +70,8 @@ void load_file()
     fclose(f);
 }
 
-// ---- the settings, each once: its black.ini key, how a value is read, how it is written ----
-// One table for reading black.ini (and the command line's settings, which come as black.ini lines), for writing it and
+// ---- the settings, each once: its hayabusa.ini key, how a value is read, how it is written ----
+// One table for reading hayabusa.ini (and the command line's settings, which come as hayabusa.ini lines), for writing it and
 // for knowing which keys exist; its order is the file's (docs/33 stage 3: before, a setting was written four times,
 // in Config, the command line, the reading and the writing, and they had drifted apart).
 
@@ -215,7 +219,7 @@ const Setting kSettings[] = {
      },
      [](FILE *f, const char *k) { fprintf(f, "%s = %g\n", k, g_cfg.compile_budget_ms < 0 ? -1.0 : g_cfg.compile_budget_ms); }},
     // d3d/device.cpp D3DDevice_Swap. The key 2.2.33 and the first 2.2.34 used, present_early, was written as 1 into every
-    // player's black.ini while it was on by default; it is not read any more.
+    // player's hayabusa.ini while it was on by default; it is not read any more.
     BOOL_SETTING("low_latency_present", present_early),
     BOOL_SETTING("exclusive_60hz", fullscreen_60hz), // exclusive and borderless (common.h)
     BOOL_SETTING("timer_vblank", timer_vblank),      // the launcher's fixed game clock (59.94 Hz)
@@ -274,7 +278,7 @@ bool settings_add_lines(const IniLines &lines)
     return true;
 }
 
-// One black.ini line. from_cli: a --set or a command-line setting, which wins over the file and is marked so settings_save
+// One hayabusa.ini line. from_cli: a --set or a command-line setting, which wins over the file and is marked so settings_save
 // keeps the file's value
 bool apply_line(const char *line, bool from_cli)
 {
@@ -291,7 +295,7 @@ bool apply_line(const char *line, bool from_cli)
     return true;
 }
 
-// Every setting as black.ini lines, in file order: (key, whole line)
+// Every setting as hayabusa.ini lines, in file order: (key, whole line)
 void write_all(FILE *f);
 std::vector<std::pair<std::string, std::string>> all_lines()
 {
@@ -316,7 +320,7 @@ void take_base()
     for (auto &kv : all_lines()) g_base[kv.first] = kv.second;
 }
 
-// Writes back only what changed in this run (Alt+Enter's fullscreen, the in-game menus) into black.ini as it is now;
+// Writes back only what changed in this run (Alt+Enter's fullscreen, the in-game menus) into hayabusa.ini as it is now;
 // every other line stays as the file has it, so settings the launcher saved while the game ran are not overwritten
 // with this run's older values (they were, when the whole file was written). Keys the file lacks are added (the first
 // run writes them all); keys given on the command line are this run's only and never written.
@@ -324,7 +328,7 @@ void settings_save()
 {
     if (g_cfg.background) return;
     std::lock_guard<std::mutex> g(g_lock);
-    std::vector<std::string> file; // black.ini's lines now
+    std::vector<std::string> file; // hayabusa.ini's lines now
     FILE *f = nullptr;
     char line[1024], key[64];
     if (!_wfopen_s(&f, ini_file().c_str(), L"r") && f) {
@@ -339,7 +343,7 @@ void settings_save()
     };
     // The base follows what this run last wrote: a setting changed and changed back within one run (Alt+Enter to
     // fullscreen and back to a window) was saved at the first change, then matched the value read at the start and was
-    // not written again, so the file kept the in-between value (black.ini said fullscreen while the game closed
+    // not written again, so the file kept the in-between value (hayabusa.ini said fullscreen while the game closed
     // windowed; 2026-11-23, the 2.2.37.9 Alt+Enter test).
     for (auto &kv : all_lines()) {
         if (cli(kv.first.c_str())) continue;

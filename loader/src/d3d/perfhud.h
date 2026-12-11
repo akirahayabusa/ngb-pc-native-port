@@ -1,5 +1,5 @@
 #pragma once
-// Performance overlay (black.ini perfhud = 1): frame rate, average frame interval, input-to-present latency, the
+// Performance overlay (hayabusa.ini perfhud = 1): frame rate, average frame interval, input-to-present latency, the
 // graphics card and processor with their use, memory and disk, in the top-right corner of the picture. Off: nothing
 // runs. On: the figures are read and drawn into a bitmap once a second on a low-priority thread of its own; the render
 // thread only uploads that bitmap when it changed and draws one small quad a frame.

@@ -2028,13 +2028,49 @@ void memdump_frame(uint32_t frame)
     }
 }
 
+// The picture as shown in the window, read back to the CPU (tests: --rawvideo, --frame-hashes). It is copied on the GPU
+// into a target of its own first, then read from there; the surfaces live with the device (keep_for_drop).
+class ShownPicture {
+public:
+    // The picture's rows (BGRX) to `row` (y, its bytes, w); false if it could not be read
+    template <class Row> bool read(Row row)
+    {
+        RECT frame, pic;
+        host3d::frame_layout(&frame, &pic);
+        const UINT w = (UINT)(pic.right - pic.left) & ~1u, h = (UINT)(pic.bottom - pic.top) & ~1u; // even sizes for video encoders
+        IDirect3DDevice9 *d = host3d::dev();
+        if (!copy || w != w_ || h != h_) {
+            if (copy) copy->Release(), copy = nullptr;
+            if (sys) sys->Release(), sys = nullptr;
+            if (FAILED(d->CreateRenderTarget(w, h, D3DFMT_X8R8G8B8, D3DMULTISAMPLE_NONE, 0, FALSE, &copy, nullptr)) ||
+                FAILED(d->CreateOffscreenPlainSurface(w, h, D3DFMT_X8R8G8B8, D3DPOOL_SYSTEMMEM, &sys, nullptr)))
+                return false;
+            keep_for_drop((IUnknown **)&copy);
+            keep_for_drop((IUnknown **)&sys);
+            w_ = w, h_ = h;
+        }
+        RECT src = {pic.left, pic.top, pic.left + (LONG)w, pic.top + (LONG)h};
+        d->StretchRect(g_host_backbuffer, &src, copy, nullptr, D3DTEXF_POINT);
+        D3DLOCKED_RECT lr;
+        if (FAILED(d->GetRenderTargetData(copy, sys)) || FAILED(sys->LockRect(&lr, nullptr, D3DLOCK_READONLY))) return false;
+        for (UINT y = 0; y < h; y++) row(y, (const uint8_t *)lr.pBits + y * lr.Pitch, w);
+        sys->UnlockRect();
+        return true;
+    }
+    UINT width() const { return w_; }
+    UINT height() const { return h_; }
+
+private:
+    IDirect3DSurface9 *copy = nullptr, *sys = nullptr;
+    UINT w_ = 0, h_ = 0;
+};
+
 // Clips (--rawvideo FILE): from --shot-start seconds for --clip-seconds, the picture as shown in the window,
-// as raw BGRX frames (one per Swap). The picture is shrunk on the GPU into a small target first so the read
-// back stays cheap and the game keeps its frame rate; "[capture] first frame" in the log lines it up with --wav.
-void capture_frame()
+// as raw BGRX frames (one per Swap); "[capture] first frame" in the log lines it up with --wav.
+void capture_clip()
 {
+    static ShownPicture pic;
     static FILE *fp;
-    static IDirect3DSurface9 *shrunk, *sys;
     static uint32_t frames;
     static bool done;
     static ULONGLONG t0 = GetTickCount64();
@@ -2048,29 +2084,38 @@ void capture_frame()
         logf("[capture] %u frames written", frames);
         return;
     }
-    RECT frame, pic;
-    host3d::frame_layout(&frame, &pic);
-    UINT w = (UINT)(pic.right - pic.left) & ~1u, h = (UINT)(pic.bottom - pic.top) & ~1u; // even sizes for video encoders
-    IDirect3DDevice9 *d = host3d::dev();
-    if (!shrunk) {
-        if (FAILED(d->CreateRenderTarget(w, h, D3DFMT_X8R8G8B8, D3DMULTISAMPLE_NONE, 0, FALSE, &shrunk, nullptr)) ||
-            FAILED(d->CreateOffscreenPlainSurface(w, h, D3DFMT_X8R8G8B8, D3DPOOL_SYSTEMMEM, &sys, nullptr)) ||
-            (!fp && _wfopen_s(&fp, g_cfg.rawvideo.c_str(), L"wb"))) { // a new device keeps the file
-            done = true;
-            logf("[capture] could not start");
-            return;
-        }
-        keep_for_drop((IUnknown **)&shrunk);
-        keep_for_drop((IUnknown **)&sys);
-        logf("[capture] %ux%u BGRX frames at %d fps to %s", w, h, g_cfg.fps, narrow(g_cfg.rawvideo).c_str());
+    if (!fp && _wfopen_s(&fp, g_cfg.rawvideo.c_str(), L"wb")) { // a new device keeps the file
+        done = true;
+        logf("[capture] could not start");
+        return;
     }
-    RECT src = {pic.left, pic.top, pic.left + (LONG)w, pic.top + (LONG)h};
-    d->StretchRect(g_host_backbuffer, &src, shrunk, nullptr, D3DTEXF_POINT);
-    D3DLOCKED_RECT lr;
-    if (SUCCEEDED(d->GetRenderTargetData(shrunk, sys)) && SUCCEEDED(sys->LockRect(&lr, nullptr, D3DLOCK_READONLY))) {
-        for (UINT y = 0; y < h; y++) fwrite((const uint8_t *)lr.pBits + y * lr.Pitch, 4, w, fp);
-        sys->UnlockRect();
-        if (++frames == 1) logf("[capture] first frame");
+    if (pic.read([](UINT, const uint8_t *px, UINT w) { fwrite(px, 4, w, fp); }) && ++frames == 1)
+        logf("[capture] %ux%u BGRX frames at %d fps to %s; first frame", pic.width(), pic.height(), g_cfg.fps,
+             narrow(g_cfg.rawvideo).c_str());
+}
+
+// --frame-hashes FILE: one line per Swap for the whole run, "<frame> <FNV-1a 64 of the shown picture's BGR>" (the X
+// byte is left out: it is not defined). tools/fingerprint.py compares two runs by these lines' content, not their
+// frame numbers: where a scene starts follows the disc's load times, which differ from run to run.
+void hash_frame(uint32_t frame)
+{
+    static ShownPicture pic;
+    static FILE *fp;
+    static bool failed;
+    if (g_cfg.frame_hashes.empty() || failed) return;
+    if (!fp && _wfopen_s(&fp, g_cfg.frame_hashes.c_str(), L"w")) {
+        failed = true;
+        logf("[capture] could not open %s", narrow(g_cfg.frame_hashes).c_str());
+        return;
+    }
+    uint64_t hash = 0xcbf29ce484222325ull;
+    const bool read = pic.read([&hash](UINT, const uint8_t *px, UINT w) {
+        for (UINT x = 0; x < w; x++, px += 4)
+            for (int c = 0; c < 3; c++) hash = (hash ^ px[c]) * 0x100000001b3ull;
+    });
+    if (read) {
+        fprintf(fp, "%u %016llx\n", frame, (unsigned long long)hash);
+        fflush(fp);
     }
 }
 
@@ -2593,8 +2638,9 @@ uint32_t __stdcall D3DDevice_Swap(uint32_t Flags)
         perfhud::draw(host3d::dev(), pic);
     }
     copy_to_frontbuffer();
-    capture_frame();
+    capture_clip();
     uint32_t frames = ++g_frame_count;
+    hash_frame(frames);
     memdump_frame(frames);
     if (g_cfg.debug_frame && frames == (g_cfg.debug_frame_end ? g_cfg.debug_frame_end : g_cfg.debug_frame)) {
         dump_render_targets(frames);

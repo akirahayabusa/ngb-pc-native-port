@@ -204,6 +204,7 @@ struct Config {
     std::wstring wav_path;     // --wav: record the mixer output (16-bit stereo 48 kHz)
     std::wstring rawvideo;     // --rawvideo: the shown picture as raw BGRX frames (from --shot-start, --clip-seconds)
     uint32_t clip_seconds = 4;
+    std::wstring frame_hashes; // --frame-hashes: a hash of the shown picture at every Swap, the whole run (tests)
     // Output gain after the game's gamma ramp (F5/F6 adjust it live). The ramp (d3d/device.cpp, ramp_texture)
     // already doubles the framebuffer like the Xbox's video DAC did (BLACK's art uses 0x80 = full brightness).
     float gain = 1.0f;

@@ -60,11 +60,15 @@ struct StubProgram {
 };
 const StubProgram *stub_program(int id); // nullptr: no such program (games/programs.cpp: every game's)
 const StubProgram *stub_program_for_title(uint32_t title_id);
+// The program for another game of the same disc (Dead or Alive Ultimate: a game over in 1 starts 2): the one with self's
+// launcher.ini key whose xbe is this file name (case ignored). nullptr: none, or self has no xbe (Ninja Gaiden's)
+const StubProgram *stub_program_for_xbe(const StubProgram *self, const wchar_t *xbe);
 struct StubPrograms {
     const StubProgram *data;
     size_t count;
 };
 StubPrograms ninja_gaiden_programs(); // games/ninja_gaiden/programs.cpp
+StubPrograms doa_programs();          // games/doa/programs.cpp
 
 // The HLE tables (d3d/dispatch.h, docs/35 §5b): every game's groups registered, once (games/hle_tables.cpp)
 void register_game_hle();

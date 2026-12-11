@@ -72,6 +72,29 @@ X("ebd768a087dc14afa696ab81072163ffa84398baa2a85d7ad91aa6907f213a99", "downloade
 // the Japanese shop demo (title 54438003, 2004-01-21): a build of its own, no bundled programs
 X("74444adbcb245694db22250024ef245d49e5dc2308755a48080238067d0b49ee", "default.xbe", E_NG04JPD, Main, kProfileNg04JpDemo)
 
+// ---- Dead or Alive (loader/src/games/doa/profiles.h; docs/00 of the DOA port). Editions 0 for now: no launcher of this
+// repository installs them yet; the Dead or Alive launcher's pages bring their editions (docs/35 step 5). Until then the
+// Ninja Gaiden launcher takes these discs for unknown builds, as before the merge.
+// Dead or Alive Ultimate: default.xbe starts DOA2.xbe or Doa1.xbe by the disc's marker file. Disc 2's programs, then
+// disc 1's (the same programs signed again: header and certificate only)
+X("07e468c8e535696e69764404427729a11b41fe21233695bb227bcb1ff97fa288", "default.xbe", 0, Main, kProfileDoaBoot)
+X("30d5bd3ff363afb72ea4d5058537013e284df0930f1921d345aeaf44af288a0c", "DOA2.xbe", 0, Bundled, kProfileDoa2)
+X("938b6017aecbecacec39ddee93c8faa91d2fbacd972a317606ee7562c7653108", "Doa1.xbe", 0, Bundled, kProfileDoa1)
+X("7d449965fd0a46f64befaad699efea62ccb3b7c9f700497ff6eea726390aad2e", "default.xbe", 0, Main, kProfileDoaBoot)
+X("33d1088d4413615be9056d6c0c4865df1fb4c51fa47162d4262792e327f4ffbe", "DOA2.xbe", 0, Bundled, kProfileDoa2)
+X("8d4c14a7443f6d3aca4577fde7759abbb9863aeb97833f7f8af0054b59d40787", "Doa1.xbe", 0, Bundled, kProfileDoa1)
+X("e34e715e0078fea5d16ac65e8d368ed86f4c0ed8989d9ea1e9e43f6e1beb85fe", "update.xbe", 0, Other, kProfileDoaUpdater)
+// its title update (TDATA\54430006\$u from Xbox Live, Insignia)
+X("4a9e2a25e129faced5ec2ceb1a6ff8a4b81eb271d5ea23474c67a37874d97b4e", "doa2.xbe", 0, TitleUpdate, kProfileDoa2Tu)
+X("f4777aa2f252e8d3c9afcee4f875c98b96f5946bb2ab67c0cf8eeca1729b12c7", "doa1.xbe", 0, TitleUpdate, kProfileDoa1Tu)
+// Dead or Alive 3: the US disc (XDK 3925), the European, Japanese and Asian discs (XDK 4134)
+X("e523dd15d0765899a43a1824c023e0219d129e9a8b41e8213e4e645755d2bfa3", "default.xbe", 0, Main, kProfileDoa3)
+X("2d1b63b072fdefcd97174afeb28a111ce9443633f3f2a12122a8dea3fca037ab", "default.xbe", 0, Main, kProfileDoa3Eu)
+X("469cb086048020d04fbc45b05fd5c470b479f06013d77d736c0ea11df5de85df", "default.xbe", 0, Main, kProfileDoa3Jp)
+X("c7a0371905698076e1a70854a46b042cd302c833b742f41b4d368f02671e390e", "default.xbe", 0, Main, kProfileDoa3As)
+// Dead or Alive Xtreme Beach Volleyball (XDK 4928)
+X("053d44e885fa33c1d15d909a533f39dfbd976e97eeaf67e4fdef8438ea7e5c54", "default.xbe", 0, Main, kProfileDoax)
+
 // ---- not a game of the launcher's
 X("df2739c372d254a90aeeccf5971d12097f22d89fbb90db021fda96dd4deb68f6", "default.xbe", 0, Other, kProfileBlack) // BLACK (Criterion), black-pc's
 X("ffe013d6067025281bc3c9bc9f9b62c99107baafdfb1005c2e98ae6dbc74714d", "xonlinedash.xbe", 0, Other, kProfileXod)

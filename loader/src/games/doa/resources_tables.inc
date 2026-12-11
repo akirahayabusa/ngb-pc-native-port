@@ -19,6 +19,8 @@ static const HleEntry kAuxResourcesDOA1[] = {
     {0x00168310u, "D3DDevice_CreateTexture2", "D3DDevice_CreateTexture2", "s s s s s s s", true},
     {0x00168610u, "D3D_CreateSurface2", "D3D_CreateSurface2", "s s s s", true},
     {0x00160450u, "D3DDevice_CreateVertexBuffer2", "D3DDevice_CreateVertexBuffer2", "s", true},
+    {0x00160320u, "D3DDevice_CreateIndexBuffer2", "D3DDevice_CreateIndexBuffer2", "s", true},
+    {0x00160530u, "D3DDevice_CreatePalette2", "D3DDevice_CreatePalette2", "s", true},
     {0x001604a0u, "D3DVertexBuffer_Lock2", "D3DVertexBuffer_Lock2", "s s", true},
     {0x00160590u, "D3DPalette_Lock2", "D3DPalette_Lock2", "s s", true},
     {0x00160870u, "D3DResource_AddRef", "D3DResource_AddRef", "s", true},
@@ -93,6 +95,7 @@ static const HleEntry kAuxResourcesDOAX[] = {
 };
 static const HleEntry kAuxResourcesDOAUP[] = {
     {0x000415b0u, "D3DDevice_CreateVertexBuffer2", "D3DDevice_CreateVertexBuffer2", "s", true},
+    {0x00041570u, "D3DDevice_CreateIndexBuffer2", "D3DDevice_CreateIndexBuffer2", "s", true},
     {0x00041600u, "D3DVertexBuffer_Lock2", "D3DVertexBuffer_Lock2", "s s", true},
     {0x00041650u, "D3DPalette_Lock2", "D3DPalette_Lock2", "s s", true},
     {0x00041dc0u, "D3DResource_AddRef", "D3DResource_AddRef", "s", true},
@@ -122,6 +125,8 @@ static const HleEntry kAuxResourcesDOA1TU[] = {
     {0x00168610u, "D3DDevice_CreateTexture2", "D3DDevice_CreateTexture2", "s s s s s s s", true},
     {0x00168910u, "D3D_CreateSurface2", "D3D_CreateSurface2", "s s s s", true},
     {0x00160750u, "D3DDevice_CreateVertexBuffer2", "D3DDevice_CreateVertexBuffer2", "s", true},
+    {0x00160620u, "D3DDevice_CreateIndexBuffer2", "D3DDevice_CreateIndexBuffer2", "s", true},
+    {0x00160830u, "D3DDevice_CreatePalette2", "D3DDevice_CreatePalette2", "s", true},
     {0x001607a0u, "D3DVertexBuffer_Lock2", "D3DVertexBuffer_Lock2", "s s", true},
     {0x00160890u, "D3DPalette_Lock2", "D3DPalette_Lock2", "s s", true},
     {0x00160b70u, "D3DResource_AddRef", "D3DResource_AddRef", "s", true},

@@ -176,8 +176,9 @@ target_link_options(blackrt PRIVATE /SAFESEH:NO /MAP) # blackrt.map: port addres
 # XBE's address range (0x10000-0x587a40) before Windows can place heaps or stacks there.
 # blackrt.dll then maps the XBE over this image (headers included) and never returns.
 # A Windows-subsystem program: no console window; started from a command prompt it attaches to that one (main.cpp).
-# Two game programs from the one stub, each named after its game (the user, 2026-11-18; before: one
-# "Ninja Gaiden Black Any.exe" for both): Ninja Gaiden Black.exe (NGB_GAME=1) and Ninja Gaiden.exe (2004, NGB_GAME=2).
+# A game program for each game from the one stub, named after its game (the user, 2026-11-18; before: one
+# "Ninja Gaiden Black Any.exe" for both): Ninja Gaiden Black.exe (NGB_GAME=1), Ninja Gaiden.exe (2004, NGB_GAME=2) and
+# the four of Dead or Alive (4-7).
 # Either runs either game given on the command line; started without one, each looks for its own (main.cpp).
 # PORT_ICON: the programs' icon (icon group 1, also the windows'): the Dragon Sword from the game's weapons page,
 # launcher/art/icon.ico, in the repository and the release at the user's decision (2026-10-22; CLAUDE.md, README
@@ -187,11 +188,12 @@ if(PORT_ICON AND EXISTS "${PORT_ICON}")
   file(TO_CMAKE_PATH "${PORT_ICON}" _port_icon)
   file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/port_icon.rc" "1 ICON \"${_port_icon}\"\n")
 endif()
-function(ngb_game_program target game name desc)
+# icon: ON for PORT_ICON, OFF for none.
+function(ngb_game_program target game name desc icon)
   add_executable(${target} stub/stub.c)
   set_target_properties(${target} PROPERTIES OUTPUT_NAME "${name}")
   target_compile_definitions(${target} PRIVATE NGB_GAME=${game})
-  if(PORT_ICON AND EXISTS "${PORT_ICON}")
+  if(icon AND PORT_ICON AND EXISTS "${PORT_ICON}")
     target_sources(${target} PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/port_icon.rc")
   endif()
   ngb_version_info(${target} VFT_APP "${desc}" "${name}.exe")
@@ -206,8 +208,16 @@ function(ngb_game_program target game name desc)
     /NODEFAULTLIB /ENTRY:StubEntry /SUBSYSTEM:WINDOWS /MANIFEST:EMBED /MANIFESTUAC:"level='asInvoker' uiAccess='false'"
     /INCREMENTAL:NO)
 endfunction()
-ngb_game_program(black 1 "Ninja Gaiden Black" "Ninja Gaiden Black")
-ngb_game_program(ng04 2 "Ninja Gaiden" "Ninja Gaiden (2004)")
+ngb_game_program(black 1 "Ninja Gaiden Black" "Ninja Gaiden Black" ON)
+ngb_game_program(ng04 2 "Ninja Gaiden" "Ninja Gaiden (2004)" ON)
+# Dead or Alive: a program for each game (4-7, games/doa/programs.cpp), names as doa-native's. No icon yet: the
+# Dragon Sword is Ninja Gaiden's; Dead or Alive's own (doa-native launcher_doa/art) waits for the user's decision on
+# how the two products live together (project/docs/35 section 5). Target doa builds the four.
+ngb_game_program(doa1 4 "Dead or Alive 1 Ultimate" "Dead or Alive 1 Ultimate" OFF)
+ngb_game_program(doa2 5 "Dead or Alive 2 Ultimate" "Dead or Alive 2 Ultimate" OFF)
+ngb_game_program(doa3 6 "Dead or Alive 3" "Dead or Alive 3" OFF)
+ngb_game_program(doax 7 "Dead or Alive Xtreme Beach Volleyball" "Dead or Alive Xtreme Beach Volleyball" OFF)
+add_custom_target(doa DEPENDS doa1 doa2 doa3 doax)
 
 # The launcher (project/docs/08): installs and starts the game, display / graphics card / controls / saves.
 add_executable(launcher WIN32 ../launcher/src/main.cpp ../launcher/src/strings.cpp ../launcher/src/install.cpp

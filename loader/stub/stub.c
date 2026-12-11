@@ -1,7 +1,8 @@
 /*
- * The game programs' stub: address-space owner for the Xbox image. Built twice (loader/CMakeLists.txt):
- * Ninja Gaiden Black.exe with NGB_GAME=1 and Ninja Gaiden.exe (2004) with NGB_GAME=2; started without a game on the
- * command line, each looks for its own game (blackrt.dll, BlackMainFor). Without NGB_GAME it calls BlackMain, as the
+ * The game programs' stub: address-space owner for the Xbox image. Built once per game (loader/CMakeLists.txt):
+ * Ninja Gaiden Black.exe with NGB_GAME=1, Ninja Gaiden.exe (2004) with NGB_GAME=2 and Dead or Alive's four with 4-7
+ * (games/doa/programs.cpp); started without a game on the command line, each looks for its own game (blackrt.dll,
+ * BlackMainFor). Without NGB_GAME it calls BlackMain, as the
  * old Ninja Gaiden Black Any.exe did.
  *
  * Linked at base 0x10000 (/FIXED, no CRT). The uninitialized array below makes this image span
@@ -9,14 +10,15 @@
  * it creates the process heap, the main stack or anything else, so the range is guaranteed free.
  * Ninja Gaiden Black: image 0x10000-0xE17000 (size_of_image 0xE07000); Ninja Gaiden (2004) title update 1.06.04:
  * 0x10000-0xE9D000 (size_of_image 0xE8C020); its European disc 1.10.05: 0x10000-0xECEC20 (size_of_image 0xEBEC20),
- * so the reserve is 0xF00000 (only address space: the pages are committed when touched; up to 0xEA0000 before the
- * European disc).
+ * Dead or Alive 2 Ultimate's DOA2.xbe: 0x10000-0x106DAE0. So the reserve is 0x1080000 (only address space: the
+ * pages are committed when touched; 0xF00000 before Dead or Alive). tools/check_xdk.py fails a program that ends
+ * less than 64 KB before the reserve's end.
  * blackrt.dll (loaded through the import table) copies the XBE over this whole image, including these
  * PE headers and this code, so nothing here may run after BlackMain is entered. BlackMain never returns.
  */
 #include <windows.h>
 
-#define XBOX_RESERVE_SIZE 0x00F00000u
+#define XBOX_RESERVE_SIZE 0x01080000u
 
 static unsigned char g_xbox_image_reserve[XBOX_RESERVE_SIZE];
 

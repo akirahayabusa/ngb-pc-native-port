@@ -13,7 +13,9 @@
 #include "build_profile.h"
 #include "d3d/dispatch.h"
 #include "kernel/kexports.h"
+#include "image.h"
 #include "xdk_hooks.h"
+#include "xbe.h"
 #include "xthread.h"
 
 #include <algorithm>
@@ -1286,6 +1288,22 @@ HRESULT __stdcall IDirectSound_DownloadEffectsImage(Object *pThis, void *pvImage
     return S_OK;
 }
 
+// XAudioDownloadEffectsImage (0x1AB55A in Doa1.xbe): the image from a section of the XBE (flag 1; Dead or Alive 1 Ultimate:
+// its "dspimage") or from a file, then DownloadEffectsImage
+HRESULT __stdcall XAudioDownloadEffectsImage(const char *pszImageName, void *pImageLoc, uint32_t dwFlags, void **ppImageDesc)
+{
+    STRACE("%s, %p, 0x%x, %p", pszImageName, pImageLoc, dwFlags, ppImageDesc);
+    const XbeSection *s = (dwFlags & 1) ? image_xbe()->section_named(pszImageName) : nullptr;
+    if (!s || xk::XeLoadSection((void *)(uintptr_t)s->header_va) < 0) {
+        logf("[dsound] XAudioDownloadEffectsImage('%s', flags 0x%x): %s", pszImageName, dwFlags,
+             (dwFlags & 1) ? "no such section" : "from a file: not done");
+        return (HRESULT)0x80070002; // ERROR_FILE_NOT_FOUND
+    }
+    HRESULT hr = IDirectSound_DownloadEffectsImage(nullptr, (void *)(uintptr_t)s->vaddr, s->vsize, pImageLoc, ppImageDesc);
+    xk::XeUnloadSection((void *)(uintptr_t)s->header_va);
+    return hr;
+}
+
 HRESULT __stdcall IDirectSound_GetEffectData(Object *pThis, uint32_t idx, uint32_t off, void *pv, uint32_t size)
 {
     STRACE("%p, %u, %u, %p, %u", pThis, idx, off, pv, size);
@@ -1757,6 +1775,7 @@ static const xd3d::HleImpl kImpls[] = {
     HLE_IMPL(DirectSoundDoWork),
     HLE_IMPL(IDirectSound_GetSpeakerConfig),
     HLE_IMPL(IDirectSound_DownloadEffectsImage),
+    HLE_IMPL(XAudioDownloadEffectsImage),
     HLE_IMPL(IDirectSound_GetEffectData),
     HLE_IMPL(IDirectSound_SetEffectData),
     HLE_IMPL(IDirectSound_Simple1),

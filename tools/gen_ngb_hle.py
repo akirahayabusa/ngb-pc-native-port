@@ -16,6 +16,9 @@ import os
 import re
 import sys
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # run with -I: the tools folder is not on the path
+from gen_aux_tables import DOA_ONLY  # the catalog's rows for Dead or Alive's programs only: never x2.1's
+
 FILES = {'games/black/device_table.inc': 'device', 'games/black/draw_table.inc': 'draw',
          'games/black/resources_table.inc': 'resources', 'games/black/dsound_table.inc games/ngb/dsound_rows.inc': 'dsound'}
 ENTRY = re.compile(r'^\s*(H|HN)\((0x[0-9a-fA-F]+),\s*(?:"([^"]+)",\s*)?(\w+),\s*"([^"]*)",\s*(true|false)\)')
@@ -58,6 +61,8 @@ def main():
                 continue
             kind, addr, api, impl, params, ret = m.groups()
             api = api or impl
+            if api in DOA_ONLY:
+                continue
             s = by_base.get(base_name(api))
             if not s:
                 missing_syms.append((short, api))

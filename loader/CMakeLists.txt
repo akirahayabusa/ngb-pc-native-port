@@ -43,6 +43,7 @@ add_library(blackrt SHARED
   src/games/black/timing.cpp
   src/game_load.cpp
   src/games/black/fov.cpp
+  src/games/doa/doa.cpp
   src/games/ngb/ngb_aspect.cpp
   src/games/ngb/ngb_music51.cpp
   src/games/ngb/ngb_exitmenu.cpp

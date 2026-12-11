@@ -39,6 +39,10 @@ extern GameHooks g_game_hooks;
 // BLACK (games/black/): its patches (timing, mouse look, auto-aim, FOV, front end, PC SETTINGS, 60 fps) and hooks
 void install_black();
 
+// Dead or Alive (games/doa/doa.cpp)
+void install_doa();                           // Dead or Alive Ultimate's disc in the drive: its marker file (disc_file)
+void install_doa_save_address(uint32_t call); // the console address Dead or Alive Ultimate's saves are encrypted with
+
 // Ninja Gaiden Black (games/ngb/)
 void install_ngb_exitmenu(const NgbExitMenuSites &s); // the main menu's EXIT GAME row (ngb_exitmenu.cpp)
 void install_ngb_aspect();   // black.ini aspect 16:10 / 21:9 (ngb_aspect.cpp)

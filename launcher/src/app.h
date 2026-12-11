@@ -99,6 +99,7 @@ struct App {
     int help = 0; // the "?" panel open: 0 none, else its hit id
     int ask = 0;  // the confirmation open: 0 none, else kAsk*
     int copy_from = -1; // the game whose settings Copy from takes (kAskCopy)
+    int shortcut[kGameCount] = {}; // the list of the games: each one's shortcut made (1) or failed (2) this time
     // the Saves page: what is on disk (read when the page is opened and after each action), the backup to restore
     std::vector<saves::Slot> slots;
     std::vector<std::vector<saves::Slot>> same_number; // Black's slots claiming one slot number (saves.h)
@@ -172,6 +173,7 @@ enum {
     kHitSeries = 3010, // + Series: the series switch
     kHitLibrary = 3020, // + GameId: a row of the Install page's list of the games
     kHitCopyFrom = 3030, // a settings page's Copy from list (+ 1 + row)
+    kHitShortcut = 3040, // + GameId: its desktop shortcut (the Install page's list of the games)
 };
 // The Start page's prominent toggles. One entry per card; the click handler and the card share this table,
 // so adding a second one does not duplicate the key or the geometry.
@@ -231,7 +233,8 @@ const struct {
     {Str::PortsCard, Str::HelpPorts},
     {Str::OnlineCard, Str::HelpOnline},
     {Str::DnsCard, Str::HelpDns},
-    {Str::AllGamesTag, Str::HelpAllGames}
+    {Str::AllGamesTag, Str::HelpAllGames},
+    {Str::AllGames, Str::HelpLibrary}
 };
 constexpr int kSettingHelpCount = (int)(sizeof kSettingHelp / sizeof kSettingHelp[0]);
 // Texture filtering levels (1 = off, the game's own linear filtering)
@@ -380,6 +383,8 @@ bool can_copy(Page p, int from);
 
 // game.cpp
 void launch_game();
+std::wstring game_options(int m, const std::wstring &game);
+bool make_shortcut(int m, const std::wstring &dir);
 std::wstring folder_of(const std::wstring &p);
 void check_game();
 std::wstring fault_text(const install::GameCheck &c);

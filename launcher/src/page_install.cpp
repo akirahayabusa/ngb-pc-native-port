@@ -205,16 +205,24 @@ float Painter::update_card(float x, float w, float top, bool busy)
 void Painter::library_card(float x, float w, float top)
 {
     D2D1_RECT_F c = {x, top, x + w, top + 50 + 3 * 34 + 8};
-    float y = card(c, S(Str::AllGames));
+    float y = card(c, S(Str::AllGames), help_id(Str::AllGames));
     for (int i = 0; i < kGameCount; i++) {
         const bool in = exists(game_path(i)), on = i == g.module, hov = g.hover == kHitLibrary + i;
         const float cx = c.left + 26 + (i % 2) * 360, cy = y - 4 + (i / 2) * 34;
         D2D1_RECT_F r = {cx - 8, cy, cx + 348, cy + 30};
         g_hits.push_back({kHitLibrary + i, r, [i] { switch_module(i); }});
         if (on || hov) fill(r, on ? kBlood : kBone, on ? 0.12f : 0.05f, 3);
-        text(S(kGames[i].name), {cx, cy, cx + 230, cy + 30}, 13.5f, kBone, 1.0f, on ? DWRITE_FONT_WEIGHT_SEMI_BOLD : DWRITE_FONT_WEIGHT_NORMAL,
-             nullptr, DWRITE_TEXT_ALIGNMENT_LEADING, 0.0f, true);
-        text(S(in ? Str::StateInstalled : Str::GameMissing), {cx + 240, cy, cx + 340, cy + 30}, 12.5f, in ? kGold : kAsh, in ? 1.0f : 0.8f);
+        // not installed: its name dimmed, nothing after it (installed: the word and the shortcut)
+        text(S(kGames[i].name), {cx, cy, cx + 196, cy + 30}, 13.5f, in || on ? kBone : kAsh, in || on ? 1.0f : 0.75f,
+             on ? DWRITE_FONT_WEIGHT_SEMI_BOLD : DWRITE_FONT_WEIGHT_NORMAL, nullptr, DWRITE_TEXT_ALIGNMENT_LEADING, 0.0f, true);
+        if (in) text(S(Str::StateInstalled), {cx + 200, cy, cx + 262, cy + 30}, 12.5f, kGold, 1.0f, DWRITE_FONT_WEIGHT_NORMAL,
+                     nullptr, DWRITE_TEXT_ALIGNMENT_LEADING, 0.0f, true);
+        // installed: a desktop shortcut that starts it without the launcher (docs/37 §13); after a click, what happened
+        if (in && g.shortcut[i]) text(S(g.shortcut[i] == 1 ? Str::ShortcutMade : Str::ShortcutFailed), {cx + 262, cy, cx + 346, cy + 30},
+                                      12, g.shortcut[i] == 1 ? kGold : kBlood, 1.0f, DWRITE_FONT_WEIGHT_NORMAL, nullptr,
+                                      DWRITE_TEXT_ALIGNMENT_CENTER, 0.0f, true);
+        else if (in) button(kHitShortcut + i, {cx + 266, cy + 3, cx + 346, cy + 27}, S(Str::ShortcutButton), false,
+                            [i] { g.shortcut[i] = make_shortcut(i, L"") ? 1 : 2; });
     }
 }
 

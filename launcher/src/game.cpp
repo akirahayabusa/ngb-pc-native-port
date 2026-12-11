@@ -1,7 +1,52 @@
 #include "app.h"
+#include <knownfolders.h>
+#include <shlobj.h>
 
 namespace launcher {
 
+
+// A game program's options as Play gives them (a desktop shortcut too): launcher.ini's hdd = the Xbox hard disk (default
+// savedata next to the program); args = extra options (development: a log and a command file elsewhere), which then
+// replace the default log in logs\; then the game. Display settings come from hayabusa.ini.
+std::wstring game_options(int m, const std::wstring &game)
+{
+    std::wstring hdd = ini_get(L"hdd", (g.dir + L"\\savedata").c_str()), args = ini_get(L"args");
+    std::wstring cmd = L"--hdd \"" + hdd + L"\" ";
+    if (args.empty()) {
+        CreateDirectoryW((g.dir + L"\\logs").c_str(), nullptr);
+        cmd += L"--log \"" + g.dir + L"\\logs\\" + kGames[m].log + L"\" ";
+    } else {
+        cmd += args + L" ";
+    }
+    return cmd + L"\"" + game + L"\"";
+}
+
+// A shortcut that starts game m as Play does, without the launcher: on the desktop (dir empty) or in dir, named by the
+// game (its name in the language shown); replaces one of that name
+bool make_shortcut(int m, const std::wstring &dir)
+{
+    std::wstring where = dir;
+    if (where.empty()) {
+        PWSTR desk = nullptr;
+        if (FAILED(SHGetKnownFolderPath(FOLDERID_Desktop, 0, nullptr, &desk))) return false;
+        where = desk;
+        CoTaskMemFree(desk);
+    }
+    std::wstring name = S(kGames[m].name);
+    for (wchar_t &c : name)
+        if (wcschr(L"\\/:*?\"<>|", c)) c = L' ';
+    const std::wstring exe = game_exe_of(m), args = game_options(m, game_path(m));
+    IShellLinkW *sl = nullptr;
+    IPersistFile *pf = nullptr;
+    bool ok = SUCCEEDED(CoCreateInstance(CLSID_ShellLink, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&sl))) &&
+              SUCCEEDED(sl->SetPath(exe.c_str())) && SUCCEEDED(sl->SetArguments(args.c_str())) &&
+              SUCCEEDED(sl->SetWorkingDirectory(g.dir.c_str())) && SUCCEEDED(sl->SetIconLocation(exe.c_str(), 0)) &&
+              SUCCEEDED(sl->SetDescription(S(kGames[m].name))) && SUCCEEDED(sl->QueryInterface(IID_PPV_ARGS(&pf))) &&
+              SUCCEEDED(pf->Save((where + L"\\" + name + L".lnk").c_str(), TRUE));
+    if (pf) pf->Release();
+    if (sl) sl->Release();
+    return ok;
+}
 
 void launch_game()
 {
@@ -9,17 +54,7 @@ void launch_game()
         MessageBeep(MB_ICONWARNING);
         return;
     }
-    // launcher.ini: hdd = the Xbox hard disk (default savedata next to the program); args = extra options for the game
-    // (development: a log and a command file elsewhere), which then replace the default log
-    std::wstring hdd = ini_get(L"hdd", (g.dir + L"\\savedata").c_str()), args = ini_get(L"args");
-    std::wstring cmd = L"\"" + game_exe() + L"\" --hdd \"" + hdd + L"\" "; // display settings come from hayabusa.ini
-    if (args.empty()) {
-        CreateDirectoryW((g.dir + L"\\logs").c_str(), nullptr);
-        cmd += L"--log \"" + g.dir + L"\\logs\\" + game().log + L"\" ";
-    } else {
-        cmd += args + L" ";
-    }
-    cmd += L"\"" + g.game + L"\"";
+    std::wstring cmd = L"\"" + game_exe() + L"\" " + game_options(g.module, g.game);
     STARTUPINFOW si = {sizeof si};
     PROCESS_INFORMATION pi = {};
     if (CreateProcessW(nullptr, &cmd[0], nullptr, nullptr, FALSE, 0, nullptr, g.dir.c_str(), &si, &pi)) {

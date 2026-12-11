@@ -1198,6 +1198,12 @@ X(CopyYes, L"复制", L"Copy")
 X(ListComma, L"、", L", ")
 X(LangEnglish, L"%s 没有这种语言：会用英文（实测）", L"%s has no such language: it shows English (tested)")
 X(StateInstalled, L"已安装", L"Installed")
+X(ShortcutButton, L"快捷方式", L"Shortcut")
+X(ShortcutMade, L"已放到桌面", L"On the desktop")
+X(ShortcutFailed, L"没能创建", L"Failed")
+X(HelpLibrary,
+  L"六个游戏一行一个：装没装、点一行就切到那一作。\n\n已装的旁边有「快捷方式」：在桌面放一个直接开始那一作的图标，不经过启动器（存档、设定和从这里按「开始游戏」完全一样）。改了设定照样在启动器里改；整个文件夹搬了地方，重新点一次就好。",
+  L"One row for each of the six games: installed or not; click a row to show that game.\n\nAn installed game has Shortcut: an icon on the desktop that starts that game without the launcher (the same saves and settings as Play here). Settings are still changed in the launcher; if the folder moves, click it again.")
 X(AspectNote,
   L"1 终极版是 4:3 的游戏，这里选什么都按 4:3 显示",
   L"1 Ultimate is a 4:3 game and shown so whatever is chosen here")

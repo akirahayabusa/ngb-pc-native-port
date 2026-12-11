@@ -12,7 +12,7 @@ byte-matching (no XDK compiler). The work was started on a Mac and is being cont
 ## State (2026-10-04)
 
 Done on the Mac: disc extracted to `game/`; Phase 1 gate passed; Ghidra analysis done (7,595 functions in memory); push-buffer risk assessed.
-Done on the PC: **Phase 4 gate passed**. `loader/` (CMake, Win32) builds `black.exe` + `blackrt.dll`. Build/run: `loader/README.md`; design and boot sequence: NOTES.md.
+Done on the PC: **Phase 4 gate passed**. `loader/` (CMake, Win32) builds `black.exe` + `hayabusa.dll`. Build/run: `loader/README.md`; design and boot sequence: NOTES.md.
 Phase 5 (evening): D3D, DSound and input are HLE (Direct3D 9, NV2A vertex programs and register combiners translated to HLSL, XAudio2 mixer).
 The game runs through logos, title, menus and videos into the **first mission, which renders and plays with sound** at 30 fps.
 Fast test loop: `--skip-videos --press "20s:start,50s:a,56s:a,62s:a"` reaches gameplay in ~75 s. Findings and next steps: "Phase 5 progress" in NOTES.md.

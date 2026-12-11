@@ -27,8 +27,10 @@ void texture_pool_start(IDirect3DDevice9 *dev); // texture.cpp: the texture pool
 void draw_ring_prepare(IDirect3DDevice9 *d);    // draw.cpp: the draw ring sets made and written at device creation
 }
 
+extern "C" IMAGE_DOS_HEADER __ImageBase; // the runtime's own module, whatever its file is named
+
 // Common controls 6 (themed message boxes): a manifest dependency the linker
-// embeds in blackrt.dll as resource 2; ui_thread activates it for every window it makes.
+// embeds in hayabusa.dll as resource 2; ui_thread activates it for every window it makes.
 #pragma comment(linker, "\"/manifestdependency:type='win32' name='Microsoft.Windows.Common-Controls' version='6.0.0.0' " \
                         "processorArchitecture='*' publicKeyToken='6595b64144ccf1df' language='*'\"")
 
@@ -328,7 +330,7 @@ DWORD WINAPI ui_thread(void *)
         set_desc(GetCurrentThread(), L"window (messages, raw mouse)");
     ACTCTXW ac = {sizeof ac};
     ac.dwFlags = ACTCTX_FLAG_HMODULE_VALID | ACTCTX_FLAG_RESOURCE_NAME_VALID;
-    ac.hModule = GetModuleHandleW(L"blackrt.dll");
+    ac.hModule = (HMODULE)&__ImageBase;
     ac.lpResourceName = MAKEINTRESOURCEW(2);
     HANDLE ctx = CreateActCtxW(&ac);
     ULONG_PTR cookie = 0;
@@ -336,7 +338,7 @@ DWORD WINAPI ui_thread(void *)
         logf("host: common controls 6 not activated (%lu); dialogs keep the classic look", GetLastError());
     WNDCLASSEXW wc = {sizeof wc};
     wc.lpfnWndProc = wndproc;
-    wc.hInstance = GetModuleHandleW(L"blackrt.dll");
+    wc.hInstance = (HMODULE)&__ImageBase;
     wc.hCursor = LoadCursorW(nullptr, (LPCWSTR)IDC_ARROW);
     wc.hbrBackground = (HBRUSH)GetStockObject(BLACK_BRUSH);
     wc.lpszClassName = L"BlackLoaderWindow";

@@ -1,6 +1,6 @@
 # The settings code, old program against new (docs/33 stage 3): each case is a black.ini and a command line; both
 # programs parse them (--dump-settings: every setting as black.ini would get it, and the keys the command line set) and
-# the two outputs must be the same. -Old / -New: folders holding "Ninja Gaiden Black.exe" and blackrt.dll.
+# the two outputs must be the same. -Old / -New: folders holding "Ninja Gaiden Black.exe" and hayabusa.dll (blackrt.dll before 2026-12-11).
 #   tools\settings_compare.ps1 -Old <dir> -New <dir>
 param([Parameter(Mandatory = $true)][string]$Old, [Parameter(Mandatory = $true)][string]$New)
 $ErrorActionPreference = 'Stop'
@@ -107,6 +107,12 @@ $cases = @(
 )
 
 $work = "$root\dist\_settings-$PID"
+# The runtime beside a build's programs: hayabusa.dll, or blackrt.dll in builds before 2026-12-11
+function Get-Runtime($dir) {
+    foreach ($n in 'hayabusa.dll', 'blackrt.dll') { if (Test-Path -LiteralPath "$dir\$n") { return "$dir\$n" } }
+    throw "no runtime (hayabusa.dll or blackrt.dll) in $dir"
+}
+
 $bad = 0
 try {
     foreach ($c in $cases) {
@@ -115,7 +121,7 @@ try {
             $d = "$work\$($side[0])"
             Remove-Item -Recurse -Force -LiteralPath $d -ErrorAction SilentlyContinue
             New-Item -ItemType Directory -Force $d | Out-Null
-            Copy-Item -LiteralPath "$($side[1])\Ninja Gaiden Black.exe", "$($side[1])\blackrt.dll" $d
+            Copy-Item -LiteralPath "$($side[1])\Ninja Gaiden Black.exe", (Get-Runtime $side[1]) $d
             if ($null -ne $c.ini) { Set-Content -LiteralPath "$d\black.ini" -Value $c.ini -Encoding ascii }
             $a = @('--dump-settings', "`"$d\dump.txt`"") + ($c.args | ForEach-Object { if ($_ -match ' ') { "`"$_`"" } else { $_ } })
             $p = Start-Process -FilePath "$d\Ninja Gaiden Black.exe" -ArgumentList $a -WorkingDirectory $d -PassThru -Wait

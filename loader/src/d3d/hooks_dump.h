@@ -1,5 +1,5 @@
 // --hooks-dump FILE (tests): what install_d3d_hooks did at every library function, one line each, the replacement named
-// from blackrt's symbols (dbghelp), so two builds compare line for line however their code moved (docs/35 §5b A).
+// from hayabusa's symbols (dbghelp), so two builds compare line for line however their code moved (docs/35 §5b A).
 #pragma once
 
 #include <cstdint>

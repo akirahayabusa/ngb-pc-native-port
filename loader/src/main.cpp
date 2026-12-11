@@ -1,4 +1,4 @@
-// blackrt.dll entry: BlackMain is called by black.exe (the address-space stub) and never returns.
+// hayabusa.dll entry: BlackMain is called by the game programs (the address-space stub) and never returns.
 #include "title_update.h"
 #include "sha256.h"
 #include "common.h"
@@ -711,7 +711,7 @@ int run(void *reserve, unsigned reserve_size)
     log_init(g_cfg.log_path);
     g_exit_event = CreateEventW(nullptr, TRUE, FALSE, nullptr);
     if (g_exit_event) CloseHandle(CreateThread(nullptr, 0, exit_watchdog, nullptr, 0, nullptr));
-    logc("BLACK loader " BLACK_VERSION " (blackrt) - XBE %s, hdd %s, log %s%s%s", narrow(g_cfg.xbe_path).c_str(), narrow(g_cfg.hdd_dir).c_str(),
+    logc("BLACK loader " BLACK_VERSION " (hayabusa) - XBE %s, hdd %s, log %s%s%s", narrow(g_cfg.xbe_path).c_str(), narrow(g_cfg.hdd_dir).c_str(),
          narrow(g_cfg.log_path).c_str(), g_cfg.trace ? ", trace" : "", g_cfg.strict ? ", strict" : "");
     logf("address-space stub: reserve %p + 0x%x", reserve, reserve_size);
     // What black.ini (the launcher's pages) and the command line set, as read: the launcher's choices can be checked here

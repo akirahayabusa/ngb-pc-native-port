@@ -13,7 +13,7 @@ cmake --preset win32                 # or win32-vs2022
 cmake --build build/win32 --config RelWithDebInfo
 ```
 
-Output: `build/win32/RelWithDebInfo/black.exe` + `blackrt.dll` (keep them together).
+Output: `build/win32/RelWithDebInfo/black.exe` + `hayabusa.dll` (keep them together).
 
 ## Run (from the project root)
 
@@ -75,7 +75,7 @@ The icon comes from the user's XBE, so it is stamped into a local copy only (`wo
 nothing game-derived goes into the repo or the build):
 
 ```
-copy loader\build\win32\RelWithDebInfo\black.exe work\run\ & copy loader\build\win32\RelWithDebInfo\blackrt.dll work\run\
+copy loader\build\win32\RelWithDebInfo\black.exe work\run\ & copy loader\build\win32\RelWithDebInfo\hayabusa.dll work\run\
 python tools\xbe_images.py game\default.xbe work\icons
 python tools\set_exe_icon.py work\run\black.exe work\icons\title_image.ico
 powershell -File tools\make_shortcut.ps1 -Link BLACK.lnk -Target work\run\black.exe -Arguments "--hdd work\hdd --log work\play.log"

@@ -509,7 +509,7 @@ VRR        → 不再被 n×60 带快或带慢
 ### 2.2.37：两个游戏各有自己的程序，启动器改名
 
 - **程序改名**：启动器是 `Ninja Gaiden Black&2004 PC Launcher.exe`；原来两个游戏共用的 `Ninja Gaiden Black Any.exe` 分成
-  `Ninja Gaiden Black.exe`（黑之章）和 `Ninja Gaiden.exe`（2004），同一份程序编两次，都用旁边的 `blackrt.dll`。
+  `Ninja Gaiden Black.exe`（黑之章）和 `Ninja Gaiden.exe`（2004），同一份程序编两次，都用旁边的 `hayabusa.dll`。
 - **直接双击游戏程序**：各自找启动器装好的那个游戏（2004 以前双击只能进黑之章）。找到的是另一个游戏时不运行，提示该用哪个程序；
   没装时提示怎么装，路径显示程序所在的文件夹（以前显示的是当前目录）。命令行明确给的游戏照常运行。
 - **启动器**：按左上角选的游戏启动对应的程序（联网设置、仪表盘也一样）；显卡首选项两个程序一起设置；从旧版升级时，旧程序上设过的
@@ -673,7 +673,7 @@ VRR        → 不再被 n×60 带快或带慢
    NGB-Hurricane\
      Ninja Gaiden Black&2004 PC Launcher.exe   启动器：从这里进（黑之章和 2004 都从这里开始）
      Ninja Gaiden Black.exe                    黑之章的游戏程序
-     Ninja Gaiden.exe                          2004 的游戏程序（两个都用旁边的 blackrt.dll）
+     Ninja Gaiden.exe                          2004 的游戏程序（两个都用旁边的 hayabusa.dll）
      game\                                     黑之章的安装位置（启动器装进来）
      game_ng04\                                2004 的安装位置
      savedata\                             Xbox 硬盘：存档与游戏设定（第一次运行时自动建立）
@@ -694,7 +694,7 @@ VRR        → 不再被 n×60 带快或带慢
 ```
 ngb-pc-native-port\
   run.bat
-  build\RelWithDebInfo\Ninja Gaiden Black.exe   构建产物，连同 blackrt.dll（见"构建"）
+  build\RelWithDebInfo\Ninja Gaiden Black.exe   构建产物，连同 hayabusa.dll（见"构建"）
   game\x21\default.xbe                                       你自己解包的 x2.1 镜像（整个镜像的文件）
   savedata\                                                  Xbox 硬盘
   logs\                                                      日志 black.log、截图 shots\、命令文件 presses.txt
@@ -748,7 +748,7 @@ O 为左扳机、Q 为右扳机、B 为 Start……），在启动器的「控�
 `padmap_<输入> = <输入>`。按住 Alt 时按键不会送进游戏。
 
 **支持的手柄**：Xbox 手柄和其他 XInput 手柄由 Windows 的 XInput 读；其余手柄由内置的 SDL3（zlib 许可，静态编进
-`blackrt.dll`）读，不用装 DS4Windows 之类的工具：PS4 / PS5 手柄（USB 或蓝牙）、Switch Pro 手柄、Joy-Con（一对合成一个
+`hayabusa.dll`）读，不用装 DS4Windows 之类的工具：PS4 / PS5 手柄（USB 或蓝牙）、Switch Pro 手柄、Joy-Con（一对合成一个
 手柄，也可只用一只横握）、DirectInput 手柄与 PS1 / PS2 手柄的 USB 转接器（转接器能否震动看转接器本身）。PS3 手柄要先装
 驱动（如 DsHidMini）。按键按位置对应 Xbox 布局：最下面的键是 A、右边是 B、左边是 X、上面是 Y，所以 Switch 手柄上标着 B
 的键是 A；PS 手柄的触摸板按下等于 Back。几个手柄可以同时插着，都控制同一个角色。只想用 XInput 时加 `--no-sdl-pads`。
@@ -939,7 +939,7 @@ cmake -S loader -B build -G "Visual Studio 15 2017" -A Win32
 cmake --build build --config RelWithDebInfo
 ```
 
-得到 `build\RelWithDebInfo\` 下的 `Ninja Gaiden Black.exe`、`Ninja Gaiden.exe`、启动器与 `blackrt.dll`。`loader/CMakePresets.json` 里另有上游的 Visual Studio
+得到 `build\RelWithDebInfo\` 下的 `Ninja Gaiden Black.exe`、`Ninja Gaiden.exe`、启动器与 `hayabusa.dll`。`loader/CMakePresets.json` 里另有上游的 Visual Studio
 2022 / 2026 预设。
 
 **SDL3**：配置时 CMake 会下载 SDL3 3.4.18 的源码包（校验 SHA256）并与程序一起编译；已有解压好的源码时用
@@ -949,7 +949,7 @@ cmake --build build --config RelWithDebInfo
 `-DPORT_ICON=<.ico 路径>` 或 `-DPORT_ICON=`。
 
 **发布包**：运行 `tools\make_release.ps1 -Bin <构建目录>\RelWithDebInfo`，得到 `dist\ngb-hurricane-pc-<版本>-win32.zip`
-（启动器、游戏程序、`blackrt.dll`、中英文 README、LICENSE）与符号包。脚本会检查游戏程序带有图标。
+（启动器、游戏程序、`hayabusa.dll`、中英文 README、LICENSE）与符号包。脚本会检查游戏程序带有图标。
 
 ## 诊断工具
 
@@ -996,11 +996,11 @@ cmake --build build --config RelWithDebInfo
 
 ## 原理
 
-游戏程序（`Ninja Gaiden Black.exe` / `Ninja Gaiden.exe`，同一份源码编两次）是一个链接在 XBE 基址的小程序，抢在 Windows 往这段地址放别的东西之前占住它。`blackrt.dll` 把
+游戏程序（`Ninja Gaiden Black.exe` / `Ninja Gaiden.exe`，同一份源码编两次）是一个链接在 XBE 基址的小程序，抢在 Windows 往这段地址放别的东西之前占住它。`hayabusa.dll` 把
 `default.xbe` 映射进这段地址，提供游戏导入的 Xbox 内核函数，并在 Xbox 库（Direct3D 8、DirectSound、XAPI）的入口
 打补丁，转到 PC 上的实现。
 
-游戏程序开启了数据执行保护（DEP）：原版代码只在 `blackrt.dll` 自己标为可执行的内存里运行（XBE 映射区、连续内存、
+游戏程序开启了数据执行保护（DEP）：原版代码只在 `hayabusa.dll` 自己标为可执行的内存里运行（XBE 映射区、连续内存、
 跳板页），其余内存不可执行。
 
 忍龙主程序是 LTCG 构建（寄存器传参、函数内联），库函数地址表是逐个核对的；附带程序是普通 D3D8，地址表由
@@ -1037,6 +1037,6 @@ Microsoft 的商标。仓库不含游戏代码或数据，也不含 Microsoft Xb
   行为的参考（未复制代码）。
 - [genma-pc](https://github.com/w1284603830/genma-pc)：同类的 Xbox 原生移植，CLIPPLANE 等行为的参照。
 - [XbSymbolDatabase](https://github.com/Cxbx-Reloaded/XbSymbolDatabase)：识别游戏里的 Xbox 库函数。
-- [SDL3](https://libsdl.org)（zlib 许可，静态编进 `blackrt.dll`）：读 XInput 以外的手柄与它们的震动。
+- [SDL3](https://libsdl.org)（zlib 许可，静态编进 `hayabusa.dll`）：读 XInput 以外的手柄与它们的震动。
 
 开发：哈雅布撒（b 站），与 Claude Code 合作。

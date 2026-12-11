@@ -81,7 +81,7 @@ void write_jmp(uint8_t *from, const void *to)
 
 // Unimplemented library function reached: log it with the arguments and end the run (functions are
 // implemented one at a time as the game reaches them).
-extern "C" void __stdcall blackrt_lib_unimplemented(uint32_t index, const uint32_t *frame, uint32_t eax, uint32_t ecx,
+extern "C" void __stdcall rt_lib_unimplemented(uint32_t index, const uint32_t *frame, uint32_t eax, uint32_t ecx,
                                                     uint32_t edx)
 {
     if (g_unimplemented_hit.exchange(true)) Sleep(INFINITE);
@@ -113,7 +113,7 @@ __declspec(naked) void unimplemented_common()
         lea eax, [ebp+8]
         push eax
         push dword ptr [ebp+4]
-        call blackrt_lib_unimplemented
+        call rt_lib_unimplemented
         int 3
     }
 }
@@ -262,7 +262,7 @@ LONG CALLBACK int3_handler(EXCEPTION_POINTERS *ep)
     for (size_t i = 0; i < g_funcs.size(); i++) {
         if (g_int3_hook[i] && g_funcs[i].addr == a) {
             CONTEXT *c = ep->ContextRecord;
-            blackrt_lib_unimplemented((uint32_t)i, (const uint32_t *)(uintptr_t)c->Esp, c->Eax, c->Ecx, c->Edx);
+            rt_lib_unimplemented((uint32_t)i, (const uint32_t *)(uintptr_t)c->Esp, c->Eax, c->Ecx, c->Edx);
         }
     }
     return EXCEPTION_CONTINUE_SEARCH;

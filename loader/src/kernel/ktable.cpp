@@ -253,7 +253,7 @@ std::atomic<uint32_t> g_stub_calls[400];
 } // namespace
 
 // Called by the stub thunk. Returns (result in eax, bytes of stack arguments to drop in edx).
-extern "C" uint64_t __stdcall blackrt_stub_called(uint32_t ordinal, const uint32_t *args, uint32_t ecx, uint32_t edx)
+extern "C" uint64_t __stdcall rt_stub_called(uint32_t ordinal, const uint32_t *args, uint32_t ecx, uint32_t edx)
 {
     const KExport *e = find_export(ordinal);
     uint32_t n = ordinal < 400 ? ++g_stub_calls[ordinal] : 1;
@@ -295,7 +295,7 @@ __declspec(naked) void stub_common()
         lea eax, [ebp+12]
         push eax
         push dword ptr [ebp+4]
-        call blackrt_stub_called ; eax = result, edx = bytes to drop
+        call rt_stub_called ; eax = result, edx = bytes to drop
         mov esp, ebp
         pop ebp                 ; [esp] ordinal, [esp+4] return address
         mov ecx, [esp+4]

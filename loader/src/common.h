@@ -1,4 +1,4 @@
-// Shared declarations for blackrt.dll: config, logging, shutdown, symbols.
+// Shared declarations for hayabusa.dll: config, logging, shutdown, symbols.
 #pragma once
 
 #include <windows.h>

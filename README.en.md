@@ -584,7 +584,7 @@ applies from the next start.
 ### 2.2.37: a program for each game; the launcher renamed
 
 - **New names**: the launcher is `Ninja Gaiden Black&2004 PC Launcher.exe`; the `Ninja Gaiden Black Any.exe` both games shared is
-  now `Ninja Gaiden Black.exe` (Black) and `Ninja Gaiden.exe` (2004), one program built twice, both on the `blackrt.dll` beside them.
+  now `Ninja Gaiden Black.exe` (Black) and `Ninja Gaiden.exe` (2004), one program built twice, both on the `hayabusa.dll` beside them.
 - **Double-clicking a game program** starts its own game, the one the launcher installed (before, a double-click always meant
   Black). If it finds the other game it says which program to use instead of running it; with nothing installed it says how to
   install, with the path in the program's folder (it showed the current folder's). A game given on the command line runs as given.
@@ -791,7 +791,7 @@ XInput come with Windows, and the C++ runtime is built into the programs.
    NGB-Hurricane\
      Ninja Gaiden Black&2004 PC Launcher.exe   the launcher: start here (for Black and 2004)
      Ninja Gaiden Black.exe                    Black's game program
-     Ninja Gaiden.exe                          2004's game program (both use blackrt.dll beside them)
+     Ninja Gaiden.exe                          2004's game program (both use hayabusa.dll beside them)
      game\                                     where Black is installed (by the launcher)
      game_ng04\                                where 2004 is installed
      savedata\                             the Xbox hard disk: saves and the game's settings (made on the first run)
@@ -817,7 +817,7 @@ from this layout:
 ```
 ngb-pc-native-port\
   run.bat
-  build\RelWithDebInfo\Ninja Gaiden Black.exe   the build, with blackrt.dll (see "Building")
+  build\RelWithDebInfo\Ninja Gaiden Black.exe   the build, with hayabusa.dll (see "Building")
   game\x21\default.xbe                                       your own extracted x2.1 image (all of its files)
   savedata\                                                  the Xbox hard disk
   logs\                                                      the log black.log, screenshots shots\, the command file presses.txt
@@ -882,7 +882,7 @@ right, B for Start...). The launcher's Controls page changes them and can remap 
 `padmap_<input> = <input>`. Keys do not reach the game while Alt is held.
 
 **Supported controllers**: Xbox and other XInput controllers are read through Windows' XInput; the rest through the
-built-in SDL3 (zlib licence, linked into `blackrt.dll`), with no DS4Windows or similar needed: PS4 / PS5 controllers
+built-in SDL3 (zlib licence, linked into `hayabusa.dll`), with no DS4Windows or similar needed: PS4 / PS5 controllers
 (USB or Bluetooth), the Switch Pro Controller, Joy-Cons (a pair as one controller, or one held sideways), DirectInput pads
 and USB adapters for PS1 / PS2 pads (whether an adapter rumbles depends on the adapter). A PS3 controller needs its
 driver first (DsHidMini, for example). Buttons follow the Xbox layout by position: bottom A, right B, left X, top Y, so
@@ -1099,7 +1099,7 @@ cmake -S loader -B build -G "Visual Studio 15 2017" -A Win32
 cmake --build build --config RelWithDebInfo
 ```
 
-This produces `Ninja Gaiden Black.exe`, `Ninja Gaiden.exe`, the launcher and `blackrt.dll` in `build\RelWithDebInfo\`. `loader/CMakePresets.json` also has upstream's
+This produces `Ninja Gaiden Black.exe`, `Ninja Gaiden.exe`, the launcher and `hayabusa.dll` in `build\RelWithDebInfo\`. `loader/CMakePresets.json` also has upstream's
 Visual Studio 2022 / 2026 presets.
 
 **SDL3**: at configure time CMake downloads the SDL3 3.4.18 source release (SHA256 checked) and builds it with the
@@ -1109,7 +1109,7 @@ program; `-DNGB_SDL3_DIR=<path>` builds from an unpacked copy instead.
 none, configure with `-DPORT_ICON=<path to .ico>` or `-DPORT_ICON=`.
 
 **Release zip**: run `tools\make_release.ps1 -Bin <build folder>\RelWithDebInfo` for
-`dist\ngb-hurricane-pc-<version>-win32.zip` (the launcher, the game program, `blackrt.dll`, both READMEs, LICENSE) and
+`dist\ngb-hurricane-pc-<version>-win32.zip` (the launcher, the game program, `hayabusa.dll`, both READMEs, LICENSE) and
 a symbols zip. The script checks that the game program carries its icon.
 
 ## Diagnostics
@@ -1158,11 +1158,11 @@ Decompiler and disassembler output, game files and test-run folders stay local a
 ## How it works
 
 Each game program (`Ninja Gaiden Black.exe` / `Ninja Gaiden.exe`, one source built twice) is a small stub linked at the XBE's base address, so that it holds that address range before Windows can
-put anything there. `blackrt.dll` maps `default.xbe` into the range, provides the Xbox kernel functions the game
+put anything there. `hayabusa.dll` maps `default.xbe` into the range, provides the Xbox kernel functions the game
 imports, and patches the entry points of the Xbox libraries (Direct3D 8, DirectSound, XAPI) to go to PC
 implementations.
 
-The game program runs with Data Execution Prevention (DEP) on: the original code only runs from memory `blackrt.dll`
+The game program runs with Data Execution Prevention (DEP) on: the original code only runs from memory `hayabusa.dll`
 marks executable itself (the XBE range, contiguous memory, thunk pages); all other memory is not executable.
 
 The Ninja Gaiden main program is an LTCG build (register arguments, inlined functions), so its library function
@@ -1211,7 +1211,7 @@ See `LICENSE`.
   behaviour.
 - [XbSymbolDatabase](https://github.com/Cxbx-Reloaded/XbSymbolDatabase): identifies the Xbox library functions in the
   game.
-- [SDL3](https://libsdl.org) (zlib licence, linked into `blackrt.dll`): reads the controllers beyond XInput and their
+- [SDL3](https://libsdl.org) (zlib licence, linked into `hayabusa.dll`): reads the controllers beyond XInput and their
   rumble.
 
 Developed by 哈雅布撒 (Bilibili) with Claude Code.

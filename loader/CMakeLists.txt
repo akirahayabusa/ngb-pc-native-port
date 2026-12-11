@@ -31,8 +31,9 @@ function(ngb_version_info target type desc file)
   target_sources(${target} PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/version_${target}.rc")
 endfunction()
 
-# blackrt.dll: XBE loader, HLE kernel, hooks. Everything that is real code lives here.
-add_library(blackrt SHARED
+# hayabusa.dll, the runtime of every game program (blackrt.dll before 2026-12-11, the user's decision when Dead or Alive
+# came in: one runtime, Dead or Alive port's name): XBE loader, HLE kernel, hooks. Everything that is real code lives here.
+add_library(hayabusa SHARED
   src/main.cpp
   src/log.cpp
   src/xbe.cpp
@@ -142,11 +143,11 @@ add_library(blackrt SHARED
   src/audio/output.cpp
   src/input/xinput.cpp
 )
-target_include_directories(blackrt PRIVATE src ../shared) # shared/: what the launcher reads too (known_xbes.inc)
-target_compile_definitions(blackrt PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX _CRT_SECURE_NO_WARNINGS UNICODE _UNICODE
+target_include_directories(hayabusa PRIVATE src ../shared) # shared/: what the launcher reads too (known_xbes.inc)
+target_compile_definitions(hayabusa PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX _CRT_SECURE_NO_WARNINGS UNICODE _UNICODE
   BLACK_VERSION="${NGB_VERSION_STRING}")
-target_compile_options(blackrt PRIVATE /W3 /utf-8 /EHsc)
-target_link_libraries(blackrt PRIVATE ntdll bcrypt d3d9 d3dcompiler windowscodecs ole32 user32 gdi32 winmm dbghelp advapi32 shell32 pdh dxgi psapi ws2_32 iphlpapi)
+target_compile_options(hayabusa PRIVATE /W3 /utf-8 /EHsc)
+target_link_libraries(hayabusa PRIVATE ntdll bcrypt d3d9 d3dcompiler windowscodecs ole32 user32 gdi32 winmm dbghelp advapi32 shell32 pdh dxgi psapi ws2_32 iphlpapi)
 
 # SDL3 (zlib licence), linked statically, only its gamepad side: the controllers XInput does not see (DualShock 3/4,
 # DualSense, Switch Pro and Joy-Con, DirectInput pads and adapters; input/sdlpad.cpp). NGB_SDL3_DIR: an unpacked
@@ -166,41 +167,45 @@ FetchContent_Declare(SDL3
   URL_HASH SHA256=9c75cf16330322c217dedd2e0609f1124f1b54b8633e763467b4684d0f4334a3
   EXCLUDE_FROM_ALL)
 FetchContent_MakeAvailable(SDL3)
-target_sources(blackrt PRIVATE src/input/sdlpad.cpp)
-target_link_libraries(blackrt PRIVATE SDL3::SDL3-static)
+target_sources(hayabusa PRIVATE src/input/sdlpad.cpp)
+target_link_libraries(hayabusa PRIVATE SDL3::SDL3-static)
 # Xbox SEH handlers run through the same fs:[0] chain; no SafeSEH tables anywhere in the process.
-ngb_version_info(blackrt VFT_DLL "Ninja Gaiden Black runtime" "blackrt.dll")
-target_link_options(blackrt PRIVATE /SAFESEH:NO /MAP) # blackrt.map: port addresses in crash logs -> functions
+ngb_version_info(hayabusa VFT_DLL "Ninja Gaiden / Dead or Alive PC port runtime" "hayabusa.dll")
+target_link_options(hayabusa PRIVATE /SAFESEH:NO /MAP) # hayabusa.map: port addresses in crash logs -> functions
 
 # black.exe: tiny stub with no CRT. Linked at 0x10000 with a large BSS so its own image owns the
 # XBE's address range (0x10000-0x587a40) before Windows can place heaps or stacks there.
-# blackrt.dll then maps the XBE over this image (headers included) and never returns.
+# hayabusa.dll then maps the XBE over this image (headers included) and never returns.
 # A Windows-subsystem program: no console window; started from a command prompt it attaches to that one (main.cpp).
 # A game program for each game from the one stub, named after its game (the user, 2026-11-18; before: one
 # "Ninja Gaiden Black Any.exe" for both): Ninja Gaiden Black.exe (NGB_GAME=1), Ninja Gaiden.exe (2004, NGB_GAME=2) and
 # the four of Dead or Alive (4-7).
 # Either runs either game given on the command line; started without one, each looks for its own (main.cpp).
-# PORT_ICON: the programs' icon (icon group 1, also the windows'): the Dragon Sword from the game's weapons page,
-# launcher/art/icon.ico, in the repository and the release at the user's decision (2026-10-22; CLAUDE.md, README
-# Legal). Another .ico can be given; empty builds without an icon.
-set(PORT_ICON "${CMAKE_CURRENT_SOURCE_DIR}/../launcher/art/icon.ico" CACHE FILEPATH "the programs' .ico; empty: no icon")
-if(PORT_ICON AND EXISTS "${PORT_ICON}")
-  file(TO_CMAKE_PATH "${PORT_ICON}" _port_icon)
-  file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/port_icon.rc" "1 ICON \"${_port_icon}\"\n")
-endif()
-# icon: ON for PORT_ICON, OFF for none.
+# The programs' icons (icon group 1, also the windows'); another .ico can be given, empty builds without one.
+# PORT_ICON, Ninja Gaiden's: the Dragon Sword from the game's weapons page, launcher/art/icon.ico, in the repository and
+# the release at the user's decision (2026-10-22; CLAUDE.md, README Legal).
+# DOA_ICON, Dead or Alive's: "DOA" on a plate, drawn by tools/make_doa_icon.ps1 (no game art), as in the DOA port
+# (the user, 2026-12-11: its own icon).
+set(PORT_ICON "${CMAKE_CURRENT_SOURCE_DIR}/../launcher/art/icon.ico" CACHE FILEPATH "Ninja Gaiden's .ico; empty: no icon")
+set(DOA_ICON "${CMAKE_CURRENT_SOURCE_DIR}/../launcher_doa/art/icon.ico" CACHE FILEPATH "Dead or Alive's .ico; empty: no icon")
+# target: its icon from the .ico at path (none when path is empty or missing)
+function(ngb_icon target path)
+  if(path AND EXISTS "${path}")
+    file(TO_CMAKE_PATH "${path}" _ico)
+    file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/icon_${target}.rc" "1 ICON \"${_ico}\"\n")
+    target_sources(${target} PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/icon_${target}.rc")
+  endif()
+endfunction()
 function(ngb_game_program target game name desc icon)
   add_executable(${target} stub/stub.c)
   set_target_properties(${target} PROPERTIES OUTPUT_NAME "${name}")
   target_compile_definitions(${target} PRIVATE NGB_GAME=${game})
-  if(icon AND PORT_ICON AND EXISTS "${PORT_ICON}")
-    target_sources(${target} PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/port_icon.rc")
-  endif()
+  ngb_icon(${target} "${icon}")
   ngb_version_info(${target} VFT_APP "${desc}" "${name}.exe")
-  target_link_libraries(${target} PRIVATE blackrt kernel32)
+  target_link_libraries(${target} PRIVATE hayabusa kernel32)
   set_property(TARGET ${target} PROPERTY MSVC_RUNTIME_CHECKS "")
   target_compile_options(${target} PRIVATE /GS- /Gs999999)
-  # /NXCOMPAT (DEP): the Xbox code only runs from memory blackrt.dll makes executable itself (the image range in
+  # /NXCOMPAT (DEP): the Xbox code only runs from memory hayabusa.dll makes executable itself (the image range in
   # image.cpp, contiguous RAM in k_memory.cpp, thunk pages). The embedded manifest is the linker's default (asInvoker
   # only). Both make the exe look less like a packed program to anti-virus models (release repo issue #6).
   target_link_options(${target} PRIVATE
@@ -208,15 +213,13 @@ function(ngb_game_program target game name desc icon)
     /NODEFAULTLIB /ENTRY:StubEntry /SUBSYSTEM:WINDOWS /MANIFEST:EMBED /MANIFESTUAC:"level='asInvoker' uiAccess='false'"
     /INCREMENTAL:NO)
 endfunction()
-ngb_game_program(black 1 "Ninja Gaiden Black" "Ninja Gaiden Black" ON)
-ngb_game_program(ng04 2 "Ninja Gaiden" "Ninja Gaiden (2004)" ON)
-# Dead or Alive: a program for each game (4-7, games/doa/programs.cpp), names as doa-native's. No icon yet: the
-# Dragon Sword is Ninja Gaiden's; Dead or Alive's own (doa-native launcher_doa/art) waits for the user's decision on
-# how the two products live together (project/docs/35 section 5). Target doa builds the four.
-ngb_game_program(doa1 4 "Dead or Alive 1 Ultimate" "Dead or Alive 1 Ultimate" OFF)
-ngb_game_program(doa2 5 "Dead or Alive 2 Ultimate" "Dead or Alive 2 Ultimate" OFF)
-ngb_game_program(doa3 6 "Dead or Alive 3" "Dead or Alive 3" OFF)
-ngb_game_program(doax 7 "Dead or Alive Xtreme Beach Volleyball" "Dead or Alive Xtreme Beach Volleyball" OFF)
+ngb_game_program(black 1 "Ninja Gaiden Black" "Ninja Gaiden Black" "${PORT_ICON}")
+ngb_game_program(ng04 2 "Ninja Gaiden" "Ninja Gaiden (2004)" "${PORT_ICON}")
+# Dead or Alive: a program for each game (4-7, games/doa/programs.cpp), names as doa-native's. Target doa builds the four.
+ngb_game_program(doa1 4 "Dead or Alive 1 Ultimate" "Dead or Alive 1 Ultimate" "${DOA_ICON}")
+ngb_game_program(doa2 5 "Dead or Alive 2 Ultimate" "Dead or Alive 2 Ultimate" "${DOA_ICON}")
+ngb_game_program(doa3 6 "Dead or Alive 3" "Dead or Alive 3" "${DOA_ICON}")
+ngb_game_program(doax 7 "Dead or Alive Xtreme Beach Volleyball" "Dead or Alive Xtreme Beach Volleyball" "${DOA_ICON}")
 add_custom_target(doa DEPENDS doa1 doa2 doa3 doax)
 
 # The launcher (project/docs/08): installs and starts the game, display / graphics card / controls / saves.
@@ -237,13 +240,11 @@ add_executable(ports_test ../tests/ports_test.cpp src/input/ports.cpp)
 target_include_directories(ports_test PRIVATE src)
 target_compile_options(ports_test PRIVATE /W3 /utf-8 /EHsc)
 add_custom_command(TARGET ports_test POST_BUILD COMMAND ports_test COMMENT "ports test")
-add_dependencies(blackrt ports_test)
+add_dependencies(hayabusa ports_test)
 set_target_properties(launcher PROPERTIES OUTPUT_NAME "Ninja Gaiden Black&2004 PC Launcher") # the user's name, 2026-11-18
 ngb_version_info(launcher VFT_APP "Ninja Gaiden Black & 2004 PC Launcher" "Ninja Gaiden Black&2004 PC Launcher.exe")
 target_compile_definitions(launcher PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX _CRT_SECURE_NO_WARNINGS _WIN32_WINNT=0x0A00 WINVER=0x0A00
   GAME_VERSION="${NGB_VERSION_STRING}") # the game program's release number, for the About page
 target_compile_options(launcher PRIVATE /W3 /utf-8 /EHsc)
 target_link_libraries(launcher PRIVATE d2d1 dwrite windowscodecs ole32 shell32 user32 advapi32 bcrypt dxgi ws2_32 iphlpapi)
-if(PORT_ICON AND EXISTS "${PORT_ICON}")
-  target_sources(launcher PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/port_icon.rc") # the same icon as the game
-endif()
+ngb_icon(launcher "${PORT_ICON}") # the same icon as the game

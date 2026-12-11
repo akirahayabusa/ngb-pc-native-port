@@ -1,7 +1,7 @@
 # Before / after performance on the integrated GPU (the iron rule: nothing added may slow the game; docs/33 stage 0).
 # Black's attract demo (-BlackSeconds) and Ninja Gaiden 2004's opening (-Ng04Seconds), old and new alternated -Runs times,
 # each from an empty shader cache and its own copy of the hard disk, recorded with --perf-at; tools\perf_sum.py sums up.
-#   -Old / -New: folders holding blackrt.dll (and the game programs if they changed; else -Bin's are used)
+#   -Old / -New: folders holding hayabusa.dll (blackrt.dll before 2026-12-11) (and the game programs if they changed; else -Bin's are used)
 #   -Games: the folder holding x21\ and ng04\ (the player's own unpacked games, never in the repository)
 #   -BlackHdd / -Ng04Hdd: hard disk folders to copy for each run (none: an empty one)
 # Check first that no remote-control program (AweSun) is capturing the screen: it slows the desktop and fakes the
@@ -21,12 +21,18 @@ if ($BlackHdd) { $BlackHdd = (Resolve-Path -LiteralPath $BlackHdd).Path }
 if ($Ng04Hdd) { $Ng04Hdd = (Resolve-Path -LiteralPath $Ng04Hdd).Path }
 function Remote-Cpu { (@(Get-Process | Where-Object { $_.ProcessName -match 'AweSun|SunloginClient|TeamViewer|ToDesk' } | ForEach-Object { [math]::Round($_.CPU, 1) }) -join '/') }
 
+# The runtime beside a build's programs: hayabusa.dll, or blackrt.dll in builds before 2026-12-11
+function Get-Runtime($dir) {
+    foreach ($n in 'hayabusa.dll', 'blackrt.dll') { if (Test-Path -LiteralPath "$dir\$n") { return "$dir\$n" } }
+    throw "no runtime (hayabusa.dll or blackrt.dll) in $dir"
+}
+
 function Run-One($tag, $side, $exeName, $xbe, $hdd, $sec) {
     $w = "$Out\_bin"
     Remove-Item -Recurse -Force -LiteralPath $w -ErrorAction SilentlyContinue
     New-Item -ItemType Directory -Force $w | Out-Null
     $exeSrc = if (Test-Path -LiteralPath "$side\$exeName") { "$side\$exeName" } else { "$Bin\$exeName" }
-    Copy-Item -LiteralPath $exeSrc, "$side\blackrt.dll" $w
+    Copy-Item -LiteralPath $exeSrc, (Get-Runtime $side) $w
     foreach ($s in 'shader_seed.bin', 'texture_pool.txt', 'draw_states.bin', 'vertex_programs.bin', 'cpu_textures.bin') { Copy-Item -LiteralPath "$root\seed\$s" $w }
     $exe = "$w\$exeName"
     $o = "$Out\$tag"

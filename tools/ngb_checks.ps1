@@ -36,6 +36,12 @@ param([Parameter(Mandatory = $true)][string]$Bin, [string]$Games, [string[]]$Ng0
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $Bin = (Resolve-Path -LiteralPath $Bin).Path
+# The runtime beside a build's programs: hayabusa.dll, or blackrt.dll in builds before 2026-12-11
+function Get-Runtime($dir) {
+    foreach ($n in 'hayabusa.dll', 'blackrt.dll') { if (Test-Path -LiteralPath "$dir\$n") { return "$dir\$n" } }
+    throw "no runtime (hayabusa.dll or blackrt.dll) in $dir"
+}
+$runtime = Get-Runtime $Bin
 # the games run from another folder: every path made absolute here
 if ($Games) { $Games = (Resolve-Path -LiteralPath $Games).Path }
 $Ng04UpdateHdd = @($Ng04UpdateHdd | Where-Object { $_ } | ForEach-Object { (Resolve-Path -LiteralPath $_).Path })
@@ -185,7 +191,7 @@ try {
             $d = "$work\game"
             Remove-Item -Recurse -Force -LiteralPath $d -ErrorAction SilentlyContinue
             New-Item -ItemType Directory -Force $d | Out-Null
-            Copy-Item -LiteralPath "$Bin\$($r.exe)", "$Bin\blackrt.dll" $d
+            Copy-Item -LiteralPath "$Bin\$($r.exe)", $runtime $d
             if ($seeds) {
                 foreach ($s in 'shader_seed.bin', 'texture_pool.txt', 'draw_states.bin', 'vertex_programs.bin', 'cpu_textures.bin') {
                     $f = if (Test-Path -LiteralPath "$Bin\$s") { "$Bin\$s" } else { "$root\seed\$s" }

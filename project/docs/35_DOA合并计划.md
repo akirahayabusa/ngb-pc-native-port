@@ -220,6 +220,22 @@ BLACK、忍龙 x2.1、各附带程序的表（`{地址, 库函数名, &实现, �
 - 没有 XNET 网络库的程序不进联网（DOA docs/14 4.5，827b220，2026-12-11 用户定，两个会话里各说了一次：忍龙会话"提交吧"，
   DOA 会话"保留XNET，街机版不能联网没关系"）：只对已知版本；受影响的是 DOA3、DOAX 和忍龙附带的街机 / FC 程序，
   它们本来就没有可联网的东西，日志少了联网那几行，其余照常。
+- 文件名（2026-12-11，两个会话里都说了"都叫hayabusa"）：运行库、设置、日志全部 hayabusa.dll / .ini / .log（fc3451e、b80fc25）；
+  DOA 程序用 DOA 原有图标（忍龙会话："doa图标用原有图标，如果只用一个dll就改名为hayabusa.dll"）。
+- 发版只出一个包（2026-12-12，DOA 会话转告，原话"同意，一个包，seed按你说的规则来"）：忍龙和 DOA 同一个包、一份发版脚本、
+  一个版本号、一份发版前检查。版本号怎么编、README 怎么合没定，第 6 步时问用户。
+- 首次进场景的预备资料（忍龙的 seed、seed_doa）的规则（同上，2026-12-12）：
+  a. 谁改着色器生成器，谁就在同一次改动里重做所有游戏的 seed；
+  b. 每份 seed 记下它是哪一版生成器产生的（生成器的哈希），发版检查发现不一致就拒绝打包——记录和检查在 core 与发版脚本，忍龙会话做；
+  c. DOA 各作重做 seed 的步骤写成脚本放在 DOA 的目录——DOA 会话做（按 b 定下的格式）。
+  b 的格式（忍龙会话定，2026-12-12）：生成器 = `tools/shader_generator.py` 里 FILES 列的源文件（ffp_ps、ffp_vs、pshader、
+  vshader、nv2a_vsh 的 .cpp/.h），生成器号 = 它们去掉注释和空白后的 SHA-256 前 16 位（只改注释不算换生成器，改任何代码都算）。
+  一个 seed 文件夹里只有 shader_seed.bin 装着生成器的产物（HLSL 和字节码），其余是输入（绘制状态、贴图形状、顶点程序位置、
+  CPU 贴图），所以记录只对它：同文件夹的 `shader_generator.txt`，第一行生成器号，第二行说明是什么做的。
+  `tools/make_shader_seed.py` 写 seed 时自动写这个文件；`--base`（在旧 seed 上加）在旧 seed 的生成器号不是现在的时拒绝。
+  `make_release.ps1` 对每个要发的 seed 文件夹跑 `shader_generator.py --check`，不一致就停。DOA 的脚本：做完 seed_doa\shader_seed.bin
+  时同样调用 `shader_generator.py --stamp seed_doa`（或直接用 make_shader_seed.py 输出到 seed_doa\，它自己会写）。
+  现状：seed\ 还没有记录，发版检查会拒绝；要先用一次测试运行的缓存跑 `make_shader_seed.py --check` 证明它还对，再 `--stamp`。
 
 ## 7c. 这部作品还欠缺什么（2026-12-11，两个会话合起来的看法；做不做、先做哪项由用户在合并完成后定）
 

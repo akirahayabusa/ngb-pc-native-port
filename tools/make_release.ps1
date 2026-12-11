@@ -42,6 +42,10 @@ $launcher = "$Bin\Ninja Gaiden Black&2004 PC Launcher.exe"
 foreach ($f in $games + @($launcher, "$Bin\hayabusa.dll")) { if (-not (Test-Path -LiteralPath $f)) { throw "missing ${f}: build first" } }
 $seed = "$root\seed\shader_seed.bin"
 if (-not (Test-Path $seed)) { throw "missing ${seed}: tools\make_shader_seed.py makes it" }
+# Each seed's shaders from the generator this build has (tools\shader_generator.py, project\docs\35 section 7b): a seed of
+# another generator gives a player's first start nothing, silently. Every seed folder that ships is listed here.
+& python -I "$root\tools\shader_generator.py" --check "$root\seed"
+if ($LASTEXITCODE -ne 0) { throw "a seed of another shader generator: make it again (tools\make_shader_seed.py)" }
 $texseed = "$root\seed\texture_pool.txt"
 if (-not (Test-Path $texseed)) { throw "missing ${texseed}: tools\make_texture_seed.py makes it" }
 $drawseed = "$root\seed\draw_states.bin"

@@ -17,6 +17,9 @@ ngbrecomp's seed keeps only their place in default.xbe for the same reason) and 
 (a generator variant no build makes any more, e.g. tex2Dlod). Entries are written sorted by name: the same inputs
 make the same file.
 
+The seed's folder gets shader_generator.txt, the generator it was made with (tools/shader_generator.py; the release
+refuses a seed of another one). --base is refused when the base seed's generator is not the one now.
+
 --check tells how many of a test run's entries (made by the build about to ship) the seed has: a seed that misses
 most of them is stale (the generator changed), as ngbrecomp found with its own (5959e5c).
 """
@@ -25,6 +28,9 @@ import glob
 import os
 import struct
 import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # python -I leaves the script's folder out
+import shader_generator  # noqa: E402
 
 MAGIC, VERSION = 0x5342474E, 1
 
@@ -145,6 +151,10 @@ def main():
            'excluded text': 0}
     entries = collect(a.dirs, a.epoch, a.exclude, why)
     if a.base and not a.check:
+        made_with = shader_generator.recorded(os.path.dirname(os.path.abspath(a.base)))
+        if made_with != shader_generator.generator_id():
+            sys.exit('%s was made with shader generator %s, now %s: its entries are stale; make the seed from test runs, '
+                     'not --base (project/docs/35 section 7b)' % (a.base, made_with or '(not recorded)', shader_generator.generator_id()))
         base = seed_records(a.base)
         added = sum(1 for n in entries if n not in base)
         base.update(entries)
@@ -171,6 +181,8 @@ def main():
     print('%s: %d entries, %d bytes; %s' % (a.out, len(entries), os.path.getsize(a.out),
                                             ', '.join('%s %d' % kv for kv in sorted(kinds.items()))))
     print('left out: ' + ', '.join('%s %d' % kv for kv in why.items() if kv[1]))
+    # the generator it was made with, beside it (tools/shader_generator.py; the release refuses a seed of another one)
+    shader_generator.stamp(os.path.dirname(os.path.abspath(a.out)), 'made with tools/make_shader_seed.py')
 
 
 if __name__ == '__main__':

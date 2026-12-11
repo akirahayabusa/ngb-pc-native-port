@@ -63,6 +63,9 @@ struct Painter {
     void help_panel();
 
     void install_page();
+    float packs_card(float x, float w, float top, bool busy);
+    float update_card(float x, float w, float top, bool busy);
+    void library_card(float x, float w, float top);
 
     // A row of options; returns nothing, registers base + i for each
     // enabled false: dimmed and not clickable, the choice still shown faintly (the console's analog sound with digital on)

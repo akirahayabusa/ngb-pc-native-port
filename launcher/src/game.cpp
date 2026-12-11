@@ -132,7 +132,18 @@ void set_image(const std::wstring &p)
     if (im.kind == install::ImageKind::NotXbox) g.status = S(Str::NotAnImage);
     else if (im.kind == install::ImageKind::DlcInstaller) g.status = S(Str::ImageIsDlc);
     else if (im.kind != install::ImageKind::Game) g.status = S(Str::ImageNotGame);
-    else if (!(games_of(im.check.edition) & 1u << g.module)) g.status = S(kGames[first_game(games_of(im.check.edition))].is_this);
+    else if (games_of(im.check.edition) && !(games_of(im.check.edition) & 1u << g.module)) {
+        // another game's image: that game shown, the image chosen there (it installs into that game's folder), as Dead or
+        // Alive's launcher did; Ninja Gaiden's asked the player to switch (docs/37 §4)
+        const int m = game_for(games_of(im.check.edition));
+        switch_module(m);
+        if (g.module != m) { // not switched (an install running)
+            g.status = S(kGames[m].is_this);
+            return;
+        }
+        set_image(p);
+        if (!g.status_bad) g.status = S(Str::ImageOther);
+    }
     else if (!im.check.ok()) {
         wchar_t b[256];
         swprintf(b, 256, S(Str::ImageBroken), fault_text(im.check).c_str());
@@ -401,14 +412,49 @@ void export_dlc_now()
     g.dlc_bad = !ok;
 }
 
-// Ninja Gaiden 2004: one installed item off the Xbox hard disk (the update, a pack, content the game downloaded)
+// One installed item off the Xbox hard disk (2004: the update, a pack, content the game downloaded; Dead or Alive
+// Ultimate: its update)
 void uninstall_now()
 {
     std::wstring err;
-    bool ok = install::remove_content(save_hdd(), g.uninstall_id, &err);
+    bool ok = install::remove_content(save_hdd(), game().title_id, g.uninstall_id, &err);
     g.dlc_read = false;
     wchar_t b[1024];
     swprintf(b, 1024, S(ok ? Str::UninstallDone : Str::UninstallFailed), ok ? g.uninstall_name.c_str() : err.c_str());
+    g.dlc_result = b;
+    g.dlc_bad = !ok;
+}
+
+// An installed item's name in the list: the update by whose it is, else the name its package gives
+std::wstring content_label(const install::ContentItem &c)
+{
+    if (c.id != L"$u") return c.name;
+    return S(game().extra == Extra::TitleUpdate ? Str::TuRow : update_label());
+}
+
+// Dead or Alive Ultimate: its title update from a folder onto the Xbox hard disk (install.cpp install_update)
+void install_update_now()
+{
+    std::wstring err;
+    HCURSOR old = SetCursor(LoadCursorW(nullptr, IDC_WAIT));
+    bool ok = install::install_update(g.dlc_dir, save_hdd(), &err);
+    SetCursor(old);
+    g.dlc_read = false;
+    g.dlc_result = ok ? std::wstring(S(Str::TuDone)) : std::wstring(S(Str::TuFailed)) + err;
+    g.dlc_bad = !ok;
+}
+
+// Dead or Alive Ultimate: the update into a folder another player installs from (install.cpp export_update). dir: asked
+// when empty
+void export_update_now(std::wstring dir)
+{
+    std::wstring made, err;
+    if (dir.empty() && !pick(true, &dir)) return;
+    HCURSOR old = SetCursor(LoadCursorW(nullptr, IDC_WAIT));
+    bool ok = install::export_update(save_hdd(), dir, &made, &err);
+    SetCursor(old);
+    wchar_t b[1024];
+    swprintf(b, 1024, S(ok ? Str::TuExported : Str::TuExportFailed), ok ? made.c_str() : err.c_str());
     g.dlc_result = b;
     g.dlc_bad = !ok;
 }

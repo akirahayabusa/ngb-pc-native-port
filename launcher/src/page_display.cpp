@@ -115,16 +115,16 @@ void Painter::aspect_list(float x, float y, float right)
                                      Str::AspectMonitorNote, Str::Aspect6427Note, Str::Aspect4318Note, Str::Aspect125Note};
     std::vector<ListRow> rows;
     int chosen = aspect_index(), sel = 0;
-    for (int i = 0; i < kAspectCount; i++) {
-        int a = kAspectShown[i];
+    for (int i = 0; i < game().aspect_count; i++) {
+        int a = game().aspects[i];
         ListRow r = {aspect_name(a), S(notes[a])};
         if (a == kAspectMonitor && !g_monitor_aspect_ok) r = {aspect_name(a), S(Str::AspectMonitorOff)}, r.off = true;
         rows.push_back(r);
         if (a == chosen) sel = i;
     }
     drop_list(kHitAspect, x, y, {200, 340, 80, 0},
-              {rows[sel].a, L"", chosen == kAspectMonitor ? S(Str::AspectMonitorBox) : rows[sel].b}, rows, sel, S(Str::AspectSoon), [](int row) {
-                  if (row >= 0 && row < kAspectCount) row = kAspectShown[row]; // the list's order
+              {rows[sel].a, L"", chosen == kAspectMonitor ? S(Str::AspectMonitorBox) : rows[sel].b}, rows, sel, S(game().aspect_note), [](int row) {
+                  if (row >= 0 && row < game().aspect_count) row = game().aspects[row]; // the list's order
                   if (row < 0 || row >= kAspectCount || row == aspect_index() || (row == kAspectMonitor && !g_monitor_aspect_ok)) return;
                   game_ini_set("widescreen", row == 3 ? "0" : "1");
                   if (row != 3) game_ini_set("aspect", std::to_string(kAspects[row][0]) + ":" + std::to_string(kAspects[row][1]));

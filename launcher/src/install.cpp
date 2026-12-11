@@ -262,7 +262,8 @@ static bool is_dir(const std::wstring &p)
     return a != INVALID_FILE_ATTRIBUTES && (a & FILE_ATTRIBUTE_DIRECTORY);
 }
 
-static std::wstring ng04_tdata(const std::wstring &hdd) { return hdd + L"\\Partition1\\TDATA\\54430003"; }
+static std::wstring tdata(const std::wstring &hdd, const std::wstring &title) { return hdd + L"\\Partition1\\TDATA\\" + title; }
+static std::wstring ng04_tdata(const std::wstring &hdd) { return tdata(hdd, L"54430003"); }
 
 DlcStatus dlc_status(const std::wstring &hdd)
 {
@@ -315,10 +316,10 @@ static std::wstring content_name(const std::wstring &dir)
     return text.substr(name, end - name);
 }
 
-std::vector<ContentItem> installed_content(const std::wstring &hdd)
+std::vector<ContentItem> installed_content(const std::wstring &hdd, const std::wstring &title)
 {
     std::vector<ContentItem> out;
-    std::wstring t = ng04_tdata(hdd);
+    std::wstring t = tdata(hdd, title);
     if (is_dir(t + L"\\$u")) out.push_back({L"$u", L"", tree_bytes(t + L"\\$u")});
     WIN32_FIND_DATAW fd;
     HANDLE h = FindFirstFileW((t + L"\\$c\\*").c_str(), &fd);
@@ -353,7 +354,7 @@ static bool remove_tree(const std::wstring &dir)
     return RemoveDirectoryW(dir.c_str()) != 0;
 }
 
-bool remove_content(const std::wstring &hdd, const std::wstring &id, std::wstring *error)
+bool remove_content(const std::wstring &hdd, const std::wstring &title, const std::wstring &id, std::wstring *error)
 {
     // only the update folder or a content id (16 hex digits) under this title's folder
     bool hex = id.size() == 16 && std::all_of(id.begin(), id.end(), [](wchar_t c) { return iswxdigit(c) != 0; });
@@ -361,7 +362,7 @@ bool remove_content(const std::wstring &hdd, const std::wstring &id, std::wstrin
         *error = L"not a content id: " + id;
         return false;
     }
-    std::wstring dir = ng04_tdata(hdd) + (id == L"$u" ? std::wstring(L"\\$u") : L"\\$c\\" + id);
+    std::wstring dir = tdata(hdd, title) + (id == L"$u" ? std::wstring(L"\\$u") : L"\\$c\\" + id);
     if (!is_dir(dir)) return true;
     if (!remove_tree(dir)) {
         *error = L"cannot delete " + dir + L" (is the game running?)";
@@ -668,6 +669,75 @@ void extract(const std::wstring &iso, const std::wstring &dest, Progress &p)
         return fail(c.detail);
     }
     p.state = 2;
+}
+
+// ---- Dead or Alive Ultimate's title update (from the Dead or Alive port's launcher 1.1.0)
+
+static const wchar_t kUpdateExport[] = L"Dead or Alive Ultimate Update";
+static std::wstring doa_tdata(const std::wstring &hdd) { return tdata(hdd, L"54430006"); }
+
+// u holds the update's programs (shared/known_xbes.inc: Ultimate's TitleUpdate entries), each the known build
+static bool known_update(const std::wstring &u)
+{
+    int n = 0;
+    for (const auto &k : kKnown) {
+        if (k.need != TitleUpdate || !(k.editions & E_DOAU)) continue;
+        n++;
+        if (!is_file(u + L"\\" + k.file) || sha256_file(u + L"\\" + k.file) != k.sha256) return false;
+    }
+    return n > 0;
+}
+
+UpdateState update_state(const std::wstring &hdd)
+{
+    const std::wstring u = doa_tdata(hdd) + L"\\$u";
+    if (!is_dir(u)) return UpdateState::None;
+    return known_update(u) ? UpdateState::Known : UpdateState::Other;
+}
+
+bool install_update(const std::wstring &src, const std::wstring &hdd, std::wstring *error)
+{
+    // the folder holding $u: the export's layout, a TDATA\54430006 folder (another hard disk), or $u's parent; or $u itself
+    std::wstring base, u;
+    for (const std::wstring &c : {src + L"\\" + kUpdateExport + L"\\content", src + L"\\content", src + L"\\TDATA\\54430006",
+                                  src + L"\\54430006", src})
+        if (is_dir(c + L"\\$u")) {
+            base = c, u = c + L"\\$u";
+            break;
+        }
+    if (u.empty() && is_file(src + L"\\doa2.xbe")) u = src;
+    if (u.empty()) {
+        *error = L"no $u folder, and no doa2.xbe";
+        return false;
+    }
+    if (!known_update(u)) {
+        *error = L"doa2.xbe / doa1.xbe: missing or another build";
+        return false;
+    }
+    const std::wstring t = doa_tdata(hdd);
+    if (_wcsicmp(u.c_str(), (t + L"\\$u").c_str()) == 0) return true; // the hard disk's own
+    if (!copy_tree(u, t + L"\\$u", error)) return false;
+    if (!base.empty() && is_dir(base + L"\\$c") && !copy_tree(base + L"\\$c", t + L"\\$c", error)) return false;
+    return true;
+}
+
+bool export_update(const std::wstring &hdd, const std::wstring &dest, std::wstring *made, std::wstring *error)
+{
+    const std::wstring t = doa_tdata(hdd);
+    bool have_u = is_dir(t + L"\\$u"), have_c = is_dir(t + L"\\$c");
+    if (!have_u && !have_c) {
+        *error = L"nothing installed";
+        return false;
+    }
+    std::wstring out = dest + L"\\" + kUpdateExport + L"\\content";
+    if (!make_dirs(out)) {
+        *error = L"cannot make " + out;
+        return false;
+    }
+    if (have_u && !copy_tree(t + L"\\$u", out + L"\\$u", error)) return false;
+    if (have_c && !copy_tree(t + L"\\$c", out + L"\\$c", error)) return false;
+    *made = dest + L"\\" + kUpdateExport;
+    return true;
 }
 
 } // namespace install

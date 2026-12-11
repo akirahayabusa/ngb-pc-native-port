@@ -1177,7 +1177,7 @@ X(GameCheckedDoa3Jp,
   L"Checked: Dead or Alive 3 (Japan; saves shared with the US disc)")
 X(GameCheckedDoa3As, L"已核对：死或生 3（亚洲版，和美版共用存档）", L"Checked: Dead or Alive 3 (Asia; saves shared with the US disc)")
 X(GameCheckedXtreme, L"已核对：死或生 沙滩排球（美版）", L"Checked: Dead or Alive Xtreme Beach Volleyball (US)")
-X(AllGames, L"四作一览", L"The four games")
+X(AllGames, L"六作一览（点一行切换过去）", L"The six games (click one to show it)")
 X(StateInstalled, L"已安装", L"Installed")
 X(AspectNote,
   L"1 终极版是 4:3 的游戏，这里选什么都按 4:3 显示",

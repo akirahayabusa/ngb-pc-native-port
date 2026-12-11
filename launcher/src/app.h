@@ -80,6 +80,7 @@ struct App {
     bool dlc_read = false;
     std::wstring dlc_result;
     bool dlc_bad = false;
+    install::UpdateState tu_state = install::UpdateState::None; // Dead or Alive Ultimate's title update (the card shares dlc_*)
 
     // the install page
     std::wstring iso, dest;        // the chosen image, where it goes
@@ -157,6 +158,7 @@ enum {
     kHitUninstall = 2000, // Ninja Gaiden 2004's content to uninstall: its drop-down list (+ 1 + row)
     kHitModule = 3000, // + GameId: the game switch
     kHitSeries = 3010, // + Series: the series switch
+    kHitLibrary = 3020, // + GameId: a row of the Install page's list of the games
 };
 // The Start page's prominent toggles. One entry per card; the click handler and the card share this table,
 // so adding a second one does not duplicate the key or the geometry.
@@ -315,6 +317,7 @@ std::wstring default_game_folder();
 std::wstring absolute(const std::wstring &p);
 std::wstring game_in(const std::wstring &dir);
 std::wstring saved_game();
+std::wstring game_path(int m);
 void remember_game_folder(const std::wstring &dir);
 bool exists(const std::wstring &p);
 const char *ini_section();
@@ -376,6 +379,9 @@ void install_dlc_now();
 std::wstring content_size_text(uint64_t bytes);
 void export_dlc_now();
 void uninstall_now();
+void install_update_now();
+void export_update_now(std::wstring dir = L"");
+std::wstring content_label(const install::ContentItem &c);
 void choose_existing();
 
 // online.cpp

@@ -318,6 +318,22 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int show)
             fclose(f);
             return 0;
         }
+        if (!wcscmp(argv[i], L"--update") && i + 1 < argc) { // tests (with --module doa1 | doa2 before it): install DIR | export
+            // DIR | uninstall, then the state and what is installed into update_test.txt (Dead or Alive's launcher's)
+            const std::wstring what = argv[i + 1], dir = i + 2 < argc ? argv[i + 2] : L"";
+            if (what == L"install") g.dlc_dir = dir, install_update_now();
+            else if (what == L"export") export_update_now(dir);
+            else if (what == L"uninstall") g.uninstall_id = L"$u", g.uninstall_name = S(Str::TuRow), uninstall_now();
+            g.tu_state = install::update_state(save_hdd());
+            g.content = install::installed_content(save_hdd(), game().title_id);
+            FILE *f = _wfopen((g.dir + L"\\update_test.txt").c_str(), L"w, ccs=UTF-8");
+            if (f) {
+                fwprintf(f, L"%ls: state %d; %ls\n", what.c_str(), (int)g.tu_state, g.dlc_result.c_str());
+                for (const install::ContentItem &c : g.content) fwprintf(f, L"  %ls %ls %llu\n", c.id.c_str(), c.name.c_str(), c.bytes);
+                fclose(f);
+            }
+            return g.dlc_bad ? 1 : 0;
+        }
         if (!wcscmp(argv[i], L"--install-dlc") && i + 4 < argc) { // tests: SRC HDD EDITION OUT, install::install_dlc (EDITION: its number)
             const install::DlcResult r = install::install_dlc(argv[i + 1], argv[i + 2], (install::Edition)_wtoi(argv[i + 3]));
             FILE *f = nullptr;

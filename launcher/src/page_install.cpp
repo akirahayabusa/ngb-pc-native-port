@@ -73,14 +73,21 @@ void Painter::install_page()
                           : std::wstring(S(Str::GameWrong)) + fault_text(g.game_check),
          {c2.left + 26, y2 + 36, c2.right - 20, y2 + 64}, 12.5f, !have ? kAsh : g.game_ok ? kGold : kBlood);
 
-    if (game().extra != Extra::HurricanePacks) return; // Dead or Alive Ultimate's update card: docs/37 5.4
-    // Ninja Gaiden 2004: the Hurricane Packs (optional; they bring the 1.06 update)
+    float top = 526;
+    if (game().extra == Extra::HurricanePacks) top = packs_card(x, w, top, busy);
+    else if (game().extra == Extra::TitleUpdate) top = update_card(x, w, top, busy);
+    library_card(x, w, top);
+}
+
+// Ninja Gaiden 2004: the Hurricane Packs (optional; they bring the 1.06 update). Returns where the next card goes.
+float Painter::packs_card(float x, float w, float top, bool busy)
+{
     if (!g.dlc_read) {
         g.dlc = install::dlc_status(save_hdd());
-        g.content = install::installed_content(save_hdd());
+        g.content = install::installed_content(save_hdd(), game().title_id);
         g.dlc_read = true;
     }
-    D2D1_RECT_F c3 = {x, 526, x + w, 526 + 142};
+    D2D1_RECT_F c3 = {x, top, x + w, top + 142};
     float y3 = card(c3, S(Str::DlcCard), kHitHelpDlc);
     text(S(Str::DlcFolder), {c3.left + 26, y3, c3.left + 110, y3 + 36}, 13.5f, kAsh);
     text(g.dlc_dir.empty() ? S(Str::NotChosen) : g.dlc_dir, {c3.left + 112, y3, c3.right - 276, y3 + 36}, 13.5f,
@@ -132,7 +139,7 @@ void Painter::install_page()
     // what is installed, to uninstall one (a confirmation first): the update, the packs, what the game downloaded
     std::vector<ListRow> rows;
     for (const install::ContentItem &c : g.content)
-        rows.push_back({c.id == L"$u" ? std::wstring(S(update_label())) : c.name, L"", content_size_text(c.bytes)});
+        rows.push_back({content_label(c), L"", content_size_text(c.bytes)});
     if (rows.empty()) rows.push_back({S(Str::UninstallNone), L"", L"", 0, true});
     wchar_t count[32];
     swprintf(count, 32, S(Str::UninstallCount), (int)g.content.size());
@@ -141,10 +148,74 @@ void Painter::install_page()
                   if (row < 0 || row >= (int)g.content.size()) return;
                   const install::ContentItem &c = g.content[row];
                   g.uninstall_id = c.id;
-                  g.uninstall_name = c.id == L"$u" ? std::wstring(S(update_label())) : c.name;
+                  g.uninstall_name = content_label(c);
                   g.uninstall_size = content_size_text(c.bytes);
                   g.ask = kAskUninstall;
               });
+    return c3.bottom + 16;
+}
+
+// Dead or Alive Ultimate: its title update (optional): from a folder, export, uninstall (the Dead or Alive port's launcher
+// 1.1.0's card; the state shares the packs card's: dlc_dir the folder chosen, dlc_result, dlc_bad, content)
+float Painter::update_card(float x, float w, float top, bool busy)
+{
+    if (!g.dlc_read) {
+        g.tu_state = install::update_state(save_hdd());
+        g.content = install::installed_content(save_hdd(), game().title_id);
+        g.dlc_read = true;
+    }
+    D2D1_RECT_F cu = {x, top, x + w, top + 142};
+    float yu = card(cu, S(Str::TuCard), kHitHelpDlc);
+    text(S(Str::TuSource), {cu.left + 26, yu, cu.left + 110, yu + 36}, 13.5f, kAsh);
+    text(g.dlc_dir.empty() ? S(Str::NotChosen) : g.dlc_dir, {cu.left + 112, yu, cu.right - 150, yu + 36}, 13.5f,
+         g.dlc_dir.empty() ? kAsh : kBone, g.dlc_dir.empty() ? 0.7f : 1.0f, DWRITE_FONT_WEIGHT_NORMAL, nullptr,
+         DWRITE_TEXT_ALIGNMENT_LEADING, 0.0f, true);
+    button(kHitPickDlc, {cu.right - 136, yu + 3, cu.right - 20, yu + 33}, S(Str::ChooseFolder), false, [] {
+        std::wstring d;
+        if (!installing() && pick(true, &d)) g.dlc_dir = d, g.dlc_result.clear(), g.dlc_bad = false;
+    }, !busy);
+    yu += 44;
+    button(kHitInstallDlc, {cu.left + 26, yu, cu.left + 176, yu + 36}, S(Str::TuInstall), true,
+           [] { if (!g.dlc_dir.empty() && !installing()) install_update_now(); }, !busy && !g.dlc_dir.empty());
+    button(kHitExportDlc, {cu.left + 184, yu, cu.left + 284, yu + 36}, S(Str::TuExport), false,
+           [] { if (!g.content.empty() && !installing()) export_update_now(); }, !busy && !g.content.empty());
+    const bool known = g.tu_state == install::UpdateState::Known, other = g.tu_state == install::UpdateState::Other;
+    std::wstring st = !g.dlc_result.empty() ? g.dlc_result : S(known ? Str::TuHave : other ? Str::TuOther : Str::TuNone);
+    text(st, {cu.left + 296, yu, cu.right - 206, yu + 36}, 13, (g.dlc_result.empty() ? other : g.dlc_bad) ? kBlood : known ? kGold : kAsh,
+         1.0f, DWRITE_FONT_WEIGHT_NORMAL, nullptr, DWRITE_TEXT_ALIGNMENT_LEADING, 0.0f, true);
+    // what is installed, to uninstall one (a confirmation first)
+    std::vector<ListRow> rows;
+    for (const install::ContentItem &c : g.content) rows.push_back({content_label(c), L"", content_size_text(c.bytes)});
+    if (rows.empty()) rows.push_back({S(Str::UninstallNone), L"", L"", 0, true});
+    wchar_t count[32];
+    swprintf(count, 32, S(Str::UninstallCount), (int)g.content.size());
+    drop_list(kHitUninstall, cu.right - 196, yu + 2, {176, 320, 0, 0}, {S(Str::UninstallBox), L"", g.content.empty() ? L"" : count},
+              rows, -1, L"", [](int row) { // asked first
+                  if (row < 0 || row >= (int)g.content.size()) return;
+                  const install::ContentItem &c = g.content[row];
+                  g.uninstall_id = c.id;
+                  g.uninstall_name = content_label(c);
+                  g.uninstall_size = content_size_text(c.bytes);
+                  g.ask = kAskUninstall;
+              });
+    return cu.bottom + 16;
+}
+
+// The six games at a glance (Dead or Alive's launcher had its four): installed or not; a click shows that game
+void Painter::library_card(float x, float w, float top)
+{
+    D2D1_RECT_F c = {x, top, x + w, top + 50 + 3 * 34 + 8};
+    float y = card(c, S(Str::AllGames));
+    for (int i = 0; i < kGameCount; i++) {
+        const bool in = exists(game_path(i)), on = i == g.module, hov = g.hover == kHitLibrary + i;
+        const float cx = c.left + 26 + (i % 2) * 360, cy = y - 4 + (i / 2) * 34;
+        D2D1_RECT_F r = {cx - 8, cy, cx + 348, cy + 30};
+        g_hits.push_back({kHitLibrary + i, r, [i] { switch_module(i); }});
+        if (on || hov) fill(r, on ? kBlood : kBone, on ? 0.12f : 0.05f, 3);
+        text(S(kGames[i].name), {cx, cy, cx + 230, cy + 30}, 13.5f, kBone, 1.0f, on ? DWRITE_FONT_WEIGHT_SEMI_BOLD : DWRITE_FONT_WEIGHT_NORMAL,
+             nullptr, DWRITE_TEXT_ALIGNMENT_LEADING, 0.0f, true);
+        text(S(in ? Str::StateInstalled : Str::GameMissing), {cx + 240, cy, cx + 340, cy + 30}, 12.5f, in ? kGold : kAsh, in ? 1.0f : 0.8f);
+    }
 }
 
 } // namespace launcher

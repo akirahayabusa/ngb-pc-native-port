@@ -97,13 +97,15 @@ std::wstring absolute(const std::wstring &p)
 }
 // The shown game's program in a folder (Dead or Alive Ultimate's folder holds two: Doa1.xbe, DOA2.xbe)
 std::wstring game_in(const std::wstring &dir) { return dir + L"\\" + game().xbe; }
-// Where the shown game is (launcher.ini), else its default folder
-std::wstring saved_game()
+// Where a game is (launcher.ini), else its default folder
+std::wstring game_path(int m)
 {
-    const std::wstring v = ini_get(game_key());
-    if (v.empty()) return game_in(default_game_folder());
-    return game().key_holds_folder ? game_in(absolute(v)) : v;
+    const GameInfo &gi = kGames[m];
+    const std::wstring v = ini_get(gi.folder_key);
+    if (v.empty()) return g.dir + L"\\" + gi.folder + L"\\" + gi.xbe;
+    return gi.key_holds_folder ? absolute(v) + L"\\" + gi.xbe : v;
 }
+std::wstring saved_game() { return game_path(g.module); }
 // The shown game is in dir from now on (launcher.ini)
 void remember_game_folder(const std::wstring &dir) { ini_set(game_key(), game().key_holds_folder ? dir : game_in(dir)); }
 
@@ -399,7 +401,7 @@ void reset_page(Page p)
         game_ini_set("compile_budget", "-1");
         game_ini_set("low_latency_present", "0");
         game_ini_set("exclusive_60hz", "1");
-        game_ini_set("move_flash", "1");
+        if (game().move_flash) game_ini_set("move_flash", "1");
         game_ini_set("effectsnative", "0");
         game_ini_set("perfhud", "0");
         set_gpu_preference(2);

@@ -7,7 +7,7 @@ namespace launcher {
 void Painter::graphics_page()
 {
     D2D1_RECT_F c;
-    float y = settings_page(Str::NavGraphics, Str::Rendering, 13, &c); // rows (13: the move glow, 2.2.36)
+    float y = settings_page(Str::NavGraphics, Str::Rendering, game().move_flash ? 13 : 12, &c); // rows (13: the move glow, 2.2.36)
     const float lx = c.left + 26, cx = c.left + 210;
     auto label = [&](Str s) { setting_label(s, lx, y, cx); };
     label(Str::Resolution);
@@ -51,10 +51,12 @@ void Painter::graphics_page()
     y += 40;
     label(Str::EffectsNative);
     segmented(kHitFx, cx, y, {S(Str::On), S(Str::Off)}, game_ini("effectsnative") == "1" ? 0 : 1, on_off("effectsnative"), 72);
-    y += 40;
-    label(Str::MoveFlash); // hayabusa.ini move_flash: the glow of the wall-run slash and some techniques (on unless 0)
-    segmented(kHitMoveFlash, cx, y, {S(Str::On), S(Str::Off)}, game_ini("move_flash") == "0" ? 1 : 0, on_off("move_flash"), 72);
-    text(S(Str::MoveFlashNote), {cx + 2 * 78 + 12, y, c.right - 20, y + 30}, 12, kAsh, 0.7f);
+    if (game().move_flash) {
+        y += 40;
+        label(Str::MoveFlash); // hayabusa.ini move_flash: the glow of the wall-run slash and some techniques (on unless 0)
+        segmented(kHitMoveFlash, cx, y, {S(Str::On), S(Str::Off)}, game_ini("move_flash") == "0" ? 1 : 0, on_off("move_flash"), 72);
+        text(S(Str::MoveFlashNote), {cx + 2 * 78 + 12, y, c.right - 20, y + 30}, 12, kAsh, 0.7f);
+    }
     y += 40;
     label(Str::PerfHud); // hayabusa.ini perfhud: the loader's overlay (d3d/perfhud.cpp)
     segmented(kHitHud, cx, y, {S(Str::On), S(Str::Off)}, game_ini("perfhud") == "1" ? 0 : 1, on_off("perfhud"), 72);
@@ -112,10 +114,12 @@ void Painter::shadow_list(float x, float y)
 {
     std::string v = game_ini("shadow");
     int cur = v.empty() ? 4 : atoi(v.c_str());
-    std::vector<ListRow> rows = {{S(Str::ShadowLow), S(Str::ShadowXbox), L"128\u00D7128"},
-                                 {S(Str::ShadowMid), S(Str::ShadowDefault), L"512\u00D7512"},
-                                 {S(Str::ShadowHigh), L"", L"1024\u00D71024"},
-                                 {S(Str::ShadowUltra), L"", L"2048\u00D72048"}};
+    // the map's size (Ninja Gaiden: 128x128 on the Xbox), or its scale (Dead or Alive: each game's own size)
+    const bool px = game().shadow_pixels;
+    std::vector<ListRow> rows = {{S(Str::ShadowLow), S(Str::ShadowXbox), px ? L"128\u00D7128" : L"1\u00D7"},
+                                 {S(Str::ShadowMid), S(Str::ShadowDefault), px ? L"512\u00D7512" : L"4\u00D7"},
+                                 {S(Str::ShadowHigh), L"", px ? L"1024\u00D71024" : L"8\u00D7"},
+                                 {S(Str::ShadowUltra), L"", px ? L"2048\u00D72048" : L"16\u00D7"}};
     int sel = 1;
     for (int i = 0; i < 4; i++)
         if (cur == kShadowScales[i]) sel = i;

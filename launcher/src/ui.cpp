@@ -577,9 +577,9 @@ void Painter::help_panel()
     bool big = reg || (setting && kSettingHelp[g.help - kHitHelpSet].label == Str::DnsCard); // so is DNS's
     bool dlc = g.help == kHitHelpDlc;
     Str title = setting ? kSettingHelp[g.help - kHitHelpSet].label : image ? Str::FromImage : reg ? Str::RegisterTitle
-              : dlc ? Str::DlcCard : Str::InstalledGame;
+              : dlc ? (game().extra == Extra::TitleUpdate ? Str::TuCard : Str::DlcCard) : Str::InstalledGame;
     Str body_text = setting ? kSettingHelp[g.help - kHitHelpSet].help : image ? game().help_from_image
-                  : reg ? Str::HelpRegister : dlc ? Str::HelpDlc : Str::HelpInstalled;
+                  : reg ? Str::HelpRegister : dlc ? (game().extra == Extra::TitleUpdate ? Str::HelpTu : Str::HelpDlc) : Str::HelpInstalled;
     const float pw = big ? 820.0f : 640.0f, ph = big ? 640.0f : 460.0f, px = (kW - pw) / 2, py = (kH - ph) / 2;
     D2D1_RECT_F p = {px, py, px + pw, py + ph};
     fill(p, 0x16141a, 0.98f, 6);

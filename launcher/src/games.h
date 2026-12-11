@@ -50,6 +50,11 @@ struct GameInfo {
     int hero;                  // its key art (resource id)
     float hero_h;              // how tall the key art is drawn (900 wide at the top right)
     Extra extra;
+    const int *aspects;        // the picture shapes offered, in the list's order (indexes into kAspects)
+    int aspect_count;
+    Str aspect_note;           // under the shapes' list
+    bool shadow_pixels;        // shadow quality as the map's size (Ninja Gaiden's 128x128 base), else as its scale
+    bool move_flash;           // the move glow setting (hayabusa.ini move_flash: Ninja Gaiden's)
     bool xrevive;              // xRevive's saves can be imported (where xRevive keeps the others' is not known)
     bool same_number;          // its saves are checked for two with one number (2004 names them SAVE GAME NOnn)
 };
@@ -62,6 +67,7 @@ const SeriesInfo &series();
 int game_by_key(const wchar_t *key);  // launcher.ini module (or --module): its index; unknown or empty: Black
 unsigned games_of(install::Edition e); // the games a build holds (1 << GameId each; Ultimate's disc: 1 and 2)
 int first_game(unsigned games);        // the first of them (kBlack for none)
+int game_for(unsigned games);          // the one to show for them: the shown one, else its series' first, else the first
 std::wstring saves_title();            // the shown game's saves title (Dead or Alive 3's European disc has its own)
 
 } // namespace launcher

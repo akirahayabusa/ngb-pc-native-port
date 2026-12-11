@@ -17,6 +17,8 @@ bool running_unknown(); // no profile: a program the port does not know
 // What the loader installs into a program's code before it starts (main.cpp)
 struct Patches {
     bool black = false;          // BLACK's own: timing, mouse look, auto-aim, FOV, front end, 60 fps, PC SETTINGS, vertex snap
+    bool doa = false;            // Dead or Alive's own: Ultimate's disc marker (games/doa/doa.cpp)
+    uint32_t doa_save_xnaddr_call = 0; // Ultimate's saves: the call that asks the console's address (0: none)
     bool aspect = false;         // widescreen shapes other than 16:9 (the build's 16/9 constant is known)
     bool hud_probe = false;      // the HUD's sides wider than 16:9: in play as the game's HUD routine says (its 2D is known)
     // the title menu's EXIT GAME row, each game's own way, at the build's addresses (ngb_exitmenu.cpp, ng04_exitmenu.cpp)

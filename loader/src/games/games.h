@@ -36,6 +36,11 @@ struct GameHooks {
 };
 extern GameHooks g_game_hooks;
 
+// A game's own values, given as --game-option name=value and kept by the programs it starts (game_options.cpp): set one
+// and the next program has it too. false: not given.
+bool game_option(const char *name, std::wstring &value);
+void game_option_set(const char *name, const std::wstring &value);
+
 // BLACK (games/black/): its patches (timing, mouse look, auto-aim, FOV, front end, PC SETTINGS, 60 fps) and hooks
 void install_black();
 

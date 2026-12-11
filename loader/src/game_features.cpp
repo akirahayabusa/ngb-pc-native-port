@@ -38,6 +38,7 @@ Patches patches_for(const BuildProfile *p)
     if (const PatchSites *s = p->patch_sites) {
         r.ngb_exit_menu = s->ngb_exit_menu;
         r.ng04_exit_menu = s->ng04_exit_menu;
+        r.doa_save_xnaddr_call = s->doa_save_xnaddr_call;
         if (s->live_boxes || s->downloader) r.live_boxes = s;
     }
     switch (p->game) {
@@ -47,12 +48,14 @@ Patches patches_for(const BuildProfile *p)
     case Game::NinjaGaiden2004:
         if (main) r.saved_volumes = true; // found by its bytes in any build
         break;
-    case Game::Black:
-    case Game::XboxDashboard:
     case Game::DeadOrAlive1:
     case Game::DeadOrAlive2:
     case Game::DeadOrAlive3:
     case Game::DeadOrAliveXtreme:
+        r.doa = true;
+        break;
+    case Game::Black:
+    case Game::XboxDashboard:
         break;
     }
     return r;

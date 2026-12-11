@@ -121,6 +121,7 @@ struct Config {
     // and --online-hdd) names the player's registered xemu EEPROM and hard disk image; both are only read.
     bool online = false;
     std::wstring return_xbe; // --return-xbe F: the game the port's Xbox Live dashboard goes back to (kernel/k_misc.cpp)
+    std::vector<std::wstring> game_options; // --game-option name=value: a game's own values (games.h game_option)
     std::wstring online_config_out; // --online-config-out F (tests): the disk's config area as the game left it, saved to F
                                     // after each write (net/online.cpp; the registered disk stays unchanged)
     bool online_unplugged = false; // --online-unplugged (tests): the console and its accounts as online, the cable out

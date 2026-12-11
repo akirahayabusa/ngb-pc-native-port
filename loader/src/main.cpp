@@ -77,6 +77,7 @@ void usage()
            "  --probe <hexaddr> log registers/arguments each time code reaches an address (up to 16)\n"
            "  --debug-draws <n> describe the first n draws; --debug-frame <f> describe every draw of frame f\n"
            "  --press <f:btn,...> scripted controller presses at frame f (start a b x y back up down left right)\n"
+           "  --game-option n=v a game's own value, kept by the programs it starts (games/games.h game_option)\n"
            "  --screenshot <dir> save frames as PNG (frame 1, every 60th, and when the run stops)\n"
            "  --strict          stop at the first call to an unimplemented kernel function\n"
            "  --timeout <sec>   exit after this many seconds\n"
@@ -270,6 +271,11 @@ bool parse_args()
         else if (a == L"--online-unplugged") g_cfg.online_unplugged = true; // with the online files: no cable
         else if (a == L"--online-config-out") { if (!next(g_cfg.online_config_out)) return false; }
         else if (a == L"--return-xbe") { if (!next(g_cfg.return_xbe)) return false; }
+        else if (a == L"--game-option") {
+            std::wstring v;
+            if (!next(v) || v.find(L'=') == std::wstring::npos || v[0] == L'=') return false;
+            g_cfg.game_options.push_back(v);
+        }
         else if (a == L"--online-check") { if (!next(g_cfg.online_check)) return false; }
         else if (a == L"--online-import") { if (!next(g_cfg.online_import)) return false; }
         else if (a == L"--online-new-console") { if (!next(g_cfg.online_new_console)) return false; }
@@ -828,6 +834,8 @@ int run(void *reserve, unsigned reserve_size)
     // Ninja Gaiden it moved only the vertex-program path, and the shadow pass over fixed-function ground flickered
     g_cfg.vs_snap = pt.black;
     if (pt.black) install_black(); // BLACK's own patches and hooks (games/black/black.cpp)
+    if (pt.doa) install_doa();     // Dead or Alive's own (games/doa/doa.cpp)
+    if (pt.doa_save_xnaddr_call) install_doa_save_address(pt.doa_save_xnaddr_call);
     // A widescreen shape other than 16:9 where the build's 16/9 constant is known; the others keep 16:9
     if (pt.aspect) install_ngb_aspect();
     else g_cfg.aspect_w = 16, g_cfg.aspect_h = 9;

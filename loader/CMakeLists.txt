@@ -72,6 +72,7 @@ add_library(blackrt SHARED
   src/audio/reverb.cpp
   src/settings.cpp
   src/game_features.cpp
+  src/game_options.cpp
   src/code_patch.cpp
   src/frame_end.cpp
   src/title_update.cpp

@@ -80,6 +80,9 @@ struct PatchSites {
     const Ng04ExitMenuSites *ng04_exit_menu = nullptr;
     const LiveBoxJump *live_boxes = nullptr; // kLiveBoxJumps of them
     bool downloader = false;                 // 2004's downloader: its three ways to the dashboard (one build of its code)
+    // Dead or Alive Ultimate: the call where its saves ask XNetGetTitleXnAddr for the address they are encrypted with
+    // (games/doa/doa.cpp install_doa_save_address; the sets: games/doa/profiles.h); 0: none
+    uint32_t doa_save_xnaddr_call = 0;
 };
 
 // ---- Ninja Gaiden Black's US code (the US release, its Japan / Korea copy, x2 / x2.1: ngb_family) -------------------

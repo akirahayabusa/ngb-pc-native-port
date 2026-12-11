@@ -419,6 +419,9 @@ inline const BuildProfile kProfileXod = {
     0x001439FC, 0, 0, kXodQpc, 1, 0x0007BA16, "XOD", L"Xbox Live",
 };
 
+// Each game's builds kept with its own code (docs/35 §2.4)
+#include "games/doa/profiles.h"
+
 // Every program the port knows, by SHA-256, and the profile that runs it: shared/known_xbes.inc, the list the launcher
 // reads too (builds that differ only outside the code, as Redump's signed files, share a profile there)
 enum class KnownNeed { Main, Bundled, Other, TitleUpdate }; // known_xbes.inc's need column

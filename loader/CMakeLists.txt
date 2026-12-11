@@ -232,6 +232,14 @@ add_executable(launcher WIN32 ../launcher/src/main.cpp ../launcher/src/ui.cpp ..
   ../launcher/src/saves.cpp ../launcher/src/keys.cpp ../shared/keynames.cpp ../shared/sha256.cpp ../shared/hayabusa_ini.cpp
   ../launcher/src/launcher.rc)
 target_include_directories(launcher PRIVATE ../shared) # known_xbes.inc, padlayout.h, keynames: what the loader reads too
+# The Controls page's live pad list (launcher/src/pads.cpp) reads the pads with the game program's own reader and port
+# rules, built a second time here: pad_shim's common.h stands in for the loader's (what sdlpad.cpp needs of it)
+add_library(launcher_pads OBJECT ../launcher/src/pads.cpp src/input/sdlpad.cpp src/input/ports.cpp)
+target_include_directories(launcher_pads PRIVATE ../launcher/src/pad_shim src)
+target_compile_definitions(launcher_pads PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX _CRT_SECURE_NO_WARNINGS _WIN32_WINNT=0x0A00 WINVER=0x0A00)
+target_compile_options(launcher_pads PRIVATE /W3 /utf-8 /EHsc)
+target_link_libraries(launcher_pads PRIVATE SDL3::SDL3-static)
+target_link_libraries(launcher PRIVATE launcher_pads)
 # Tests of the code the loader and the launcher share, run by every build (a failure fails it; docs/34): the key names
 # and the layout (tests/shared_tests.cpp). Not packed.
 add_executable(shared_tests ../tests/shared_tests.cpp ../shared/keynames.cpp ../shared/sha256.cpp ../shared/hayabusa_ini.cpp)
@@ -261,5 +269,5 @@ ngb_version_info(launcher VFT_APP "Hayabusa OG Xbox Collection PC Launcher" "Hay
 target_compile_definitions(launcher PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX _CRT_SECURE_NO_WARNINGS _WIN32_WINNT=0x0A00 WINVER=0x0A00
   GAME_VERSION="${NGB_VERSION_STRING}") # the game program's release number, for the About page
 target_compile_options(launcher PRIVATE /W3 /utf-8 /EHsc)
-target_link_libraries(launcher PRIVATE d2d1 dwrite windowscodecs ole32 shell32 user32 advapi32 bcrypt dxgi ws2_32 iphlpapi)
+target_link_libraries(launcher PRIVATE d2d1 dwrite windowscodecs ole32 shell32 user32 advapi32 bcrypt dxgi ws2_32 iphlpapi SDL3::SDL3-static)
 ngb_icon(launcher "${PORT_ICON}") # the same icon as the game

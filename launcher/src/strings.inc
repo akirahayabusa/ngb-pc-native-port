@@ -1185,6 +1185,7 @@ X(AspectNote,
 X(LangDefault, L"默认", L"default")
 X(TabPlayer1, L"1P 键盘", L"1P keys")
 X(TabPlayer2, L"2P 键盘", L"2P keys")
+X(PadsNow, L"已连接的手柄", L"Controllers connected")
 X(PortsCard, L"手柄分配", L"Controller ports")
 X(PortsEach, L"每个手柄一位玩家", L"A player each")
 X(PortsOne, L"都控制玩家 1", L"All are player 1")

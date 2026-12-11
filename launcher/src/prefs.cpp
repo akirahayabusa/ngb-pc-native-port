@@ -316,42 +316,94 @@ std::function<void(int)> on_off(const char *key)
 
 // --- the Controls page ---------------------------------------------------------------------------------------------
 
-// The key in a slot (the page's value: changed or saved; no kb_ line = the game program's default layout)
-uint16_t kb_key(int input, int slot)
+int kb_tabs() { return game().pad_ports ? 2 : 1; }
+int pad_tab()
 {
-    std::string v = game_ini((std::string("kb_") + padlayout::kIni[input]).c_str());
-    if (v.empty()) return padlayout::kDefaults[input][slot];
+    const int pads = game().pad_ports ? kPadPlayers : 1;
+    if (g.ctl_tab >= kb_tabs() + pads) g.ctl_tab = 0; // another game's tab (more players)
+    return g.ctl_tab >= kb_tabs() ? g.ctl_tab - kb_tabs() : -1;
+}
+
+// A keyboard player's hayabusa.ini key for an input: kb_<input>, or with ports kp1_ / kp2_<input> (loader input/padkeys.h)
+static std::string kb_ini(int player, int input)
+{
+    return std::string(game().pad_ports ? (player ? "kp2_" : "kp1_") : "kb_") + padlayout::kIni[input];
+}
+
+// The key in a slot (the page's value: changed or saved; no line = the game program's default layout)
+uint16_t kb_key(int player, int input, int slot)
+{
+    std::string v = game_ini(kb_ini(player, input).c_str());
+    if (v.empty()) return game().pad_ports ? padlayout::kPlayerKeys[player][input][slot] : padlayout::kDefaults[input][slot];
     size_t comma = v.find(',');
     return keynames::from_ini(slot == 0 ? v.substr(0, comma) : comma == std::string::npos ? "" : v.substr(comma + 1));
 }
 
-void kb_write(int input, uint16_t k0, uint16_t k1)
+static void kb_write(int player, int input, uint16_t k0, uint16_t k1)
 {
     if (!k0) k0 = k1, k1 = 0;
     std::string v = k0 ? keynames::ini_name(k0) : "none";
     if (k1) v += "," + keynames::ini_name(k1);
-    game_ini_set((std::string("kb_") + padlayout::kIni[input]).c_str(), v);
+    game_ini_set(kb_ini(player, input).c_str(), v);
 }
 
-// A key into a slot (0: clear it); taken from wherever else it was, so one key means one input
-void kb_set(int input, int slot, uint16_t k)
+// A key into a slot (0: clear it); taken from wherever else it was, the other player's too, so one key means one input
+void kb_set(int player, int input, int slot, uint16_t k)
 {
-    for (int i = 0; k && i < padlayout::kInputs; i++)
-        for (int s = 0; s < 2; s++)
-            if ((i != input || s != slot) && kb_key(i, s) == k) kb_write(i, s ? kb_key(i, 0) : 0, s ? 0 : kb_key(i, 1));
-    uint16_t a = kb_key(input, 0), b = kb_key(input, 1);
+    for (int p = 0; k && p < kb_tabs(); p++)
+        for (int i = 0; i < padlayout::kInputs; i++)
+            for (int s = 0; s < 2; s++)
+                if ((p != player || i != input || s != slot) && kb_key(p, i, s) == k)
+                    kb_write(p, i, s ? kb_key(p, i, 0) : 0, s ? 0 : kb_key(p, i, 1));
+    uint16_t a = kb_key(player, input, 0), b = kb_key(player, input, 1);
     if (slot == 0) a = k;
     else b = k;
-    kb_write(input, a, b);
+    kb_write(player, input, a, b);
 }
 
-// The PC pad button a game button comes from (padmap_<button>; its own by default)
-int pad_source(int button)
+// A pad's hayabusa.ini key for a game button: padmap_<button>, or with ports pad1_ .. pad4_<button>
+static std::string pad_ini(int player, int button)
 {
-    std::string v = game_ini((std::string("padmap_") + padlayout::kIni[button]).c_str());
+    return (game().pad_ports ? "pad" + std::to_string(player + 1) + "_" : std::string("padmap_")) + padlayout::kIni[button];
+}
+
+// The PC pad button a game button comes from (its own by default)
+int pad_source(int player, int button)
+{
+    std::string v = game_ini(pad_ini(player, button).c_str());
     for (int b = 0; b < padlayout::kButtons; b++)
         if (v == padlayout::kIni[b]) return b;
     return button;
+}
+void pad_source_set(int player, int button, int from) { game_ini_set(pad_ini(player, button).c_str(), padlayout::kIni[from]); }
+
+// The controllers, read while a pad's tab is open; true when what the page shows changed. Without ports every pad is
+// player 1's (the loader's own rule then)
+bool read_pads()
+{
+    const bool ports = game().pad_ports;
+    std::vector<pads::Pad> v = pads::poll(ports && game_ini("pad_ports") != "0", ports && game_ini("pad_swap") == "1");
+    bool same = v.size() == g.pads.size();
+    for (size_t i = 0; same && i < v.size(); i++)
+        same = v[i].player == g.pads[i].player && v[i].held == g.pads[i].held && v[i].name == g.pads[i].name && v[i].number == g.pads[i].number;
+    if (!same) g.pads = v;
+    return !same;
+}
+
+// On a pad's tab the controllers are read 30 times a second, elsewhere not at all (called after every paint)
+void watch_pads(HWND h)
+{
+    static bool on;
+    const bool want = g.page == kControls && pad_tab() >= 0 && !g.snapping;
+    if (want == on) return;
+    on = want;
+    if (!want) {
+        KillTimer(h, kTimerPads);
+        return;
+    }
+    pads::start(g.virtual_pads);
+    read_pads();
+    SetTimer(h, kTimerPads, 33, nullptr);
 }
 
 // The shape chosen: 0 16:9, 1 16:10, 2 21:9, 3 4:3, 4 the monitor's, 5 64:27, 6 43:18, 7 12:5 (hayabusa.ini widescreen,
@@ -406,8 +458,17 @@ void reset_page(Page p)
         game_ini_set("perfhud", "0");
         set_gpu_preference(2);
     } else if (p == kControls) {
-        for (int i = 0; i < padlayout::kInputs; i++) kb_write(i, padlayout::kDefaults[i][0], padlayout::kDefaults[i][1]);
-        for (int b = 0; b < padlayout::kButtons; b++) game_ini_set((std::string("padmap_") + padlayout::kIni[b]).c_str(), padlayout::kIni[b]);
+        const bool ports = game().pad_ports;
+        for (int p = 0; p < kb_tabs(); p++)
+            for (int i = 0; i < padlayout::kInputs; i++)
+                kb_write(p, i, ports ? padlayout::kPlayerKeys[p][i][0] : padlayout::kDefaults[i][0],
+                         ports ? padlayout::kPlayerKeys[p][i][1] : padlayout::kDefaults[i][1]);
+        for (int p = 0; p < (ports ? kPadPlayers : 1); p++)
+            for (int b = 0; b < padlayout::kButtons; b++) pad_source_set(p, b, b);
+        if (ports) {
+            game_ini_set("pad_ports", "1");
+            game_ini_set("pad_swap", "0");
+        }
     } else if (p == kOnline) { // the chosen files stay
         game_ini_set("online", "0");
         game_ini_set("online_dns_mode", "insignia");

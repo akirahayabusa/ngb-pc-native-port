@@ -8,6 +8,7 @@
 #include "hayabusa_ini.h"
 #include "install.h"
 #include "keys.h"
+#include "pads.h"
 #include "port_files.h"
 #include "saves.h"
 #include "resource.h"
@@ -104,7 +105,9 @@ struct App {
     int dup_pick = -1;                 // the row whose removal is being confirmed (kAskRemoveDup)
     std::vector<saves::Backup> backups;
     bool saves_read = false;
-    int ctl_tab = 0;      // the Controls page: 0 keyboard, 1 pad
+    int ctl_tab = 0;      // the Controls page's tab: the keyboards (1, or 2 with ports), then the pads (1, or 4); ctl_*()
+    std::vector<pads::Pad> pads; // the controllers connected, read while a pad's tab is open (kTimerPads)
+    int virtual_pads = 0;        // --virtual-pads (tests: pads SDL makes up)
     int capture = -1;     // a key box waiting for a key: input * 2 + slot
     int restore_index = -1;
     std::wstring save_status; // the last action's result
@@ -149,7 +152,7 @@ enum {
     kHitHelpSet = 400, // + the setting's index in kSettingHelp: its "?"
     kHitMode = 200, kHitAspect = 210, kHitAa = 230, kHitSeam = 240, kHitFx = 250, kHitGpu = 260, kHitListClose = 269,
     kHitGain = 270, kHitGamma, kHitWin = 280, kHitVsync = 290, kHitHud = 294, kHitFsRes = 296, kHitBudget = 298, kHitResList = 300, kHitShadow = 320, kHitAniso = 340, kHitSysLang = 350, kHitAudioMode = 360, kHitDigital = 364, kHitShadowSoft = 370, kHitCpuMode = 380, kHitPresent = 384, kHitExcl60 = 386, kHitMoveFlash = 388, kHitFixedClock = 390,
-    kHitCtlTab = 600, kHitKey = 620, kHitPadMap = 700, // + input * 2 + slot; + button * 16 (+ 1 + row: its list)
+    kHitCtlTab = 600, kHitKey = 620, kHitPadPorts = 680, kHitPadSwap = 684, kHitPadMap = 700, // + input * 2 + slot; + button * 16 (+ 1 + row: its list)
     kHitWebsite = 490, kHitClearCache = 495, kHitOpenSaves = 500, kHitBackupNow, kHitOpenBackups, kHitPickXrevive, kHitImport, kHitExport, kHitRestore = 510,
     kHitOnline = 520, kHitPickEeprom = 530, kHitPickHdd, kHitImportXemu, kHitNewConsole, kHitRegister, kHitDashboard, kHitRebuildConsole, kHitDnsMode = 540, kHitNetCheck = 545, kHitInsignia, kHitDnsAddr, kHitDnsFind, kHitHelpRegister,
     kHitPickDlc = 585, kHitInstallDlc, kHitHelpDlc, kHitExportDlc, kHitPickDlcImage,
@@ -211,9 +214,11 @@ const struct {
     {Str::ConsoleCard, Str::HelpConsole},
     {Str::SavesCard, Str::HelpSavesCard},
     {Str::BackupCard, Str::HelpBackupCard},
+    {Str::ImportCard, Str::HelpImportCard},
     {Str::XreviveCard, Str::HelpXreviveCard},
     {Str::KeyboardCard, Str::HelpKeyboard},
     {Str::PadCard, Str::HelpPad},
+    {Str::PortsCard, Str::HelpPorts},
     {Str::OnlineCard, Str::HelpOnline},
     {Str::DnsCard, Str::HelpDns}
 };
@@ -234,6 +239,8 @@ constexpr float kSliderMin = 0.5f, kSliderMax = 3.0f, kSliderW = 260;
 constexpr UINT_PTR kTimerInstall = 1;
 constexpr UINT_PTR kTimerSetup = 2; // the Insignia Setup Assistant running: look again at the console when it ends
 constexpr UINT_PTR kTimerScroll = 3; // the page sliding to where the wheel sent it
+constexpr UINT_PTR kTimerPads = 4;   // a pad's tab open: the controllers read again
+constexpr int kPadPlayers = 4;       // the console's controller ports (= loader input/padkeys.h)
 // What the mouse can act on, made as the window is drawn: each control's area and what a click there does, registered by
 // the control itself (button, segmented, drop_list, help_mark, the panels), so none can be drawn without its action (docs/33
 // stage 4: a ~230-line if / else in WM_LBUTTONUP dispatched on the id, far from where the control was drawn). The id is the
@@ -342,10 +349,15 @@ const std::vector<GpuChoice> &gpu_choices();
 int gpu_choice_index(bool saved = false);
 std::wstring gpu_label(const GpuChoice &ch);
 std::function<void(int)> on_off(const char *key);
-uint16_t kb_key(int input, int slot);
+int kb_tabs();                         // the Controls page: keyboard players (2 with ports, else 1)
+int pad_tab();                         // the pad page open: its player 0-3; -1 a keyboard's
+uint16_t kb_key(int player, int input, int slot);
 void kb_write(int input, uint16_t k0, uint16_t k1);
-void kb_set(int input, int slot, uint16_t k);
-int pad_source(int button);
+void kb_set(int player, int input, int slot, uint16_t k);
+int pad_source(int player, int button);
+void pad_source_set(int player, int button, int from);
+bool read_pads();
+void watch_pads(HWND h);
 int aspect_index(bool saved = false);
 void reset_page(Page p);
 

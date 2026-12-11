@@ -23,6 +23,7 @@ LRESULT CALLBACK wndproc(HWND h, UINT msg, WPARAM wp, LPARAM lp)
         BeginPaint(h, &ps);
         paint();
         EndPaint(h, &ps);
+        watch_pads(h);
         return 0;
     }
     case WM_SIZE:
@@ -106,7 +107,7 @@ LRESULT CALLBACK wndproc(HWND h, UINT msg, WPARAM wp, LPARAM lp)
         if (g.capture >= 0) {
             uint16_t k = keys::from_message(wp, lp);
             if (k == VK_LMENU || k == VK_RMENU) return 0; // Alt: the game drops every key while it is held; still waiting
-            if (k != VK_ESCAPE) kb_set(g.capture / 2, g.capture % 2, k == VK_DELETE ? 0 : k);
+            if (k != VK_ESCAPE) kb_set(g.ctl_tab, g.capture / 2, g.capture % 2, k == VK_DELETE ? 0 : k);
             g.capture = -1;
             InvalidateRect(h, nullptr, FALSE);
             return 0;
@@ -170,6 +171,10 @@ LRESULT CALLBACK wndproc(HWND h, UINT msg, WPARAM wp, LPARAM lp)
         return 0;
     }
     case WM_TIMER:
+        if (wp == kTimerPads) { // drawn again only when a pad came, went or a button changed
+            if (!IsIconic(h) && read_pads()) InvalidateRect(h, nullptr, FALSE);
+            return 0;
+        }
         if (wp == kTimerInstall && !installing()) install_finished();
         if (wp == kTimerScroll) { // a third of the way each tick: quick at first, then settling
             float d = g.scroll_target - g.page_scroll, e = g.help_target - g.help_scroll;
@@ -221,6 +226,11 @@ int snap(const wchar_t *out, int page)
 {
     g.snapping = true;
     g.page = (Page)std::min(std::max(page, 0), kPageCount - 1);
+    if (g.page == kControls && pad_tab() >= 0) { // tests: with --virtual-pads 2, virtual pad 2 holds A, so the page shows a press
+        pads::start(g.virtual_pads);
+        if (g.virtual_pads > 1) pads::hold_virtual(1, 0x1000);
+        for (int i = 0; i < 30; i++) Sleep(50), read_pads();
+    }
     IWICBitmap *bmp = nullptr;
     ID2D1RenderTarget *rt = nullptr;
     const UINT W = (UINT)kW, H = (UINT)kH;
@@ -388,6 +398,8 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int show)
         if (!wcscmp(argv[i], L"--module") && i + 1 < argc) { // with --snap; the saved choice stays as it was
             switch_module(game_by_key(argv[i + 1]), false);
         }
+        if (!wcscmp(argv[i], L"--virtual-pads") && i + 1 < argc) g.virtual_pads = _wtoi(argv[i + 1]); // tests: pads SDL makes up
+        if (!wcscmp(argv[i], L"--ctl-tab") && i + 1 < argc) g.ctl_tab = _wtoi(argv[i + 1]); // with --snap: the Controls page's tab
         if (!wcscmp(argv[i], L"--lang") && i + 1 < argc) g_lang = !wcscmp(argv[i + 1], L"en") ? Lang::En : Lang::Zh;
         if (!wcscmp(argv[i], L"--dup-pick") && i + 1 < argc) { // with --snap: row N's Remove pressed (its confirmation)
             refresh_saves();

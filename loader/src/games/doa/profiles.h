@@ -11,6 +11,12 @@
 // and certificate only). Initializer tables from _rtinit / _cinit; rdtsc only in QueryPerformanceCounter; both games run
 // on XAPI fibers.
 
+// Where XPP keeps the Xbox Communicator's port bits, microphone and headphone (BuildProfile::voice, input/voice.cpp)
+inline const VoicePorts kVoiceDoa2 = {0x003B8594, 0x003B85A0};
+inline const VoicePorts kVoiceDoa1 = {0x00222794, 0x002227A0};
+inline const VoicePorts kVoiceDoa2Tu = {0x003BBF74, 0x003BBF80};
+inline const VoicePorts kVoiceDoa1Tu = {0x00222A94, 0x00222AA0};
+
 // The calls where the saves ask XNetGetTitleXnAddr for the address they are encrypted with (games/patch_sites.h)
 inline const PatchSites kPatchSitesDoa2 = {nullptr, nullptr, nullptr, false, 0x0002129C};
 inline const PatchSites kPatchSitesDoa1 = {nullptr, nullptr, nullptr, false, 0x000A4786};
@@ -26,7 +32,7 @@ inline const BuildProfile kProfileDoa2 = {
     {"D3D", "DSOUND", "XPP", nullptr},
     0x003B845C, 0x002BB809, 0x00F2A4C0, kDoa2Qpc, 1, 0x002BAD6F, "DOA2", L"Dead or Alive 2 Ultimate",
     false, nullptr, 0, nullptr, &kPatchSitesDoa2,
-    nullptr, true,
+    nullptr, true, &kVoiceDoa2,
 };
 // Doa1.xbe: 938b6017aecbecacec39ddee93c8faa91d2fbacd972a317606ee7562c7653108 (disc 1: 8d4c14a7443f6d3aca4577fde7759abbb9863aeb97833f7f8af0054b59d40787)
 inline const uint32_t kDoa1Qpc[] = {0x000ADB82};
@@ -37,7 +43,7 @@ inline const BuildProfile kProfileDoa1 = {
     {"D3D", "DSOUND", "XPP", nullptr},
     0x0022265C, 0x000ADB02, 0x0096FA28, kDoa1Qpc, 1, 0x000ADB82, "DOA1", L"Dead or Alive 1 Ultimate",
     false, nullptr, 0, nullptr, &kPatchSitesDoa1,
-    nullptr, true,
+    nullptr, true, &kVoiceDoa1,
 };
 // Their title update (TDATA\54430006\$u from Xbox Live; docs/09 of the DOA port): the disc's programs built again with the
 // same libraries, further on by one shift; installed, it runs instead of the disc's.
@@ -50,7 +56,7 @@ inline const BuildProfile kProfileDoa2Tu = {
     {"D3D", "DSOUND", "XPP", nullptr},
     0x003BBE3C, 0x002BEFB7, 0x00F30900, kDoa2TuQpc, 1, 0x002BE54F, "DOA2TU", L"Dead or Alive 2 Ultimate",
     false, nullptr, 0, nullptr, &kPatchSitesDoa2Tu,
-    nullptr, true,
+    nullptr, true, &kVoiceDoa2Tu,
 };
 // doa1.xbe: f4777aa2f252e8d3c9afcee4f875c98b96f5946bb2ab67c0cf8eeca1729b12c7 (Doa1.xbe, the libraries 0x300 further on)
 inline const uint32_t kDoa1TuQpc[] = {0x000ADE62};
@@ -61,7 +67,7 @@ inline const BuildProfile kProfileDoa1Tu = {
     {"D3D", "DSOUND", "XPP", nullptr},
     0x0022295C, 0x000ADDE2, 0x0096FD20, kDoa1TuQpc, 1, 0x000ADE62, "DOA1TU", L"Dead or Alive 1 Ultimate",
     false, nullptr, 0, nullptr, &kPatchSitesDoa1Tu,
-    nullptr, true,
+    nullptr, true, &kVoiceDoa1Tu,
 };
 // default.xbe: 07e468c8e535696e69764404427729a11b41fe21233695bb227bcb1ff97fa288 (disc 1: 7d449965fd0a46f64befaad699efea62ccb3b7c9f700497ff6eea726390aad2e)
 // XAPI only: reads the marker file and starts DOA2.xbe or Doa1.xbe. No tables of its name: no library section to hook.
@@ -161,28 +167,23 @@ inline const BuildProfile kProfileDoax = {
 
 // ---- What these builds still need of the shared code (docs/35 §2.4 (1)): BuildProfile fields to come, the names a draft
 // until the Ninja Gaiden session adds them on doa-merge; then each moves into its profile above and this table goes.
-// Moved already: pad_ports, cri_lock (in the profiles); the base vertex is the shared code's rule for all (d6a88de).
+// Moved already: pad_ports, cri_lock, voice (in the profiles); the base vertex is the shared code's rule for all (d6a88de).
 // In doa-native every one of them was asked as running_doa() (or a profile field there): docs/13 of the DOA port.
 struct DoaNeeds {
     const BuildProfile *profile;
     bool widescreen_flag_43;      // a 4:3 picture when the game asks for no D3DPRESENTFLAG_WIDESCREEN (d3d/device.cpp)
-    const VoicePorts *voice;      // nullptr: no Communicator
 };
-inline const VoicePorts kVoiceDoa2 = {0x003B8594, 0x003B85A0};
-inline const VoicePorts kVoiceDoa1 = {0x00222794, 0x002227A0};
-inline const VoicePorts kVoiceDoa2Tu = {0x003BBF74, 0x003BBF80};
-inline const VoicePorts kVoiceDoa1Tu = {0x00222A94, 0x00222AA0};
 inline const DoaNeeds kDoaNeeds[] = {
-    // profile          4:3   voice
-    {&kProfileDoa2,       true, &kVoiceDoa2},
-    {&kProfileDoa1,       true, &kVoiceDoa1},
-    {&kProfileDoa2Tu,     true, &kVoiceDoa2Tu},
-    {&kProfileDoa1Tu,     true, &kVoiceDoa1Tu},
-    {&kProfileDoaBoot,    true, nullptr},
-    {&kProfileDoaUpdater, true, nullptr},
-    {&kProfileDoa3,       true, nullptr},
-    {&kProfileDoa3Eu,     true, nullptr},
-    {&kProfileDoa3Jp,     true, nullptr},
-    {&kProfileDoa3As,     true, nullptr},
-    {&kProfileDoax,       true, nullptr},
+    // profile          4:3
+    {&kProfileDoa2,       true},
+    {&kProfileDoa1,       true},
+    {&kProfileDoa2Tu,     true},
+    {&kProfileDoa1Tu,     true},
+    {&kProfileDoaBoot,    true},
+    {&kProfileDoaUpdater, true},
+    {&kProfileDoa3,       true},
+    {&kProfileDoa3Eu,     true},
+    {&kProfileDoa3Jp,     true},
+    {&kProfileDoa3As,     true},
+    {&kProfileDoax,       true},
 };

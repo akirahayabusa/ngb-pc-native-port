@@ -163,9 +163,6 @@ inline const BuildProfile kProfileDoax = {
 // until the Ninja Gaiden session adds them on doa-merge; then each moves into its profile above and this table goes.
 // Moved already: pad_ports, cri_lock (in the profiles); the base vertex is the shared code's rule for all (d6a88de).
 // In doa-native every one of them was asked as running_doa() (or a profile field there): docs/13 of the DOA port.
-struct VoicePorts {
-    uint32_t microphone, headphone; // XPP's device types of the Xbox Communicator, {connected, changed, previous} port bits
-};
 struct DoaNeeds {
     const BuildProfile *profile;
     bool widescreen_flag_43;      // a 4:3 picture when the game asks for no D3DPRESENTFLAG_WIDESCREEN (d3d/device.cpp)

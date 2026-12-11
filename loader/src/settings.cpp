@@ -80,6 +80,7 @@ struct Setting {
 };
 
 bool players() { return g_cfg.profile && g_cfg.profile->pad_ports; } // a port for each player (input/ports.h)
+bool communicator() { return g_cfg.profile && g_cfg.profile->voice; } // the Xbox Communicator (input/voice.cpp)
 
 float num(const char *val) { return (float)atof(val); } // the C runtime's default "C" locale: '.' decimals
 
@@ -230,6 +231,17 @@ const Setting kSettings[] = {
      [](FILE *f, const char *k) { if (players()) fprintf(f, "%s = %d\n", k, g_cfg.pad_ports ? 1 : 0); }},
     {"pad_swap", [](const char *v, const char *) { g_cfg.pad_swap = num(v) != 0; },
      [](FILE *f, const char *k) { if (players()) fprintf(f, "%s = %d\n", k, g_cfg.pad_swap ? 1 : 0); }},
+    // the communicator: written only by the programs that have one
+    {"voice", [](const char *v, const char *) { g_cfg.voice = num(v) != 0; },
+     [](FILE *f, const char *k) { if (communicator()) fprintf(f, "%s = %d\n", k, g_cfg.voice ? 1 : 0); }},
+    {"voice_microphone", [](const char *v, const char *) { g_cfg.voice_microphone = widen(v); },
+     [](FILE *f, const char *k) {
+         if (communicator() && !g_cfg.voice_microphone.empty()) fprintf(f, "%s = %s\n", k, narrow(g_cfg.voice_microphone).c_str());
+     }},
+    {"voice_speaker", [](const char *v, const char *) { g_cfg.voice_speaker = widen(v); },
+     [](FILE *f, const char *k) {
+         if (communicator() && !g_cfg.voice_speaker.empty()) fprintf(f, "%s = %s\n", k, narrow(g_cfg.voice_speaker).c_str());
+     }},
     // read only: wider than 16:9, the HUD about the middle, as before
     {"hud_centre", [](const char *v, const char *) { g_cfg.hud_centre = num(v) != 0; }, nullptr},
 };

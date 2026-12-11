@@ -185,6 +185,9 @@ struct Config {
     int virtual_pads = 0;     // --virtual-pads N (tests): N pads made by SDL, pressed by "v1:a" .. in --press / --press-file
     bool pad_ports = true;    // black.ini pad_ports: in a program with a port for each player (BuildProfile::pad_ports), each PC pad is a player; 0: all are player 1's
     bool pad_swap = false;    // black.ini pad_swap: there the first pad is player 2 and the second player 1 (input/ports.h)
+    bool voice = true;        // black.ini voice: the Xbox Communicator from the PC's microphone and speakers, in programs
+                              // that have one (BuildProfile::voice, input/voice.cpp)
+    std::wstring voice_microphone, voice_speaker; // black.ini: the endpoints chosen in the launcher (IDs); empty: Windows' default
     bool rhw_edge_fix = true; // press-file "cfg:rhwedge:0": keep XYZRHW quads that stop a pixel short of their target (d3d/draw.cpp)
     int shadow_pull_bias = -1; // press-file "cfg:shadowpullc:N" / "cfg:shadowpulls:N": the pull's constant and slope
     int shadow_pull_slope = -1; // parts in steps on their own (-1: shadow_pull's); tests

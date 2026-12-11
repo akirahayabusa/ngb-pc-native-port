@@ -68,6 +68,7 @@ add_library(blackrt SHARED
   ../shared/sha256.cpp
   src/input/padkeys.cpp
   src/input/ports.cpp
+  src/input/voice.cpp
   src/input/mouse.cpp
   src/games/black/input/movies.cpp
   src/audio/ep_surround.cpp

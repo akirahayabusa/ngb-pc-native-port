@@ -9,3 +9,4 @@
     H(0x0027ddf8, XInputGetState, "s s", true),
     H(0x0027de6b, XInputSetState, "s s", true),
     H(0x00000000, XInputPoll, "s", true), // not called by BLACK (bundled programs)
+    H(0x00000000, XVoiceCreateMediaObjectEx, "s s s s s s s", true), // not called by BLACK (Dead or Alive Ultimate: input/voice.cpp)

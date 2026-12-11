@@ -454,9 +454,10 @@ void set_title(const wchar_t *text)
 
 const wchar_t *game_title()
 {
-    // each Ninja Gaiden Black build has its own (build_profile.h); its bundled programs keep x2.1's
+    // a build's own (build_profile.h); the programs without one (Ninja Gaiden's bundled ones) x2.1's; a program the
+    // port does not know, black-pc's "BLACK" as ever
     if (g_cfg.profile && g_cfg.profile->window_title) return g_cfg.profile->window_title;
-    if (!running_unknown() && !running_game(Game::Black)) return kProfileNgbHurricaneX21.window_title;
+    if (!running_unknown()) return kProfileNgbHurricaneX21.window_title;
     return L"BLACK";
 }
 

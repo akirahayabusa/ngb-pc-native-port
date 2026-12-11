@@ -39,6 +39,7 @@ add_library(blackrt SHARED
   src/image.cpp
   src/xthread.cpp
   src/hooks.cpp
+  src/games/black/black.cpp
   src/games/black/timing.cpp
   src/game_load.cpp
   src/games/black/fov.cpp

@@ -4,6 +4,7 @@
 #include "frame_end.h"
 #include "d3d/apicount.h"
 #include "game_features.h"
+#include "games/games.h"
 #include "d3d/device.h"
 #include "build_profile.h"
 #include "hooks.h"
@@ -1860,10 +1861,10 @@ void pace_swap()
     uint32_t n;
     switch (iv & 0xF) {
     case 0: n = (iv & 0x80000000) ? 0 : 1; break; // DEFAULT = ONE
-    // BLACK asks for TWO_OR_IMMEDIATE (30 fps) and its update uses frame time, so --fps 60 runs it at one vblank.
-    // Ninja Gaiden Black asks for TWO through its frame-rate mode 1 / 5 (FUN_0030CDB0, table 0x44B76C: modes 0-6 ->
-    // ONE, TWO, THREE, IMMEDIATE, ONE_OR_IMMEDIATE, TWO_OR_IMMEDIATE, THREE_OR_IMMEDIATE) and means it.
-    case 2: n = (running_game(Game::Black) && g_cfg.fps == 60) ? 1 : 2; break;
+    // BLACK asks for TWO_OR_IMMEDIATE (30 fps) and its update uses frame time, so at 60 fps it runs at one vblank
+    // (games/black/black.cpp). Ninja Gaiden Black asks for TWO through its frame-rate mode 1 / 5 (FUN_0030CDB0, table
+    // 0x44B76C: modes 0-6 -> ONE, TWO, THREE, IMMEDIATE, ONE_OR_IMMEDIATE, TWO_OR_IMMEDIATE, THREE_OR_IMMEDIATE) and means it.
+    case 2: n = g_game_hooks.interval_two_every_vblank ? 1 : 2; break;
     case 4: n = 3; break;
     case 8: n = 4; break;
     default: n = 1; break;
@@ -3323,7 +3324,7 @@ void __stdcall D3DDevice_GetViewportOffsetAndScale(float *pOffset, float *pScale
     viewport_transform(pScale, pOffset);
 }
 
-float screen_offset_base() { return running_game(Game::Black) ? 0.0f : 0.53125f; }
+float screen_offset_base() { return g_game_hooks.screen_offset_base; } // BLACK: 0 (games/black/black.cpp)
 
 void __stdcall D3DDevice_SetScreenSpaceOffset(float x, float y)
 {

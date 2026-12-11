@@ -25,17 +25,6 @@ STEP2 = 'docs/35 step 2: to a BuildProfile field or a registered feature'
 TABLES = 'docs/35 step 3: the HLE tables by XDK / game, registered, not included here'
 ALLOWED = {
     # BLACK's features called from the shared code
-    ('main.cpp', 'games/black/fe/calls.h'): STEP2,
-    ('main.cpp', 'games/black/fe/pages.h'): STEP2,
-    ('main.cpp', 'games/black/fov.h'): STEP2,
-    ('main.cpp', 'games/black/timing.h'): STEP2,
-    ('main.cpp', 'games/black/input/autoaim.h'): STEP2,
-    ('main.cpp', 'games/black/input/mouselook.h'): STEP2,
-    ('d3d/draw.cpp', 'games/black/fov.h'): STEP2,
-    ('input/xinput.cpp', 'games/black/input/bindings.h'): STEP2,
-    ('input/xinput.cpp', 'games/black/input/mouselook.h'): STEP2,
-    ('input/xinput.cpp', 'games/black/input/movies.h'): STEP2,
-    ('settings.cpp', 'games/black/input/bindings.h'): STEP2,
     # Ninja Gaiden's generated tables
     ('audio/dsound.cpp', 'games/ngb/dsound_table.inc'): TABLES,
     ('d3d/device.cpp', 'games/ngb/device_table.inc'): TABLES,
@@ -45,14 +34,8 @@ ALLOWED = {
     ('d3d/draw.cpp', 'games/ngb/draw_table.inc'): TABLES,
     ('d3d/resources.cpp', 'games/ngb/resources_table.inc'): TABLES,
     # the game asked (file, what is asked)
-    ('d3d/device.cpp', 'running_game('): STEP2 + ' (BLACK: frame pacing at 60 fps, screen offset base)',
-    ('d3d/device.cpp', 'Game::Black'): STEP2,
     ('d3d/dispatch.cpp', 'Game::Black'): TABLES,
     ('d3d/dispatch.cpp', 'Game::NinjaGaidenBlack'): TABLES,
-    ('d3d/host.cpp', 'running_game('): STEP2 + ' (the window title of an unknown program)',
-    ('d3d/host.cpp', 'Game::Black'): STEP2,
-    ('input/xinput.cpp', 'running_game('): STEP2 + " (BLACK's own pad handling)",
-    ('input/xinput.cpp', 'Game::Black'): STEP2,
     ('main.cpp', 'title_id=='): STEP2 + ' (Black <-> 2004 switch)',
     ('main.cpp', 'kTitleBlack'): STEP2,
     ('main.cpp', 'kTitleNg04'): STEP2,

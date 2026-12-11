@@ -1,10 +1,33 @@
 // What each game's own code (games/<game>/) offers the loader: installed from main.cpp as game_features.cpp's
-// Patches say, for that game's programs only (docs/33 stage 2). BLACK's own patches have their headers in games/black/.
+// Patches say, for that game's programs only (docs/33 stage 2), and the hooks through which the shared code calls it
+// while the game runs (docs/35 §2.4). The shared code includes this and nothing else of games/ (tools/check_layers.py).
 #pragma once
 
 #include <cstdint>
+#include <string>
 
 #include "games/patch_sites.h"
+
+namespace padkeys { struct Pad; }
+
+// Where a running game's own code takes the shared code's place, and the shared code's ways it changes: filled by the
+// game's install function, read by the shared code; an entry left as it is: the shared code's own way. One game runs
+// at a time.
+struct GameHooks {
+    // The PC's keyboard and mouse into the pad (instead of padkeys::apply). focus: the game window is in front;
+    // script_mx / script_my: this poll's scripted mouse counts (tests, --press "mx+N")
+    void (*pc_input)(padkeys::Pad &pad, bool focus, int script_mx, int script_my) = nullptr;
+    void (*script_key)(const std::string &key) = nullptr; // tests: --press "k:<key>", a key the game binds
+    void (*test_hint)(int id) = nullptr;                  // tests: --press-file "hint:N", the game shows hint N
+    float (*viewmodel_scale)() = nullptr;                 // the first-person view model's FOV scale (draw.cpp c200.xy; none: 1)
+    // The shared code's ways a game changes
+    bool interval_two_every_vblank = false; // the presentation interval TWO shown at every vblank (d3d/device.cpp)
+    float screen_offset_base = 0.53125f;    // the library's screen-space offset under the game's own (d3d/device.cpp)
+};
+extern GameHooks g_game_hooks;
+
+// BLACK (games/black/): its patches (timing, mouse look, auto-aim, FOV, front end, PC SETTINGS, 60 fps) and hooks
+void install_black();
 
 // Ninja Gaiden Black (games/ngb/)
 void install_ngb_exitmenu(const NgbExitMenuSites &s); // the main menu's EXIT GAME row (ngb_exitmenu.cpp)

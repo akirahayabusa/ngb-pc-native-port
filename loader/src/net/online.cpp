@@ -11,6 +11,8 @@
 
 #include "build_profile.h"
 #include "common.h"
+#include "image.h"
+#include "xbe.h"
 #include "kernel/kexports.h"
 #include "net/dashfonts.h"
 #include "net/nvnet.h"
@@ -786,6 +788,15 @@ bool online_init()
         g_off_reason = std::wstring(L"联网未开启：") + player;
         return false;
     };
+    // A program without the network library (Dead or Alive 3, Xtreme Beach Volleyball, the bundled arcade and Famicom
+    // programs): nothing to go online with, and the switch is the player's for all programs sharing the settings file.
+    // Quietly off, no note in the window. Only for known builds: the Insignia Setup Assistant (nxdk, its own network
+    // stack) has no XNET section and needs the console's keys (DOA port r205: "All-zero HDD keys are not supported" when
+    // this held for it). From the DOA port (docs/35 §5b D, DOA docs/14 4.5).
+    if (g_cfg.known_build && image_xbe() && !image_xbe()->section_named("XNET")) {
+        logc("online: off (this program has no XNET library: no online play in it)");
+        return false;
+    }
     // One console identity must not be on Xbox Live twice: xemu running the same console (the one the port's was
     // imported from) would be logged off by this, or log this off. A console made in the port is not xemu's.
     const bool xemu_runs = process_running(L"xemu.exe");

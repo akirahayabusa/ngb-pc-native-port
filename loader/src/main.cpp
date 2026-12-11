@@ -394,6 +394,7 @@ bool parse_args()
         }
         else if (a == L"--force") g_cfg.force = true;
         else if (a == L"--hdd") { if (!next(g_cfg.hdd_dir)) return false; }
+        else if (a == L"--cache-dir") { if (!next(g_cfg.cache_dir)) return false; }
         else if (a == L"--log") { if (!next(g_cfg.log_path)) return false; }
         else if (a == L"--launch-data") { if (!next(g_cfg.launch_data)) return false; }
         else if (a == L"--symbols") { if (!next(g_cfg.symbols_path)) return false; }
@@ -434,6 +435,8 @@ bool parse_args()
             GetPrivateProfileStringW(L"launcher", L"hdd", g_stub->hdd_default ? g_stub->hdd_default : L"", v, MAX_PATH, ini.c_str());
             if (v[0]) g_cfg.hdd_dir = absolute(v);
         }
+        if (g_cfg.cache_dir.empty() && g_stub->cache && !g_cfg.hdd_dir.empty())
+            g_cfg.cache_dir = g_cfg.hdd_dir + L"\\cache_" + g_stub->cache; // one disc's games share theirs
         for (size_t i = 0; i < g_stub->path_count && target.empty(); i++)
             if (GetFileAttributesW((g_cfg.port_dir + L"\\" + g_stub->paths[i]).c_str()) != INVALID_FILE_ATTRIBUTES)
                 target = g_cfg.port_dir + L"\\" + g_stub->paths[i];

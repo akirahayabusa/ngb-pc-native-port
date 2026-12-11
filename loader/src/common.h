@@ -47,6 +47,8 @@ struct Config {
     std::wstring game_dir;     // directory holding default.xbe = \Device\CdRom0
     std::wstring port_dir;     // black.exe's folder: the port's own files (savedata, black.ini, black.log, cache, perf)
     std::wstring hdd_dir;      // host folder backing \Device\Harddisk0\PartitionN (default port_dir\savedata)
+    std::wstring cache_dir;    // --cache-dir D: the hard disk's cache partitions (3-5) and partition table there instead: games
+                               // that keep files of the same names in them can share the saves (games.h StubProgram::cache)
     std::wstring log_path;     // default port_dir\black.log
     std::wstring launch_data;  // --launch-data FILE: the 4 KB XLAUNCH_DATA_PAGE the previous XBE left (XLaunchNewImage)
     std::vector<std::wstring> args; // the command line as given (without the program), for relaunching another XBE

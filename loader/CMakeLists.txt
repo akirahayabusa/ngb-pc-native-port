@@ -67,6 +67,7 @@ add_library(blackrt SHARED
   ../shared/keynames.cpp
   ../shared/sha256.cpp
   src/input/padkeys.cpp
+  src/input/ports.cpp
   src/input/mouse.cpp
   src/games/black/input/movies.cpp
   src/audio/ep_surround.cpp
@@ -220,6 +221,12 @@ target_include_directories(shared_tests PRIVATE ../shared)
 target_compile_options(shared_tests PRIVATE /W3 /utf-8 /EHsc)
 add_custom_command(TARGET shared_tests POST_BUILD COMMAND shared_tests COMMENT "shared tests")
 add_dependencies(launcher shared_tests)
+# The controller port rules (input/ports.cpp: a port for each player), alone (tests/ports_test.cpp; docs/34)
+add_executable(ports_test ../tests/ports_test.cpp src/input/ports.cpp)
+target_include_directories(ports_test PRIVATE src)
+target_compile_options(ports_test PRIVATE /W3 /utf-8 /EHsc)
+add_custom_command(TARGET ports_test POST_BUILD COMMAND ports_test COMMENT "ports test")
+add_dependencies(blackrt ports_test)
 set_target_properties(launcher PROPERTIES OUTPUT_NAME "Ninja Gaiden Black&2004 PC Launcher") # the user's name, 2026-11-18
 ngb_version_info(launcher VFT_APP "Ninja Gaiden Black & 2004 PC Launcher" "Ninja Gaiden Black&2004 PC Launcher.exe")
 target_compile_definitions(launcher PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX _CRT_SECURE_NO_WARNINGS _WIN32_WINNT=0x0A00 WINVER=0x0A00

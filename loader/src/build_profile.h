@@ -92,6 +92,7 @@ struct BuildProfile {
     // one set per build of the code; nullptr: none of them (game_features.cpp)
     const PatchSites *patch_sites = nullptr;
     const CriLockSites *cri_lock = nullptr; // the CRI middleware's lock (kernel/cri_lock.cpp); nullptr: none
+    bool pad_ports = false; // a controller port for each player, the keyboard two players (input/ports.h); false: every PC pad is port 0's
 };
 
 // BLACK (Criterion, NTSC-U): numbers from black-pc NOTES.md.

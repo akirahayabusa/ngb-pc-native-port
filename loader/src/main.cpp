@@ -342,6 +342,10 @@ bool parse_args()
             if (!next(g_cfg.dump_settings)) return false;
         } else if (a == L"--press-file") {
             if (!next(g_cfg.press_file)) return false;
+        } else if (a == L"--virtual-pads") {
+            std::wstring v;
+            if (!next(v)) return false;
+            g_cfg.virtual_pads = std::clamp(_wtoi(v.c_str()), 0, 8);
         }
         else if (a == L"--no-sdl-pads") g_cfg.sdl_pads = false;
         else if (a == L"--no-pc-menus") g_cfg.pc_menus = false;

@@ -3,6 +3,9 @@
 // trigger, a D-pad direction or a stick fully to one side. black.ini: kb_<input> = Key[,Key] (two keys at most),
 // padmap_<input> = <input> (that game input comes from this button of the PC pad; absent = the same button).
 // BLACK keeps its own action bindings (input/bindings.cpp).
+// A program with a port for each player (BuildProfile::pad_ports, input/ports.h) has two players on the one keyboard,
+// each with keys of their own (kp1_<input>, kp2_<input>), and each of the four players' pads its own remapping
+// (pad1_<input> .. pad4_<input>, instead of padmap_<input>).
 #pragma once
 
 #include <cstdint>
@@ -20,8 +23,10 @@ enum Input {
 constexpr int kButtons = kDUp; // A .. RThumb: the inputs a PC pad button can be remapped to
 const char *ini_name(int input);
 
-bool load_ini(const char *key, const char *value); // kb_* and padmap_* lines; false if not one of them
-void save_ini(FILE *f);
+constexpr int kPadPlayers = 4; // the console's controller ports
+bool load_ini(const char *key, const char *value); // kb_*, kp1_*, kp2_*, padmap_*, pad1_* .. pad4_* lines; false if not one of them
+void save_ini(FILE *f, bool players); // players: the per-player lines too (only the programs that have them, so the
+                                      // other programs' files stay as they were)
 
 // Once per pad poll, after the PC pads were read into the Xbox pad (input/xinput.cpp): pc = the PC pads' merged
 // state in Xbox layout before remapping; keys apply while the game window has focus.
@@ -31,5 +36,6 @@ struct Pad {
     int16_t lx, ly, rx, ry;
 };
 void apply(Pad &pad, bool focus);
+void apply_player(int player, Pad &pad, bool focus); // player 0-3: that player's pad's buttons remapped; players 0 and 1 their keys too
 
 } // namespace padkeys

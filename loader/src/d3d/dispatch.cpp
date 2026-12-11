@@ -6,6 +6,7 @@
 #include "d3d/draw.h"
 #include "games/games.h"
 #include "d3d/hooks_dump.h"
+#include "xdk/xdk.h"
 #include "d3d/state.h"
 #include "d3d/xd3d.h"
 #include "game_load.h"
@@ -288,6 +289,9 @@ bool install_d3d_hooks(const BuildProfile &profile)
         return false;
     }
     g_layout = group ? group->layout : DataLayout{};
+    // A program of another XDK's D3D8: its layer (xdk/xdk.h), its replacements registered under its prefix before the
+    // tables' are looked up below
+    xdk_install(image_xbe());
     // Addresses a build does not fix (the bundled programs keep these in their device object): the loader's own memory.
     static float s_vs_constants[192][4];
     static uint32_t s_push_segment;

@@ -1,4 +1,5 @@
 #include "d3d/pushbuf.h"
+#include "xdk_hooks.h"
 
 #include "d3d/device.h"
 #include "d3d/draw.h"
@@ -129,6 +130,7 @@ void pb_init(uint32_t *base) { g_read = base; }
 
 void pb_flush()
 {
+    if (g_xdk.sync_in) g_xdk.sync_in(); // an old XDK's program wrote states into its own tables (xdk/oldxdk.cpp)
     if (!g_dev) return;
     uint32_t *put = *(uint32_t **)(g_dev + DEV_PUT);
     uint32_t *p = g_read;

@@ -7,6 +7,7 @@
 #include "d3d/device.h"
 #include "d3d/perfhud.h"
 #include "d3d/dispatch.h"
+#include "d3d/hle_api.h"
 #include "d3d/nv2a_psh.h"
 #include "d3d/pushbuf.h"
 #include "d3d/state.h"
@@ -26,16 +27,6 @@ void use_full_hrtf(); // audio/dsound.cpp
 }
 
 namespace xd3d {
-
-// Implemented in d3d/device.cpp, d3d/resources.cpp: the replacements below call them.
-void __stdcall D3DDevice_SetRenderStateNotInline(uint32_t State, uint32_t Value);
-void __stdcall D3DDevice_SetTextureStageStateNotInline(uint32_t Stage, uint32_t Type, uint32_t Value);
-HRESULT __stdcall Direct3D_CreateDevice(uint32_t Adapter, uint32_t DeviceType, uint32_t hFocusWindow, uint32_t BehaviorFlags,
-                                        PresentParameters *pp, uint8_t **ppDevice);
-void __stdcall D3DDevice_SetVertexShader(uint32_t Handle);
-Surface *__stdcall D3D_CreateSurface2(uint32_t Width, uint32_t Height, uint32_t Usage, uint32_t Format);
-
-void __stdcall D3DDevice_DrawIndexedVertices(uint32_t PrimitiveType, uint32_t VertexCount, const uint16_t *pIndexData); // d3d/draw.cpp
 
 namespace ngb {
 

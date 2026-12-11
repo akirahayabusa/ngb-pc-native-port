@@ -13,6 +13,7 @@
 #include "build_profile.h"
 #include "d3d/dispatch.h"
 #include "kernel/kexports.h"
+#include "xdk_hooks.h"
 #include "xthread.h"
 
 #include <algorithm>
@@ -926,6 +927,32 @@ std::string fmt_str(const WaveFormatEx *f)
     return b;
 }
 
+// DirectSound 1.0.3936 (Dead or Alive 3's American disc) names mix bins by a bit mask where later builds pass DSMIXBINS: in
+// the buffer's description and in SetMixBins (xdk_hooks.h; from the DOA port, doa-v1.1.0-final audio/dsound.cpp)
+struct MaskBins {
+    MixBinVolumePair pairs[32];
+    MixBins bins;
+    MaskBins() = default;
+    MaskBins(uint32_t mask, const int32_t *volumes)
+    {
+        uint32_t n = 0;
+        for (uint32_t i = 0; i < 32; i++)
+            if (mask >> i & 1) {
+                pairs[n] = {i, volumes ? volumes[n] : 0};
+                n++;
+            }
+        bins = {n, n ? pairs : nullptr};
+    }
+};
+
+// The program's mix bins as DSMIXBINS: as given, or made from its mask into `mask`
+const MixBins *program_bins(const MixBins *given, MaskBins &mask)
+{
+    if (!xd3d::g_xdk.dsound_mask_bins) return given;
+    mask = MaskBins((uint32_t)(uintptr_t)given, nullptr);
+    return &mask.bins;
+}
+
 void set_bins(Voice &v, const MixBins *mb, bool volumes_only)
 {
     if (!mb || !mb->lpMixBinVolumePairs) {
@@ -1099,7 +1126,8 @@ HRESULT __stdcall DirectSoundCreateStream(StreamDesc *pdssd, Stream **ppStream)
 HRESULT __stdcall IDirectSound_CreateSoundBuffer(Object *pThis, BufferDesc *pdsbd, Buffer **ppBuffer, void *pUnk)
 {
     auto *b = new Buffer();
-    init_voice(*b, 2, pdsbd->lpwfxFormat, pdsbd->dwFlags, pdsbd->lpMixBins);
+    MaskBins mask;
+    init_voice(*b, 2, pdsbd->lpwfxFormat, pdsbd->dwFlags, program_bins(pdsbd->lpMixBins, mask));
     b->vtbl = kPlainVtbl;
     b->bytes = pdsbd->dwBufferBytes;
     if (b->bytes) { // the library allocates the buffer memory unless the game supplies it later
@@ -1436,7 +1464,8 @@ HRESULT __stdcall Voice_SetMixBins(void *p, const MixBins *mb)
 {
     STRACE("%p, %p", p, mb);
     std::lock_guard<VoiceLock> g(g_mutex);
-    if (Voice *v = as_voice(p)) set_bins(*v, mb, false);
+    MaskBins mask;
+    if (Voice *v = as_voice(p)) set_bins(*v, program_bins(mb, mask), false);
     return S_OK;
 }
 

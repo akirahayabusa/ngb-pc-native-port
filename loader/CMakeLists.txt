@@ -109,6 +109,9 @@ add_library(blackrt SHARED
   src/games/ninja_gaiden/aux_tables.cpp
   src/d3d/dispatch.cpp
   src/d3d/hooks_dump.cpp
+  src/xdk/oldxdk.cpp
+  src/xdk/x4928.cpp
+  src/xdk/xdk.cpp
   src/d3d/device.cpp
   src/d3d/frame_clock.cpp
   src/d3d/display_refresh.cpp

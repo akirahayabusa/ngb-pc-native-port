@@ -1933,7 +1933,7 @@ void __stdcall D3DDevice_Begin(uint32_t PrimitiveType)
 {
     DTRACE("%u", PrimitiveType);
     uint32_t *put = D3DDevice_BeginPush(2);
-    put[0] = 0x000417FC;
+    put[0] = pb_header(PB_SET_BEGIN_END, 1);
     put[1] = PrimitiveType;
     dev_field<uint32_t *>(DEV_PUT) = put + 2;
 }

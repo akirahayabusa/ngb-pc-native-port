@@ -20,12 +20,17 @@ struct Progress {
     bool check_failed = false; // failed: every file written, but the copy's check did not pass (state 3 set after it)
 };
 
-// The supported builds (shared/known_xbes.inc): the user's Hurricane edition x2.1 in Chinese / English and in
+// The supported builds (shared/known_xbes.inc). Ninja Gaiden Black: the user's Hurricane edition x2.1 in Chinese / English and in
 // Japanese / English, the basic edition x2 (Chinese / English), the original US release they are all made from and
 // the Japan / Korea release (the US build signed for its region), the European release (compiled anew, five languages);
 // and Ninja Gaiden (2004)'s discs (Ng04, Ng04Europe), a game of its own in the launcher.
 // Ng04JpDemo: 2004's Japanese shop demo (one stage, no saves, no Xbox Live: no Hurricane Packs).
-enum class Edition { None, X21, X21Jp, BasicX2, Us, Ng04, JapanKorea, Europe, Ng04Europe, Ng04JpDemo };
+// Dead or Alive's discs: Ultimate (either of its two; each holds 1 and 2), 3 (the US, European, Japanese and Asian
+// discs), Xtreme Beach Volleyball.
+enum class Edition {
+    None, X21, X21Jp, BasicX2, Us, Ng04, JapanKorea, Europe, Ng04Europe, Ng04JpDemo,
+    Ultimate, Doa3, Doa3Europe, Doa3Japan, Doa3Asia, Xtreme
+};
 // Whether an edition is Ninja Gaiden (2004)'s (the US disc, the European one, the Japanese demo), not Black's
 inline bool is_ng04(Edition e) { return e == Edition::Ng04 || e == Edition::Ng04Europe || e == Edition::Ng04JpDemo; }
 

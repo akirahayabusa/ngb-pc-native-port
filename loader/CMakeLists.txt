@@ -225,7 +225,7 @@ add_custom_target(doa DEPENDS doa1 doa2 doa3 doax)
 
 # The launcher (project/docs/08): installs and starts the game, display / graphics card / controls / saves.
 add_executable(launcher WIN32 ../launcher/src/main.cpp ../launcher/src/ui.cpp ../launcher/src/prefs.cpp ../launcher/src/game.cpp
-  ../launcher/src/online.cpp ../launcher/src/save_actions.cpp ../launcher/src/page_start.cpp ../launcher/src/page_install.cpp
+  ../launcher/src/games.cpp ../launcher/src/online.cpp ../launcher/src/save_actions.cpp ../launcher/src/page_start.cpp ../launcher/src/page_install.cpp
   ../launcher/src/page_display.cpp ../launcher/src/page_graphics.cpp ../launcher/src/page_controls.cpp
   ../launcher/src/page_saves.cpp ../launcher/src/page_online.cpp ../launcher/src/page_about.cpp
   ../launcher/src/strings.cpp ../launcher/src/install.cpp
@@ -255,8 +255,9 @@ target_compile_definitions(padkeys_test PRIVATE _USER32_ GetAsyncKeyState=test_k
 target_compile_options(padkeys_test PRIVATE /W3 /utf-8 /EHsc)
 add_custom_command(TARGET padkeys_test POST_BUILD COMMAND padkeys_test COMMENT "padkeys test")
 add_dependencies(hayabusa padkeys_test)
-set_target_properties(launcher PROPERTIES OUTPUT_NAME "Ninja Gaiden Black&2004 PC Launcher") # the user's name, 2026-11-18
-ngb_version_info(launcher VFT_APP "Ninja Gaiden Black & 2004 PC Launcher" "Ninja Gaiden Black&2004 PC Launcher.exe")
+# The name: docs/37 §16 (the user's wish, named by the Ninja Gaiden session, 2026-12-12; shared/port_files.h kLauncherFile)
+set_target_properties(launcher PROPERTIES OUTPUT_NAME "Hayabusa OG Xbox Collection PC Launcher")
+ngb_version_info(launcher VFT_APP "Hayabusa OG Xbox Collection PC Launcher" "Hayabusa OG Xbox Collection PC Launcher.exe")
 target_compile_definitions(launcher PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX _CRT_SECURE_NO_WARNINGS _WIN32_WINNT=0x0A00 WINVER=0x0A00
   GAME_VERSION="${NGB_VERSION_STRING}") # the game program's release number, for the About page
 target_compile_options(launcher PRIVATE /W3 /utf-8 /EHsc)

@@ -4,6 +4,7 @@
 // main.cpp (the window and the command line).
 #pragma once
 
+#include "games.h"
 #include "hayabusa_ini.h"
 #include "install.h"
 #include "keys.h"
@@ -56,18 +57,19 @@ struct App {
     IDWriteFactory *dw = nullptr;
     IWICImagingFactory *wic = nullptr;
     ID2D1HwndRenderTarget *rt = nullptr;
-    IWICBitmapSource *hero_src = nullptr, *texture_src = nullptr; // decoded once, made into bitmaps per target
-    IWICBitmapSource *hero_ng04_src = nullptr; // the key art in the Ninja Gaiden 2004 module: its title screen
+    IWICBitmapSource *texture_src = nullptr; // decoded once, made into bitmaps per target
+    IWICBitmapSource *hero_src[kGameCount] = {}; // each game's key art (2004: its title screen)
     IWICBitmapSource *pay_src[2] = {}; // the author's WeChat Pay and Alipay codes (the Support page)
     Page page = kStart;
     int hover = -1; // hit id under the mouse
     float mouse_x = -1, mouse_y = -1; // where the mouse is (DIPs; -1 outside the window): a cut text's full wording there
     int tip = -1;                     // which one shows (an index into g_tips), -1 none
     bool pressed = false;
+    bool snapping = false; // --snap: drawing a picture, which must not depend on what else runs (game_running)
     std::wstring dir;  // the launcher's folder
     std::wstring ini;  // launcher.ini
     std::wstring game; // default.xbe
-    int module = 0;    // the game: 0 Ninja Gaiden Black, 1 Ninja Gaiden (2004) (launcher.ini module = black | ng04)
+    int module = kBlack; // the game shown: an index into kGames (games.h; launcher.ini module = its key)
     bool game_other = false; // the game folder holds the other game (Black in the 2004 module, or the reverse)
     // Ninja Gaiden 2004's Hurricane Packs (its Install page): the installer folder chosen, what the hard disk has, the
     // last result
@@ -149,11 +151,12 @@ enum {
     kHitCtlTab = 600, kHitKey = 620, kHitPadMap = 700, // + input * 2 + slot; + button * 16 (+ 1 + row: its list)
     kHitWebsite = 490, kHitClearCache = 495, kHitOpenSaves = 500, kHitBackupNow, kHitOpenBackups, kHitPickXrevive, kHitImport, kHitExport, kHitRestore = 510,
     kHitOnline = 520, kHitPickEeprom = 530, kHitPickHdd, kHitImportXemu, kHitNewConsole, kHitRegister, kHitDashboard, kHitRebuildConsole, kHitDnsMode = 540, kHitNetCheck = 545, kHitInsignia, kHitDnsAddr, kHitDnsFind, kHitHelpRegister,
-    kHitModule = 580, // + 0 Black, 1 Ninja Gaiden 2004
     kHitPickDlc = 585, kHitInstallDlc, kHitHelpDlc, kHitExportDlc, kHitPickDlcImage,
     kHitResign = 590,
     kHitDupRemove = 1900, // + row of the Saves page's same-number list (App::dup_rows): its Remove
     kHitUninstall = 2000, // Ninja Gaiden 2004's content to uninstall: its drop-down list (+ 1 + row)
+    kHitModule = 3000, // + GameId: the game switch
+    kHitSeries = 3010, // + Series: the series switch
 };
 // The Start page's prominent toggles. One entry per card; the click handler and the card share this table,
 // so adding a second one does not duplicate the key or the geometry.
@@ -250,7 +253,6 @@ struct Tip {
 
 // The game programs, one per game (the user, 2026-11-18; before: Ninja Gaiden Black Any.exe for both). Each runs the
 // game it is given; double-clicked, each looks for its own (Black: launcher.ini game / game\; 2004: game_ng04).
-const wchar_t *const kGameExeNames[2] = {L"Ninja Gaiden Black.exe", L"Ninja Gaiden.exe"};
 
 // The graphics cards the game can be given: Windows' per-program preference picks the high performance card, the
 // power saving card, or leaves it to the system (DXGI 1.6 EnumAdapterByGpuPreference says which card each gives).
@@ -306,11 +308,14 @@ void init_monitor_aspect(int test_w = 0, int test_h = 0);
 float slider_value(int id);
 std::wstring ini_get(const wchar_t *key, const wchar_t *def = L"");
 void ini_set(const wchar_t *key, const std::wstring &v);
-bool ng04();
 std::wstring game_exe_of(int module);
 std::wstring game_exe();
 const wchar_t *game_key();
 std::wstring default_game_folder();
+std::wstring absolute(const std::wstring &p);
+std::wstring game_in(const std::wstring &dir);
+std::wstring saved_game();
+void remember_game_folder(const std::wstring &dir);
 bool exists(const std::wstring &p);
 const char *ini_section();
 std::string pending_section(const char *key);
@@ -362,7 +367,8 @@ void install_finished();
 void delete_image();
 void clear_shader_cache();
 void set_game_folder(const std::wstring &dir);
-void switch_module(int m);
+void switch_module(int m, bool remember = true);
+void switch_series(int s);
 Str update_label();
 bool update_not_ours();
 void set_dlc_image(const std::wstring &p);
@@ -415,6 +421,7 @@ const wchar_t *ui_font();
 ID2D1Bitmap *to_bitmap(ID2D1RenderTarget *rt, IWICBitmapSource *src);
 void paint();
 int hit_at(float x, float y);
+std::wstring window_title();
 void update_title();
 void open_list(int id);
 void close_list();

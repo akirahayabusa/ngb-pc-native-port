@@ -98,14 +98,14 @@ void Painter::saves_page()
     }
     // xRevive (Black only: where it keeps Ninja Gaiden 2004's saves is not known here)
     float bottom = c2.bottom;
-    if (ng04()) {
+    if (!game().xrevive) {
         text(S(Str::NoXreviveNg04), {x, c2.bottom + 12, x + w, c2.bottom + 36}, 12.5f, kAsh, 0.85f);
         bottom = c2.bottom + 36;
     }
     std::wstring xr = ini_get(L"xrevive");
     bool xr_ok = !xr.empty() && saves::has_saves(saves::xrevive_root(xr));
     D2D1_RECT_F c3 = {x, c2.bottom + 12, x + w, c2.bottom + 12 + 50 + 2 * 40 + 4};
-    if (!ng04()) {
+    if (game().xrevive) {
     y = card(c3, S(Str::XreviveCard), help_id(Str::XreviveCard));
     text(S(Str::XreviveFolder), {lx, y, vx - 10, y + 32}, 13.5f, kAsh);
     value(xr.empty() ? std::wstring(S(Str::NotChosen)) : xr + (xr_ok ? L"" : std::wstring(L"  \x00B7  ") + S(Str::XreviveNoSaves)),

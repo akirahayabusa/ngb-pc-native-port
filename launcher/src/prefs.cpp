@@ -81,22 +81,38 @@ std::wstring ini_get(const wchar_t *key, const wchar_t *def)
 
 void ini_set(const wchar_t *key, const std::wstring &v) { WritePrivateProfileStringW(L"launcher", key, v.c_str(), g.ini.c_str()); }
 
-bool ng04() { return g.module == 1; } // the Ninja Gaiden 2004 module
-std::wstring game_exe_of(int module) { return g.dir + L"\\" + kGameExeNames[module ? 1 : 0]; }
-std::wstring game_exe() { return game_exe_of(ng04() ? 1 : 0); } // the selected game's
+std::wstring game_exe_of(int module) { return g.dir + L"\\" + kGames[module].exe; }
+std::wstring game_exe() { return game_exe_of(g.module); } // the selected game's
 
 // The default game folder: game next to the launcher (the release layout; the game program looks there too when
 // double-clicked). 0.1.0 used game\x21: a launcher.ini from then keeps its path.
 // launcher.ini's key for the game's default.xbe, and its default folder: each game its own (2004: game_ng04)
-const wchar_t *game_key() { return ng04() ? L"game_ng04" : L"game"; }
-std::wstring default_game_folder() { return g.dir + (ng04() ? L"\\game_ng04" : L"\\game"); }
+const wchar_t *game_key() { return game().folder_key; }
+std::wstring default_game_folder() { return g.dir + L"\\" + game().folder; }
+// A folder relative to the launcher's (as Dead or Alive's launcher.ini may hold it) made absolute
+std::wstring absolute(const std::wstring &p)
+{
+    if (p.size() >= 2 && (p[1] == L':' || (p[0] == L'\\' && p[1] == L'\\'))) return p;
+    return g.dir + L"\\" + p;
+}
+// The shown game's program in a folder (Dead or Alive Ultimate's folder holds two: Doa1.xbe, DOA2.xbe)
+std::wstring game_in(const std::wstring &dir) { return dir + L"\\" + game().xbe; }
+// Where the shown game is (launcher.ini), else its default folder
+std::wstring saved_game()
+{
+    const std::wstring v = ini_get(game_key());
+    if (v.empty()) return game_in(default_game_folder());
+    return game().key_holds_folder ? game_in(absolute(v)) : v;
+}
+// The shown game is in dir from now on (launcher.ini)
+void remember_game_folder(const std::wstring &dir) { ini_set(game_key(), game().key_holds_folder ? dir : game_in(dir)); }
 
 bool exists(const std::wstring &p) { return GetFileAttributesW(p.c_str()) != INVALID_FILE_ATTRIBUTES; }
 
 // hayabusa.ini next to the game programs: the shown game's section and the keys every game shares (shared/hayabusa_ini.h)
 // The settings pages change these, not the files: hayabusa.ini and the graphics card preference are written only when
 // the player saves (the user, 2026-10-22). game_ini / gpu_preference give the page's value (changed or saved).
-const char *ini_section() { return ng04() ? "ng04" : "black"; } // the shown game's section
+const char *ini_section() { return game().section; } // the shown game's section
 // A key's changes are kept by section, so switching the game shown keeps each game's own (the global keys under "")
 std::string pending_section(const char *key) { return hini::is_global(key) ? "" : ini_section(); }
 bool unsaved()
@@ -116,7 +132,10 @@ Str checked_text(install::Edition e)
                     {install::Edition::BasicX2, Str::GameCheckedBasic},  {install::Edition::Us, Str::GameCheckedUs},
                     {install::Edition::JapanKorea, Str::GameCheckedJk}, {install::Edition::Europe, Str::GameCheckedEu},
                     {install::Edition::Ng04, Str::GameCheckedNg04},     {install::Edition::Ng04Europe, Str::GameCheckedNg04Eu},
-                    {install::Edition::Ng04JpDemo, Str::GameCheckedNg04JpDemo}};
+                    {install::Edition::Ng04JpDemo, Str::GameCheckedNg04JpDemo}, {install::Edition::Ultimate, Str::GameCheckedUltimate},
+                    {install::Edition::Doa3, Str::GameCheckedDoa3},     {install::Edition::Doa3Europe, Str::GameCheckedDoa3Eu},
+                    {install::Edition::Doa3Japan, Str::GameCheckedDoa3Jp}, {install::Edition::Doa3Asia, Str::GameCheckedDoa3As},
+                    {install::Edition::Xtreme, Str::GameCheckedXtreme}};
     for (const auto &c : kChecked)
         if (c.edition == e) return c.text;
     return Str::GameChecked;
@@ -171,7 +190,7 @@ void write_gpu_preference(int v) // 2 high performance, 1 power saving, 0 let Wi
         return;
     wchar_t s[32];
     swprintf(s, 32, L"GpuPreference=%d;", v);
-    for (int m = 0; m < 2; m++) // one setting for both games' programs
+    for (int m = 0; m < kGameCount; m++) // one setting for every game's program (a global setting, docs/37)
         RegSetValueExW(k, game_exe_of(m).c_str(), 0, REG_SZ, (const BYTE *)s, (DWORD)((wcslen(s) + 1) * sizeof(wchar_t)));
     RegCloseKey(k);
 }
@@ -187,7 +206,7 @@ void carry_over_gpu_preference()
     wchar_t old[64] = L"";
     DWORD size = sizeof old - sizeof(wchar_t), type;
     if (!RegQueryValueExW(k, (g.dir + L"\\Ninja Gaiden Black Any.exe").c_str(), nullptr, &type, (BYTE *)old, &size) && type == REG_SZ)
-        for (int m = 0; m < 2; m++) {
+        for (int m = 0; m < kGameCount; m++) {
             wchar_t cur[64];
             DWORD n = sizeof cur;
             if (RegQueryValueExW(k, game_exe_of(m).c_str(), nullptr, nullptr, (BYTE *)cur, &n) == ERROR_FILE_NOT_FOUND)
@@ -197,13 +216,16 @@ void carry_over_gpu_preference()
 }
 
 // Windows' per-program graphics preference for the game (the game sets "high performance" on its first run): the
-// selected game's program, else the other's (set when only that one has run)
+// selected game's program, else another's (set when only that one has run)
 int gpu_preference_saved()
 {
     HKEY k;
     if (RegOpenKeyExW(HKEY_CURRENT_USER, L"Software\\Microsoft\\DirectX\\UserGpuPreferences", 0, KEY_QUERY_VALUE, &k)) return -1;
     int pref = -1;
-    for (int m : {ng04() ? 1 : 0, ng04() ? 0 : 1}) {
+    std::vector<int> order = {g.module};
+    for (int m = 0; m < kGameCount; m++)
+        if (m != g.module) order.push_back(m);
+    for (int m : order) {
         wchar_t v[64] = L"";
         DWORD size = sizeof v - sizeof(wchar_t), type;
         if (RegQueryValueExW(k, game_exe_of(m).c_str(), nullptr, &type, (BYTE *)v, &size)) continue;

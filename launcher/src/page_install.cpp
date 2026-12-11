@@ -68,12 +68,12 @@ void Painter::install_page()
     button(kHitDefaultPath, {c2.right - 256, y2 + 1, c2.right - 146, y2 + 31}, S(Str::DefaultPath), false, [] { if (!installing()) set_game_folder(default_game_folder()); }, !busy && !is_default);
     button(kHitPickGame, {c2.right - 136, y2 + 1, c2.right - 20, y2 + 31}, S(Str::Change), false, [] { choose_existing(); }, !busy);
     text(!have ? std::wstring(S(Str::NotInstalledHere))
-               : g.game_other ? std::wstring(S(ng04() ? Str::GameIsBlack : Str::GameIsNg04))
+               : g.game_other ? std::wstring(S(kGames[first_game(games_of(g.game_edition))].is_this))
                : g.game_ok ? std::wstring(S(checked_text(g.game_edition)))
                           : std::wstring(S(Str::GameWrong)) + fault_text(g.game_check),
          {c2.left + 26, y2 + 36, c2.right - 20, y2 + 64}, 12.5f, !have ? kAsh : g.game_ok ? kGold : kBlood);
 
-    if (!ng04()) return;
+    if (game().extra != Extra::HurricanePacks) return; // Dead or Alive Ultimate's update card: docs/37 5.4
     // Ninja Gaiden 2004: the Hurricane Packs (optional; they bring the 1.06 update)
     if (!g.dlc_read) {
         g.dlc = install::dlc_status(save_hdd());

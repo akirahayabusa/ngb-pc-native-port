@@ -12,15 +12,18 @@ std::wstring save_hdd()
     if (h.size() < 2 || (h[1] != L':' && h[0] != L'\\')) h = g.dir + L"\\" + h;
     return h;
 }
-std::wstring backup_root() { return g.dir + (ng04() ? L"\\savedata_backups_ng2004" : L"\\savedata_backups"); }
-bool game_running() { return FindWindowW(L"BlackLoaderWindow", nullptr) != nullptr; } // the game's window class (d3d/host.cpp)
+// Each game's backups: Ninja Gaiden's folders as before, Dead or Alive's by saves title (as its launcher kept them)
+std::wstring backup_root() { return g.dir + L"\\" + (game().backups ? std::wstring(game().backups) : L"savedata_backups\\" + saves_title()); }
+// Whether a game runs: its window class (d3d/host.cpp; every game program's). Never while a picture is drawn (--snap): the
+// pictures are compared with the earlier ones, and a test run of another game (the Dead or Alive checks) would show its note.
+bool game_running() { return !g.snapping && FindWindowW(L"BlackLoaderWindow", nullptr) != nullptr; }
 void open_folder(const std::wstring &dir) { ShellExecuteW(g.hwnd, L"open", dir.c_str(), nullptr, nullptr, SW_SHOWNORMAL); }
 
 void refresh_saves()
 {
     g.slots = saves::slots(saves::our_root(save_hdd()));
     g.same_number.clear(); // 2004 names its saves "SAVE GAME NO01": how it files them is not checked here
-    if (!ng04()) g.same_number = saves::same_number(g.slots);
+    if (game().same_number) g.same_number = saves::same_number(g.slots);
     g.dup_rows.clear();
     for (auto &grp : g.same_number)
         for (saves::Slot &sl : grp) {

@@ -2,10 +2,8 @@
 // this list and strings.cpp the texts a table, so a name and its texts cannot come apart (docs/33 stage 4: they were
 // two lists matched by position). Runs the code counts on (Str::NavStart + page, Str::InA + input) are in order here.
 
-X(WindowTitle, L"忍者龙剑传 黑之章 · PC 原生移植 启动器",
-  L"Ninja Gaiden Black · native PC port launcher")
-X(WindowTitleNg04, L"忍者龙剑传（2004）· PC 原生移植 启动器",
-  L"Ninja Gaiden (2004) · native PC port launcher")
+X(WindowTitle, L"隼龙 · 初代 Xbox 合集", // the product (docs/37 §16); the window title adds the game shown
+  L"Hayabusa OG Xbox Collection")
 X(Edition, L"PC 原生移植",
   L"Native PC port")
 X(NavStart, L"开始游戏",
@@ -1147,3 +1145,153 @@ X(HelpMoveFlash, L"默认开启，和原版一样。\n\n"
     L"Black and NG2004.")
 X(SpaceUnknown, L"将安装到下方的游戏安装路径 · 需要 %.1f GB · 可用空间未知",
   L"Installs to the game folder below · %.1f GB needed · free space unknown") // %.1f GB needed, free space unknown (the system gave none: Wine on some Linux mounts)
+
+// ---- Dead or Alive (its port's launcher 1.1.0, docs/37 §18 5.4): the names only it has. Its wording of names both
+// launchers have is in strings_doa.inc.
+X(PadHintPlayer,
+  L"玩家 %d 的手柄（下面列表里的 %dP）。左边是游戏收到的按钮，右边选由手柄的哪个按钮触发；十字键与摇杆不能改。",
+  L"Player %d\u2019s controller (%dP in the list below). Left: the button the game gets; right: the controller button that presses it. Not the D-pad and sticks.")
+X(TabDoa1, L"DOA1U", L"DOA1U")
+X(TabDoa2, L"DOA2U", L"DOA2U")
+X(TabDoa3, L"DOA3", L"DOA3")
+X(TabDoax, L"DOAX", L"DOAX")
+X(NameDoa1, L"死或生 1 终极版", L"DEAD OR ALIVE 1 ULTIMATE")
+X(NameDoa2, L"死或生 2 终极版", L"DEAD OR ALIVE 2 ULTIMATE")
+X(NameDoa3, L"死或生 3", L"DEAD OR ALIVE 3")
+X(NameDoax, L"死或生 沙滩排球", L"DOA XTREME BEACH VOLLEYBALL")
+X(SubDoa1, L"PC 原生移植 · 初代的终极版，4:3 画面", L"Native PC port · the first game, remastered; a 4:3 picture")
+X(SubDoa2, L"PC 原生移植 · 本地对战，每个手柄一位玩家", L"Native PC port · local versus, a controller for each player")
+X(SubDoa3, L"PC 原生移植 · 单人与双打，13 个场地", L"Native PC port · single and tag battles over 13 stages")
+X(SubDoax, L"PC 原生移植 · 沙滩排球与岛上假期", L"Native PC port · beach volleyball and a holiday on the island")
+X(ImageOther,
+  L"这是另一作的镜像：已切换到那一作，装到它自己的文件夹。",
+  L"This image is another game's: the launcher changed to that game, to install it into its own folder.")
+X(ImageUnknown,
+  L"是 Xbox 镜像，但不是支持的版本：支持美版零售原版光盘和《死或生 3》欧、日、亚洲版（其他版本、改过的镜像都不行）",
+  L"An Xbox image, but not a supported one: the original US retail discs and Dead or Alive 3's European, Japanese and Asian ones are (not other versions or modified images)")
+X(GameCheckedUltimate, L"已核对：死或生 终极版（1 与 2 都能玩）", L"Checked: Dead or Alive Ultimate (both 1 and 2)")
+X(GameCheckedDoa3, L"已核对：死或生 3（美版）", L"Checked: Dead or Alive 3 (US)")
+X(GameCheckedDoa3Eu, L"已核对：死或生 3（欧版，存档单独存放）", L"Checked: Dead or Alive 3 (Europe; its saves are its own)")
+X(GameCheckedDoa3Jp,
+  L"已核对：死或生 3（日版，和美版共用存档）",
+  L"Checked: Dead or Alive 3 (Japan; saves shared with the US disc)")
+X(GameCheckedDoa3As, L"已核对：死或生 3（亚洲版，和美版共用存档）", L"Checked: Dead or Alive 3 (Asia; saves shared with the US disc)")
+X(GameCheckedXtreme, L"已核对：死或生 沙滩排球（美版）", L"Checked: Dead or Alive Xtreme Beach Volleyball (US)")
+X(AllGames, L"四作一览", L"The four games")
+X(StateInstalled, L"已安装", L"Installed")
+X(AspectNote,
+  L"1 终极版是 4:3 的游戏，这里选什么都按 4:3 显示",
+  L"1 Ultimate is a 4:3 game and shown so whatever is chosen here")
+X(LangDefault, L"默认", L"default")
+X(TabPlayer1, L"1P 键盘", L"1P keys")
+X(TabPlayer2, L"2P 键盘", L"2P keys")
+X(PortsCard, L"手柄分配", L"Controller ports")
+X(PortsEach, L"每个手柄一位玩家", L"A player each")
+X(PortsOne, L"都控制玩家 1", L"All are player 1")
+X(ImportCard, L"从别处导入存档", L"Import saves")
+X(ImportNote,
+  L"选一个放着本作存档的文件夹：以前的 savedata，或 Xbox 硬盘里解出的文件夹。",
+  L"Choose a folder with this game's saves: an earlier savedata folder, or one taken from an Xbox hard disk.")
+X(ImportNone, L"这个文件夹里没有本作的存档。", L"There are no saves of this game in that folder.")
+X(AboutNgLabel, L"忍者龙剑传", L"Ninja Gaiden")
+X(HelpImportCard,
+  L"把另一个文件夹里本作的存档拿来用。可以选：以前用过的 savedata 文件夹，或里面有 UDATA 的文件夹。只导入左上角选中的这一作（1 终极版和 2 终极版一起）。\n"
+  L"\n"
+  L"从实机或 xemu 取出的存档可以复制进来，但游戏会用主机的密钥检查存档，别的主机做的存档可能会显示损坏。",
+  L"Takes this game's saves from another folder: an earlier savedata folder, or a folder with UDATA in it."
+  L" Only the game chosen at the top left (1 and 2 Ultimate together).\n"
+  L"\n"
+  L"Saves taken from a console or from xemu can be copied in, but the games check them with the console's "
+  L"key: saves made on another console may show as damaged.")
+X(HelpPorts,
+  L"下面列出现在接着的手柄和它们是几 P，按一下手柄上的键，对应的那一行会亮。\n\n"
+  L"怎么分：Xbox 类手柄在前，PS、Switch 和其他手柄在后，依次是 1P、2P、3P、4P。游戏中途接上的手柄拿空着的最小号码；拔掉的位置空出来，其他人不变，再插回来会补上。\n\n"
+  L"「交换 1P / 2P」：第一个手柄当 2P，第二个当 1P。只有一个手柄时，它就是 2P，1P 用键盘。\n\n"
+  L"「都控制玩家 1」：所有手柄都按玩家 1 的按钮。\n\n"
+  L"键盘的两位玩家（1P 和 2P）始终有效，不受这里影响，所以一个手柄加键盘也能两个人玩。",
+  L"Below are the controllers connected now and whose they are; press a button and its line lights up.\n\n"
+  L"The rule: Xbox-type controllers first, then PlayStation, Switch and others, as players 1, 2, 3 and 4. One plugged in during a game takes the lowest free number; "
+  L"unplugged, its place is free and the others stay, and plugged in again it fills it.\n\n"
+  L"“Swap 1P / 2P”: the first controller is player 2, the second player 1. A single controller is then player 2, with player 1 on the keyboard.\n\n"
+  L"“All are player 1”: every controller presses player 1’s buttons.\n\n"
+  L"The keyboard’s two players are always there, whatever is chosen, so one controller and the keyboard are enough for two.")
+X(TabPad, L"%dP 手柄", L"%dP pad")
+X(PadHintOff,
+  L"下面选了「都控制玩家 1」，玩家 %d 的手柄设置现在不起作用。",
+  L"“All are player 1” is chosen below: player %d\u2019s controller settings have no effect now.")
+X(PadSwap, L"交换 1P / 2P", L"Swap 1P / 2P")
+X(PadSwapped, L"已交换（点一下换回）", L"Swapped (click: back)")
+X(PadsNone,
+  L"没有接手柄。接上后会显示在这里，按键时会亮。",
+  L"No controller connected. One plugged in shows here and lights up when pressed.")
+X(PadXbox, L"Xbox 手柄", L"Xbox controller")
+X(PadExtra, L"超过四个，不用", L"more than four: not used")
+X(PadTry, L"按一下试试", L"press a button")
+X(PadStick, L"摇杆", L"stick")
+X(VoiceSwitch, L"语音聊天", L"Voice chat")
+X(VoiceNote,
+  L"电脑的麦克风和扬声器当 Xbox 耳机用，联网对战时和对手说话。没有麦克风时游戏当作没插耳机。",
+  L"The PC’s microphone and speakers as the Xbox headset, to talk with opponents online. Without a microphone the game sees no headset.")
+X(VoiceMicRow, L"麦克风", L"Microphone")
+X(VoiceOutRow, L"语音输出", L"Voice output")
+X(VoiceDefaultDev, L"Windows 默认（通信设备）", L"Windows default (communications)")
+X(UpnpRow, L"自动开端口（UPnP）", L"Open the port (UPnP)")
+X(UpnpNote,
+  L"联网时请路由器把 Xbox Live 端口转到这台电脑，异地对手更容易连进来。路由器不支持时没有影响。",
+  L"Asks the router to forward Xbox Live’s port here while online, so opponents elsewhere reach you; harmless without UPnP.")
+X(NgImport, L"从黑之章导入", L"From Black")
+X(AskNgImportTitle, L"从黑之章导入主机？", L"Import the console from Ninja Gaiden Black?")
+X(AskNgImport,
+  L"选《忍者龙剑传 黑之章》移植版的文件夹（或它的 savedata 存档文件夹）。那里注册过 Insignia 的主机和账号会复制到这里的存档目录，Xbox Live 仪表盘也一起复制（这里还没有时）。黑之章那边的文件不会改动。\n\n复制后两边是同一台主机：不要同时在黑之章和死或生里联网，否则会被 Insignia 互相挤下线。",
+  L"Choose the Ninja Gaiden Black port\u2019s folder (or its savedata folder). The console and accounts registered there with Insignia are copied into this save folder, and the Xbox Live dashboard too when there is none here. Nothing there is changed.\n\nBoth are then the same console: do not play online in Ninja Gaiden Black and Dead or Alive at the same time, or Insignia signs one out.")
+X(NgImportNone,
+  L"那个文件夹里没有黑之章的主机（找不到 online_eeprom.bin 和 online_accounts.bin）",
+  L"No Ninja Gaiden Black console there (no online_eeprom.bin and online_accounts.bin)")
+X(NgImportFailed, L"复制失败：存档目录写不进去", L"Could not copy: the save folder cannot be written")
+X(TuRow, L"游戏更新", L"Title update")
+X(TuCard, L"游戏更新（可选）", L"Title update (optional)")
+X(TuSource, L"更新包", L"Update")
+X(TuInstall, L"安装更新", L"Install")
+X(TuExport, L"导出", L"Export")
+X(TuNone, L"未安装：运行光盘原版", L"Not installed: the disc’s programs run")
+X(TuHave, L"已安装：1、2 Ultimate 更新版", L"Installed: 1 and 2 Ultimate’s update")
+X(TuOther, L"硬盘上的更新不是已知版本，不会运行", L"The update on the disk is another build: it does not run")
+X(TuDone, L"更新已安装。开始游戏时会自动运行更新版。", L"Installed. The game now starts with the update.")
+X(TuFailed, L"安装失败：", L"Could not install: ")
+X(TuExported,
+  L"已导出到 %s，别的玩家在「更新包」选这个文件夹即可安装",
+  L"Exported to %s: another player chooses that folder as the update and installs")
+X(TuExportFailed, L"导出失败：%s", L"Could not export: %s")
+X(HelpTu,
+  L"《死或生 Ultimate》的游戏更新：1、2 Ultimate 各一个更新版程序，是 Insignia 联网要求的版本。\n\n"
+  L"装了：开始游戏时自动运行更新版，单机也一样。没装：运行光盘原版，可以正常单机游玩；登录 Insignia 时游戏会要求先更新。\n\n"
+  L"安装有两种方式：\n"
+  L"· 在游戏里登录 Insignia，游戏提示更新时按 A，自动下载安装（和真机一样）。\n"
+  L"· 在这里安装：点「选择…」，选别的玩家用「导出」做出的「Dead or Alive Ultimate Update」文件夹"
+  L"（也可以选另一个 Xbox 硬盘里的 TDATA\\54430006 或其中的 $u），再点「安装更新」。安装前会核对两个程序的 SHA-256，不是这个版本不会装。\n\n"
+  L"更新装在存档所在的 Xbox 硬盘（TDATA\\54430006\\$u），两张光盘共用。\n\n"
+  L"「导出」：把装好的更新复制到一个文件夹，给别的玩家安装。\n"
+  L"「卸载内容」：删掉更新，之后运行光盘原版；随时可以再装回来。",
+  L"Dead or Alive Ultimate’s title update: an updated program for each of 1 and 2 Ultimate, the build Insignia asks for.\n\n"
+  L"Installed: the game starts with the update, offline too. Not installed: the disc’s programs run, fine for playing on your own; "
+  L"signing in to Insignia then asks for the update first.\n\n"
+  L"Two ways to install it:\n"
+  L"· In the game: sign in to Insignia and press A when it asks for the update; it downloads and installs, as on the console.\n"
+  L"· Here: press “Choose…” and choose the “Dead or Alive Ultimate Update” folder another player made with Export "
+  L"(or TDATA\\54430006 of another Xbox hard disk, or the $u in it), then press Install. Both programs’ SHA-256 are checked first; "
+  L"another build is not installed.\n\n"
+  L"The update goes onto the Xbox hard disk with the saves (TDATA\\54430006\\$u), for both discs.\n\n"
+  L"Export: the installed update copied into a folder, for another player to install.\n"
+  L"Uninstall: the update deleted; the disc’s programs run again. It can be installed again at any time.")
+
+// ---- the merged launcher (docs/37 §2, §16)
+X(SeriesNg, L"忍者龙剑传", L"Ninja Gaiden")
+X(SeriesDoa, L"死或生", L"Dead or Alive")
+X(GameNameBlack, L"忍者龙剑传 黑之章", L"Ninja Gaiden Black")
+X(GameNameNg04, L"忍者龙剑传（2004）", L"Ninja Gaiden (2004)")
+X(GameIsDoaU, L"这是死或生 终极版：请在左上角切换到「DOA1U」或「DOA2U」",
+  L"This is Dead or Alive Ultimate: switch to DOA1U or DOA2U at the top left")
+X(GameIsDoa3, L"这是死或生 3：请在左上角切换到「DOA3」",
+  L"This is Dead or Alive 3: switch to DOA3 at the top left")
+X(GameIsDoax, L"这是死或生 沙滩排球：请在左上角切换到「DOAX」",
+  L"This is Dead or Alive Xtreme Beach Volleyball: switch to DOAX at the top left")

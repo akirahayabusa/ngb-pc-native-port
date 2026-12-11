@@ -38,17 +38,17 @@ void Painter::start_toggle(const StartToggle &t, D2D1_RECT_F f)
 void Painter::start_page()
 {
     const float x = kNavW + 56;
-    text(ng04() ? L"NINJA GAIDEN  \x00B7  NATIVE PC PORT" : L"NINJA GAIDEN BLACK  \x00B7  NATIVE PC PORT", {x, 104, x + 600, 126}, 12.5f, kGold, 1.0f,
+    text(game().kicker, {x, 104, x + 600, 126}, 12.5f, kGold, 1.0f,
          DWRITE_FONT_WEIGHT_SEMI_BOLD, L"Segoe UI", DWRITE_TEXT_ALIGNMENT_LEADING, 2.6f);
     // the title with a soft shadow (the website's h1: text-shadow 0 2px 20px #000)
     for (int i = 0; i < 3; i++)
-        text(S(ng04() ? Str::TitleNg04 : Str::Title), {x + 1.0f + i, 132.0f + 2 + i, x + 760, 196.0f + 2 + i}, 46, 0x000000, 0.28f,
+        text(S(game().title), {x + 1.0f + i, 132.0f + 2 + i, x + 760, 196.0f + 2 + i}, 46, 0x000000, 0.28f,
              DWRITE_FONT_WEIGHT_BLACK, title_font());
-    text(S(ng04() ? Str::TitleNg04 : Str::Title), {x, 132, x + 760, 196}, 46, kBone, 1.0f, DWRITE_FONT_WEIGHT_BLACK, title_font());
+    text(S(game().title), {x, 132, x + 760, 196}, 46, kBone, 1.0f, DWRITE_FONT_WEIGHT_BLACK, title_font());
     // the subtitle and the not-ready note cross the 2004 key art's logo: a shadow like the title's, and a dark plate
     for (int i = 0; i < 2; i++)
-        text(S(ng04() ? Str::SubtitleNg04 : Str::Subtitle), {x + 1.0f + i, 201.0f + i, x + 761 + i, 229.0f + i}, 17, 0x000000, 0.55f);
-    text(S(ng04() ? Str::SubtitleNg04 : Str::Subtitle), {x, 200, x + 760, 228}, 17, kAsh);
+        text(S(game().subtitle), {x + 1.0f + i, 201.0f + i, x + 761 + i, 229.0f + i}, 17, 0x000000, 0.55f);
+    text(S(game().subtitle), {x, 200, x + 760, 228}, 17, kAsh);
 
     // the start button
     bool ready = exists(game_exe()) && exists(g.game) && !g.game_other;

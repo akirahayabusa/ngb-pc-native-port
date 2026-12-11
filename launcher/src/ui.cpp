@@ -136,25 +136,22 @@ void paint()
         g.rt->SetDpi(dpi, dpi);
         g.rt->SetTextAntialiasMode(D2D1_TEXT_ANTIALIAS_MODE_GRAYSCALE);
     }
-    static ID2D1Bitmap *hero, *hero_ng04, *texture, *pay[2];
+    static ID2D1Bitmap *hero[kGameCount], *texture, *pay[2];
     static ID2D1RenderTarget *made_for;
     if (made_for != g.rt) {
-        release(hero);
-        release(hero_ng04);
+        for (auto &b : hero) release(b);
         release(texture);
         for (auto &b : pay) release(b);
-        hero = to_bitmap(g.rt, g.hero_src);
-        hero_ng04 = to_bitmap(g.rt, g.hero_ng04_src);
+        for (int i = 0; i < kGameCount; i++) hero[i] = to_bitmap(g.rt, g.hero_src[i]);
         texture = to_bitmap(g.rt, g.texture_src);
         for (int i = 0; i < 2; i++) pay[i] = to_bitmap(g.rt, g.pay_src[i]);
         made_for = g.rt;
     }
     g.rt->BeginDraw();
-    Painter p{g.rt, g.module == 1 && hero_ng04 ? hero_ng04 : hero, texture, pay};
+    Painter p{g.rt, hero[g.module] ? hero[g.module] : hero[kBlack], texture, pay}; // no art of its own: Black's
     p.draw();
     if (g.rt->EndDraw() == D2DERR_RECREATE_TARGET) {
-        release(hero);
-        release(hero_ng04);
+        for (auto &b : hero) release(b);
         release(texture);
         for (auto &b : pay) release(b);
         release(g.rt);
@@ -169,10 +166,11 @@ int hit_at(float x, float y)
     return -1;
 }
 
-// The window's title: the game shown (Black | 2004) in the language chosen
+// The window's title: the product and the game shown (docs/37 §16), in the language chosen
+std::wstring window_title() { return std::wstring(S(Str::WindowTitle)) + L" \x2014 " + S(game().name); }
 void update_title()
 {
-    if (g.hwnd) SetWindowTextW(g.hwnd, S(ng04() ? Str::WindowTitleNg04 : Str::WindowTitle));
+    if (g.hwnd) SetWindowTextW(g.hwnd, window_title().c_str());
 }
 
 void open_list(int id)
@@ -345,7 +343,7 @@ void Painter::background()
         gradient({0, 0, kW, kH}, {0, 0}, rgb(kInk, 0.80f), {0, kH}, rgb(kInk, 0.92f));
     }
     if (hero) { // the key art at the top right, fading into the page on the left and at the bottom
-        D2D1_RECT_F r = {kW - 900, 0, kW, 450};
+        D2D1_RECT_F r = {kW - 900, 0, kW, game().hero_h};
         rt->DrawBitmap(hero, r, 0.62f, D2D1_BITMAP_INTERPOLATION_MODE_LINEAR);
         gradient({r.left, r.top, r.left + 420, r.bottom}, {r.left, 0}, rgb(kInk, 1.0f), {r.left + 420, 0}, rgb(kInk, 0.0f));
         gradient({r.left, r.bottom - 200, r.right, r.bottom}, {0, r.bottom - 200}, rgb(kInk, 0.0f), {0, r.bottom}, rgb(kInk, 0.88f));
@@ -358,27 +356,41 @@ void Painter::nav()
 {
     fill({0, 0, kNavW, kH}, 0x16141a, 0.94f);
     fill({kNavW - 1, 0, kNavW, kH}, kInk3);
-    // brand
-    if (zh_font())
-        text(L"\x5FCD\x8005\x9F99\x5251\x4F20", {28, 30, kNavW - 12, 72}, 30, kBone, 1.0f, DWRITE_FONT_WEIGHT_BLACK, zh_font());
+    // brand: the series, then the game in it
+    const SeriesInfo &se = series();
+    if (se.zh_name && zh_font())
+        text(se.zh_name, {28, 24, kNavW - 12, 64}, 30, kBone, 1.0f, DWRITE_FONT_WEIGHT_BLACK, zh_font());
     else
-        text(L"NINJA GAIDEN", {28, 30, kNavW - 12, 72}, 26, kBone, 1.0f, DWRITE_FONT_WEIGHT_BLACK, L"Segoe UI");
-    text(ng04() ? L"NINJA GAIDEN" : L"NINJA GAIDEN BLACK", {29, 74, kNavW - 12, 94}, 11.5f, kGold, 1.0f,
+        text(se.latin_name, {28, 24, kNavW - 4, 64}, se.latin_size, kBone, 1.0f, DWRITE_FONT_WEIGHT_BLACK, L"Segoe UI");
+    text(game().brand, {29, 64, kNavW - 12, 82}, 11.5f, kGold, 1.0f,
          DWRITE_FONT_WEIGHT_SEMI_BOLD, L"Segoe UI", DWRITE_TEXT_ALIGNMENT_LEADING, 2.2f);
-    // the game: Black | 2004
-    for (int i = 0; i < 2; i++) {
-        D2D1_RECT_F r = {28.0f + i * 92, 100, 28.0f + i * 92 + 88, 124};
+    // the series (both always: the other's install page is a click away, docs/37 §2)
+    for (int i = 0; i < kSeriesCount; i++) {
+        D2D1_RECT_F r = {28.0f + i * 92, 90, 28.0f + i * 92 + 88, 112};
+        bool on = game().series == i, hov = g.hover == kHitSeries + i;
+        g_hits.push_back({kHitSeries + i, r, [i] { switch_series(i); }});
+        if (on) fill(r, kGold, 0.10f, 11);
+        stroke(r, on ? kGold : kInk3, on ? 0.8f : 1.0f, 11);
+        text(S(kSeries[i].tab), r, 12, on || hov ? kBone : kAsh, 1.0f,
+             on ? DWRITE_FONT_WEIGHT_SEMI_BOLD : DWRITE_FONT_WEIGHT_NORMAL, nullptr, DWRITE_TEXT_ALIGNMENT_CENTER);
+    }
+    // its games, two to a row (Ninja Gaiden: Black | 2004; Dead or Alive: 1U 2U / 3 X)
+    for (int i = 0, n = 0; i < kGameCount; i++) {
+        if (kGames[i].series != game().series) continue;
+        const float bx = 28.0f + (n % 2) * 92, by = 120.0f + (n / 2) * 28;
+        n++;
+        D2D1_RECT_F r = {bx, by, bx + 88, by + 24};
         bool on = g.module == i, hov = g.hover == kHitModule + i;
         g_hits.push_back({kHitModule + i, r, [i] { switch_module(i); }});
         if (on) fill(r, kBlood, 0.16f, 3);
         stroke(r, on ? kBlood : kInk3, on ? 0.9f : 1.0f, 3);
-        text(S(i ? Str::ModuleNg04 : Str::ModuleBlack), r, 12.5f, on || hov ? kBone : kAsh, 1.0f,
+        text(S(kGames[i].tab), r, 12.5f, on || hov ? kBone : kAsh, 1.0f,
              on ? DWRITE_FONT_WEIGHT_SEMI_BOLD : DWRITE_FONT_WEIGHT_NORMAL, nullptr, DWRITE_TEXT_ALIGNMENT_CENTER);
     }
-    fill({28, 138, 64, 140}, kBlood);
-    // pages
+    fill({28, 182, 64, 184}, kBlood);
+    // pages (where they start: the same for both series, under Dead or Alive's two rows of games)
     for (int i = 0; i < kPageCount; i++) {
-        D2D1_RECT_F r = {12, 160.0f + i * 50, kNavW - 13, 160.0f + i * 50 + 44};
+        D2D1_RECT_F r = {12, 196.0f + i * 48, kNavW - 13, 196.0f + i * 48 + 44};
         g_hits.push_back({i, r, [i] { show_page((Page)i); }});
         bool sel = g.page == i, hov = g.hover == i;
         if (sel) {
@@ -566,7 +578,7 @@ void Painter::help_panel()
     bool dlc = g.help == kHitHelpDlc;
     Str title = setting ? kSettingHelp[g.help - kHitHelpSet].label : image ? Str::FromImage : reg ? Str::RegisterTitle
               : dlc ? Str::DlcCard : Str::InstalledGame;
-    Str body_text = setting ? kSettingHelp[g.help - kHitHelpSet].help : image ? (ng04() ? Str::HelpFromImageNg04 : Str::HelpFromImage)
+    Str body_text = setting ? kSettingHelp[g.help - kHitHelpSet].help : image ? game().help_from_image
                   : reg ? Str::HelpRegister : dlc ? Str::HelpDlc : Str::HelpInstalled;
     const float pw = big ? 820.0f : 640.0f, ph = big ? 640.0f : 460.0f, px = (kW - pw) / 2, py = (kH - ph) / 2;
     D2D1_RECT_F p = {px, py, px + pw, py + ph};

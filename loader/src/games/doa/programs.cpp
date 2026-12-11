@@ -7,12 +7,13 @@
 //     the disc's two games (their install is one).
 // No wrong-game check (title_id 0): the port never had one for these, and Dead or Alive 3's discs have two title ids.
 #include "games/games.h"
+#include "port_files.h"
 
 #include <iterator>
 
 namespace {
 
-const char *const kLauncher = "Dead or Alive PC Launcher.exe";
+const char *const kLauncher = kLauncherFile; // shared/port_files.h
 
 std::string doa_not_found(const std::string &path, const std::string &err)
 {

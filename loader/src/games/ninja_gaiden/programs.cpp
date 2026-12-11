@@ -2,12 +2,13 @@
 // Ninja Gaiden.exe (2004, NGB_GAME 2), and 0, the old "Ninja Gaiden Black Any.exe" (still working when it is left in a
 // folder after an update), which runs whichever game it finds. Moved from main.cpp (docs/35 step 3 E); the messages as they were.
 #include "games/games.h"
+#include "port_files.h"
 
 #include <iterator>
 
 namespace {
 
-const char *const kLauncher = "Ninja Gaiden Black&2004 PC Launcher.exe";
+const char *const kLauncher = kLauncherFile; // shared/port_files.h
 constexpr uint32_t kTitleBlack = 0x5443000D, kTitleNg04 = 0x54430003; // Ninja Gaiden Black (not BLACK), Ninja Gaiden (2004)
 
 std::string any_not_found(const std::string &path, const std::string &err)

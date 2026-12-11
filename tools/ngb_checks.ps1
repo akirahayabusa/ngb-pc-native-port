@@ -91,8 +91,10 @@ try {
     }
     $l = "$work\launcher"
     New-Item -ItemType Directory -Force $l | Out-Null
-    Copy-Item -LiteralPath "$Bin\Ninja Gaiden Black&2004 PC Launcher.exe" $l
-    $exe = "$l\Ninja Gaiden Black&2004 PC Launcher.exe"
+    $name = 'Hayabusa OG Xbox Collection PC Launcher.exe' # docs/37 section 16; a build from before 2026-12-12: the old name
+    if (-not (Test-Path -LiteralPath "$Bin\$name")) { $name = 'Ninja Gaiden Black&2004 PC Launcher.exe' }
+    Copy-Item -LiteralPath "$Bin\$name" $l
+    $exe = "$l\$name"
     # Each picture: a page, and with -LauncherFull also what opens over the pages (every "?" panel, every confirmation,
     # every drop-down list on the pages that hold them, the pad tab): what a change to the launcher's clicks must keep
     $shots = [System.Collections.Generic.List[object]]::new()

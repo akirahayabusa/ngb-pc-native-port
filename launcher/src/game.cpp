@@ -15,7 +15,7 @@ void launch_game()
     std::wstring cmd = L"\"" + game_exe() + L"\" --hdd \"" + hdd + L"\" "; // display settings come from hayabusa.ini
     if (args.empty()) {
         CreateDirectoryW((g.dir + L"\\logs").c_str(), nullptr);
-        cmd += L"--log \"" + g.dir + L"\\logs\\" + kLogFile + L"\" ";
+        cmd += L"--log \"" + g.dir + L"\\logs\\" + game().log + L"\" ";
     } else {
         cmd += args + L" ";
     }
@@ -43,8 +43,9 @@ void check_game()
     g.game_check = exists(g.game) ? install::check_game(dir) : install::GameCheck{};
     g.game_ok = g.game_check.ok();
     g.game_edition = g.game_ok ? g.game_check.edition : install::Edition::None;
-    g.game_other = g.game_ok && install::is_ng04(g.game_edition) != ng04();
+    g.game_other = g.game_ok && !(games_of(g.game_edition) & 1u << g.module);
     if (g.game_other) g.game_ok = false;
+    saves::set_title(saves_title()); // Dead or Alive 3's European disc files its saves under a title of its own
 }
 
 // What a check found wrong, in the player's language
@@ -131,7 +132,7 @@ void set_image(const std::wstring &p)
     if (im.kind == install::ImageKind::NotXbox) g.status = S(Str::NotAnImage);
     else if (im.kind == install::ImageKind::DlcInstaller) g.status = S(Str::ImageIsDlc);
     else if (im.kind != install::ImageKind::Game) g.status = S(Str::ImageNotGame);
-    else if (install::is_ng04(im.check.edition) != ng04()) g.status = S(ng04() ? Str::GameIsBlack : Str::GameIsNg04);
+    else if (!(games_of(im.check.edition) & 1u << g.module)) g.status = S(kGames[first_game(games_of(im.check.edition))].is_this);
     else if (!im.check.ok()) {
         wchar_t b[256];
         swprintf(b, 256, S(Str::ImageBroken), fault_text(im.check).c_str());
@@ -221,8 +222,8 @@ void install_finished()
     if (g.worker.joinable()) g.worker.join();
     int st = g.prog.state;
     if (st == 2) {
-        g.game = g.dest + L"\\default.xbe";
-        ini_set(game_key(), g.game);
+        g.game = game_in(g.dest);
+        remember_game_folder(g.dest);
         g.status = S(Str::InstallDone);
         g.status_bad = false;
         g.offer_delete = true;
@@ -285,22 +286,26 @@ void clear_shader_cache()
 // The game folder ("Change"): where an install goes and where the game starts from
 void set_game_folder(const std::wstring &dir)
 {
-    g.game = dir + L"\\default.xbe";
-    ini_set(game_key(), g.game);
+    g.game = game_in(dir);
+    remember_game_folder(dir);
     set_dest(dir);
     g.checked_game.clear();
     check_game();
 }
 
-// The game shown (the switch under the brand): its folder, check, saves and install page
-void switch_module(int m)
+// The game shown (the switches under the brand): its folder, check, saves and install page. remember: launcher.ini keeps
+// the choice (not with --module, a test's)
+void switch_module(int m, bool remember)
 {
     if (m == g.module || installing()) return;
     g.module = m;
-    ini_set(L"module", m ? L"ng04" : L"black");
-    saves::set_title(m ? L"54430003" : L"5443000d");
+    g_text_doa = game().series == kSeriesDoa;
+    if (remember) {
+        ini_set(L"module", kGames[m].key);
+        ini_set(series().last_key, kGames[m].key);
+    }
     update_title();
-    g.game = ini_get(game_key(), (default_game_folder() + L"\\default.xbe").c_str());
+    g.game = saved_game();
     set_dest(folder_of(g.game));
     g.checked_game.clear();
     check_game();
@@ -316,6 +321,15 @@ void switch_module(int m)
     g.dlc_dir.clear();
     g.list_open = 0;
     g.help = 0;
+}
+
+// The series switch: the series' game shown last (launcher.ini), else its first
+void switch_series(int s)
+{
+    if (s == game().series) return;
+    int m = game_by_key(ini_get(kSeries[s].last_key).c_str());
+    if (kGames[m].series != s) m = kSeries[s].first;
+    switch_module(m, true);
 }
 
 // The title update on the 2004 hard disk by whose it is (install.cpp DlcStatus): the US disc's 1.06, the European 1.14

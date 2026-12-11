@@ -219,6 +219,7 @@ void write_hits()
 
 int snap(const wchar_t *out, int page)
 {
+    g.snapping = true;
     g.page = (Page)std::min(std::max(page, 0), kPageCount - 1);
     IWICBitmap *bmp = nullptr;
     ID2D1RenderTarget *rt = nullptr;
@@ -227,7 +228,7 @@ int snap(const wchar_t *out, int page)
     D2D1_RENDER_TARGET_PROPERTIES p = D2D1::RenderTargetProperties(
         D2D1_RENDER_TARGET_TYPE_DEFAULT, D2D1::PixelFormat(DXGI_FORMAT_B8G8R8A8_UNORM, D2D1_ALPHA_MODE_PREMULTIPLIED), 96, 96);
     if (FAILED(g.d2d->CreateWicBitmapRenderTarget(bmp, p, &rt))) return 1;
-    ID2D1Bitmap *hero = to_bitmap(rt, g.module == 1 && g.hero_ng04_src ? g.hero_ng04_src : g.hero_src), *texture = to_bitmap(rt, g.texture_src);
+    ID2D1Bitmap *hero = to_bitmap(rt, g.hero_src[g.module] ? g.hero_src[g.module] : g.hero_src[kBlack]), *texture = to_bitmap(rt, g.texture_src);
     ID2D1Bitmap *pay[2] = {to_bitmap(rt, g.pay_src[0]), to_bitmap(rt, g.pay_src[1])};
     rt->BeginDraw();
     Painter pt{rt, hero, texture, pay};
@@ -271,17 +272,17 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int show)
     std::wstring lang = ini_get(L"lang");
     if (lang.empty()) g_lang = PRIMARYLANGID(GetUserDefaultUILanguage()) == LANG_CHINESE ? Lang::Zh : Lang::En;
     else g_lang = lang == L"en" ? Lang::En : Lang::Zh;
-    g.module = ini_get(L"module") == L"ng04" ? 1 : 0;
+    g.module = game_by_key(ini_get(L"module").c_str());
+    g_text_doa = game().series == kSeriesDoa;
     carry_over_gpu_preference();
-    saves::set_title(ng04() ? L"54430003" : L"5443000d");
-    g.game = ini_get(game_key(), (default_game_folder() + L"\\default.xbe").c_str());
+    saves::set_title(saves_title());
+    g.game = saved_game();
     set_dest(folder_of(g.game)); // installs go to the game folder
     if (FAILED(D2D1CreateFactory(D2D1_FACTORY_TYPE_SINGLE_THREADED, &g.d2d)) ||
         FAILED(DWriteCreateFactory(DWRITE_FACTORY_TYPE_SHARED, __uuidof(IDWriteFactory), (IUnknown **)&g.dw)) ||
         FAILED(CoCreateInstance(CLSID_WICImagingFactory, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&g.wic))))
         return 1;
-    g.hero_src = load_jpeg(IDR_HERO);
-    g.hero_ng04_src = load_jpeg(IDR_HERO_NG04);
+    for (int i = 0; i < kGameCount; i++) g.hero_src[i] = load_jpeg(kGames[i].hero);
     g.texture_src = load_jpeg(IDR_TEXTURE);
     g.pay_src[0] = load_jpeg(IDR_PAY_WECHAT);
     g.pay_src[1] = load_jpeg(IDR_PAY_ALIPAY);
@@ -365,13 +366,11 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int show)
                      : !wcscmp(argv[i + 1], L"dlc")       ? kHitHelpDlc
                                                           : kHitHelpSet + _wtoi(argv[i + 1]);
         if (!wcscmp(argv[i], L"--game") && i + 1 < argc) { // with --snap: this game folder
-            g.game = std::wstring(argv[i + 1]) + L"\\default.xbe";
+            g.game = game_in(argv[i + 1]);
             set_dest(argv[i + 1]);
         }
         if (!wcscmp(argv[i], L"--module") && i + 1 < argc) { // with --snap; the saved choice stays as it was
-            std::wstring keep = ini_get(L"module", L"black");
-            switch_module(!wcscmp(argv[i + 1], L"ng04") ? 1 : 0);
-            ini_set(L"module", keep);
+            switch_module(game_by_key(argv[i + 1]), false);
         }
         if (!wcscmp(argv[i], L"--lang") && i + 1 < argc) g_lang = !wcscmp(argv[i + 1], L"en") ? Lang::En : Lang::Zh;
         if (!wcscmp(argv[i], L"--dup-pick") && i + 1 < argc) { // with --snap: row N's Remove pressed (its confirmation)
@@ -419,7 +418,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int show)
     RECT work;
     SystemParametersInfoW(SPI_GETWORKAREA, 0, &work, 0);
     int w = r.right - r.left, hgt = r.bottom - r.top;
-    g.hwnd = CreateWindowExW(0, wc.lpszClassName, S(ng04() ? Str::WindowTitleNg04 : Str::WindowTitle), style, work.left + std::max(0, (int)(work.right - work.left - w) / 2),
+    g.hwnd = CreateWindowExW(0, wc.lpszClassName, window_title().c_str(), style, work.left + std::max(0, (int)(work.right - work.left - w) / 2),
                              work.top + std::max(0, (int)(work.bottom - work.top - hgt) / 2), w, hgt, nullptr, nullptr, inst, nullptr);
     ShowWindow(g.hwnd, show);
     MSG m;

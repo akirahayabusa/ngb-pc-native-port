@@ -129,7 +129,14 @@ enum : unsigned {
     E_EU = 1u << 6,      // Ninja Gaiden Black's European release
     E_NG04EU = 1u << 7,  // Ninja Gaiden (2004)'s European disc
     E_NG04JPD = 1u << 8, // Ninja Gaiden (2004)'s Japanese shop demo
+    E_DOAU = 1u << 9,    // Dead or Alive Ultimate (either disc: 1 and 2)
+    E_DOA3 = 1u << 10,   // Dead or Alive 3: the US disc
+    E_DOA3EU = 1u << 11, // ... the European
+    E_DOA3JP = 1u << 12, // ... the Japanese
+    E_DOA3AS = 1u << 13, // ... the Asian
+    E_DOAX = 1u << 14,   // Dead or Alive Xtreme Beach Volleyball
     E_NGB_US_BASED = E_X21 | E_X21JP | E_BASICX2 | E_US,
+    E_NG04_ANY = E_NG04 | E_NG04EU | E_NG04JPD,
 };
 enum Need { Main, Bundled, Other, TitleUpdate };
 const struct {
@@ -152,6 +159,9 @@ const struct {
     {E_US, Edition::Us, L"US"},        {E_NG04, Edition::Ng04, L"NG2004"}, {E_JK, Edition::JapanKorea, L"Japan / Korea"},
     {E_EU, Edition::Europe, L"Europe"},        {E_NG04EU, Edition::Ng04Europe, L"NG2004 Europe"},
     {E_NG04JPD, Edition::Ng04JpDemo, L"NG2004 Japan demo"},
+    {E_DOAU, Edition::Ultimate, L"DOA Ultimate"}, {E_DOA3, Edition::Doa3, L"DOA3 US"},
+    {E_DOA3EU, Edition::Doa3Europe, L"DOA3 Europe"}, {E_DOA3JP, Edition::Doa3Japan, L"DOA3 Japan"},
+    {E_DOA3AS, Edition::Doa3Asia, L"DOA3 Asia"}, {E_DOAX, Edition::Xtreme, L"DOAX"},
 };
 
 // The programs an edition must have beside default.xbe, in the list's order, each once
@@ -182,7 +192,7 @@ Edition update_edition(const std::string &hash)
 }
 
 // Ninja Gaiden (2004)'s title updates (the list's TitleUpdate); bit: only one of that edition
-bool is_ng04_update(const std::string &hash, unsigned bit = ~0u)
+bool is_ng04_update(const std::string &hash, unsigned bit = E_NG04_ANY)
 {
     for (const auto &k : kKnown)
         if (k.need == TitleUpdate && hash == k.sha256 && (k.editions & bit)) return true;

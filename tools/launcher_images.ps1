@@ -7,7 +7,8 @@
 # edition: install.h Edition; fault: install.h Fault (0 a good copy)
 param([Parameter(Mandatory = $true)][string]$Bin, [Parameter(Mandatory = $true)][string[]]$Images, [string]$Out)
 $ErrorActionPreference = 'Stop'
-$launcher = Join-Path (Resolve-Path $Bin).Path 'Ninja Gaiden Black&2004 PC Launcher.exe'
+$launcher = Join-Path (Resolve-Path $Bin).Path 'Hayabusa OG Xbox Collection PC Launcher.exe' # docs/37 section 16
+if (-not (Test-Path -LiteralPath $launcher)) { $launcher = Join-Path (Resolve-Path $Bin).Path 'Ninja Gaiden Black&2004 PC Launcher.exe' } # a build from before
 $tmp = Join-Path $env:TEMP "ngb_images_$PID.txt"
 $lines = foreach ($img in $Images) {
     Remove-Item -LiteralPath $tmp -ErrorAction SilentlyContinue

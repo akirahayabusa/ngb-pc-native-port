@@ -1,5 +1,5 @@
 // The console's Xbox Live dashboard ready to run (dashboard.h). Its files are the player's own: C:\xodash (the program,
-// its media and sounds) and C:\fonts, copied once from the registered xemu hard disk image (black.ini online_hdd, read
+// its media and sounds) and C:\fonts, copied once from the registered xemu hard disk image (hayabusa.ini online_hdd, read
 // only) into the port's hard disk, and never shipped. Only the build the port has tables for runs (kProfileXod); any
 // other leaves the games' Live boxes answering Ⓐ as Ⓑ (ngb_livedash.cpp), as before.
 #include "sha256.h"

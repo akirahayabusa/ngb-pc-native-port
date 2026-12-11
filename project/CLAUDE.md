@@ -33,9 +33,9 @@ work\                符号表（functions_x21.csv）、反汇编等中间物（
 ```
 # 配置（只需一次；生成器 VS 15 2017 Win32，CMake 用路线 A 的便携版）
 "E:\games\emu\ninja gaiden black hurricane recomp\toolchain\cmake-4.4.4-windows-x86_64\bin\cmake.exe" -S ngb-recomp-native\loader -B build\ngb2 -G "Visual Studio 15 2017" -A Win32
-# 构建（输出 build\ngb2\RelWithDebInfo\：Ninja Gaiden Black.exe、Ninja Gaiden.exe（2004）、blackrt.dll、Ninja Gaiden Black&2004 PC Launcher.exe）
+# 构建（输出 build\ngb2\RelWithDebInfo\：Ninja Gaiden Black.exe、Ninja Gaiden.exe（2004）、hayabusa.dll、Ninja Gaiden Black&2004 PC Launcher.exe）
 "<同上 cmake.exe>" --build build\ngb2 --config RelWithDebInfo
-# 试玩：用户存档的副本 run\play\hdd_user，日志 run\play\black.log，额外参数透传
+# 试玩：用户存档的副本 run\play\hdd_user，日志 run\play\hayabusa.log，额外参数透传
 play.bat [--audio ac3 ...]
 # 发布包（对外操作，先问用户）
 powershell -File ngb-recomp-native\tools\make_release.ps1 -Bin build\ngb2\RelWithDebInfo
@@ -49,7 +49,7 @@ powershell -File ngb-recomp-native\tools\make_release.ps1 -Bin build\ngb2\RelWit
 
 ## 代码架构（`ngb-recomp-native/loader/`）
 
-- 产物：`black`（`stub/stub.c`，极小的 exe，在链接时预留 XBE 的地址范围）+ `blackrt.dll`（全部运行时）+ `launcher`（`../launcher/src/`，Win32 启动器：安装、存档重签、设置）。
+- 产物：`black`（`stub/stub.c`，极小的 exe，在链接时预留 XBE 的地址范围）+ `hayabusa.dll`（全部运行时）+ `launcher`（`../launcher/src/`，Win32 启动器：安装、存档重签、设置）。
 - `src/main.cpp`、`image.cpp`、`game_load.cpp`：按 SHA-256 识别 XBE（`build_profile.h` 列出支持的构建），把各段映射回原地址，接内核导入后跳到入口；`XLaunchNewImage` 时以同参数重启载入附带程序。
 - `src/hooks.cpp` + `*_functions.inc`：静态链接的 XDK 库（D3D8LTCG、DSOUND、XPP）按函数地址打跳转钩子换成 HLE。表由脚本生成，不要手改：
   `python -I ngb-recomp-native/tools/gen_ngb_tables.py work/functions_x21.csv ngb-recomp-native/loader/src/games/ngb`（附带程序用 `gen_aux_tables.py` → `src/auxtab/`）。

@@ -1,12 +1,12 @@
 # Packs a release zip: dist\ngb-hurricane-pc-<version>-win32.zip with one folder, NGB-Hurricane\, holding the
 # launcher (Ninja Gaiden Black&2004 PC Launcher.exe, the way in: it installs the game from the player's own image and
-# starts it), the game programs Ninja Gaiden Black.exe and Ninja Gaiden.exe (2004), blackrt.dll, README.md, README.en.md,
+# starts it), the game programs Ninja Gaiden Black.exe and Ninja Gaiden.exe (2004), hayabusa.dll, README.md, README.en.md,
 # the Chinese and English smoothness guides and LICENSE.txt (2.2.37.4-2.2.37.8 shipped without the READMEs: the guides'
 # line had replaced theirs; the file list is checked below). The launcher's background art is inside its
 # .exe and both programs carry the Dragon Sword icon (launcher/art: the exceptions to "no game assets", README, Legal).
 # The launcher installs the game into game\ inside that folder by default, where the game program also looks when it
-# is double-clicked; what the programs write stays there too (savedata\, black.ini, cache\). The script checks that
-# the game program has its icon (a build made with PORT_ICON empty has none). blackrt.pdb and blackrt.map go into a
+# is double-clicked; what the programs write stays there too (savedata\, hayabusa.ini, cache\). The script checks that
+# the game program has its icon (a build made with PORT_ICON empty has none). hayabusa.pdb and hayabusa.map go into a
 # separate -symbols zip, kept to read crash reports. seed\shader_seed.bin (tools\make_shader_seed.py) goes beside the
 # game program: the shaders made at the first start instead of as each area first shows them; check it before a
 # release with tools\make_shader_seed.py --check <a test run's cache\shaders>. seed\texture_pool.txt
@@ -39,9 +39,13 @@ $Bin = (Resolve-Path $Bin).Path
 # The game programs, one per game (2026-11-18; before: Ninja Gaiden Black Any.exe), and the launcher
 $games = @("$Bin\Ninja Gaiden Black.exe", "$Bin\Ninja Gaiden.exe")
 $launcher = "$Bin\Ninja Gaiden Black&2004 PC Launcher.exe"
-foreach ($f in $games + @($launcher, "$Bin\blackrt.dll")) { if (-not (Test-Path -LiteralPath $f)) { throw "missing ${f}: build first" } }
+foreach ($f in $games + @($launcher, "$Bin\hayabusa.dll")) { if (-not (Test-Path -LiteralPath $f)) { throw "missing ${f}: build first" } }
 $seed = "$root\seed\shader_seed.bin"
 if (-not (Test-Path $seed)) { throw "missing ${seed}: tools\make_shader_seed.py makes it" }
+# Each seed's shaders from the generator this build has (tools\shader_generator.py, project\docs\35 section 7b): a seed of
+# another generator gives a player's first start nothing, silently. Every seed folder that ships is listed here.
+& python -I "$root\tools\shader_generator.py" --check "$root\seed"
+if ($LASTEXITCODE -ne 0) { throw "a seed of another shader generator: make it again (tools\make_shader_seed.py)" }
 $texseed = "$root\seed\texture_pool.txt"
 if (-not (Test-Path $texseed)) { throw "missing ${texseed}: tools\make_texture_seed.py makes it" }
 $drawseed = "$root\seed\draw_states.bin"
@@ -78,7 +82,7 @@ $av = Get-MpComputerStatus -ErrorAction SilentlyContinue
 if ((Test-Path $mp) -and $av -and -not $av.AntivirusEnabled) {
     Write-Warning 'Windows Defender is turned off on this PC: the programs were not scanned'
 } elseif (Test-Path $mp) {
-    foreach ($f in @($launcher) + $games + @("$Bin\blackrt.dll")) {
+    foreach ($f in @($launcher) + $games + @("$Bin\hayabusa.dll")) {
         $r = & $mp -Scan -ScanType 3 -File $f -DisableRemediation | Out-String
         if ($r -notmatch 'found no threats') { throw "Windows Defender flags ${f}: rebuild it and pack again`n$r" }
     }
@@ -94,15 +98,15 @@ $stage = "$dist\_stage-$PID"
 $sym = "$stage-symbols"
 $out = "$stage\NGB-Hurricane"
 New-Item -ItemType Directory -Force $out, $sym | Out-Null
-Copy-Item -LiteralPath (@($launcher) + $games + @("$Bin\blackrt.dll", $seed, $texseed, $drawseed, $vshseed, $cputexseed)) $out
+Copy-Item -LiteralPath (@($launcher) + $games + @("$Bin\hayabusa.dll", $seed, $texseed, $drawseed, $vshseed, $cputexseed)) $out
 Copy-Item "$root\README.md", "$root\README.en.md" $out
 Copy-Item "$root\project\docs\18_Smoothness_Settings_CN.md" "$out\Smoothness-Settings-CN.md"
 Copy-Item "$root\project\docs\18_Smoothness_Settings_EN.md" "$out\Smoothness-Settings-EN.md"
 Copy-Item "$root\LICENSE" "$out\LICENSE.txt"
-Copy-Item "$Bin\blackrt.pdb", "$Bin\blackrt.map" $sym
+Copy-Item "$Bin\hayabusa.pdb", "$Bin\hayabusa.map" $sym
 
 # The package's file list, checked: a change to the copies above (2.2.37.4 lost the READMEs that way) stops here.
-$expected = @('blackrt.dll', 'cpu_textures.bin', 'draw_states.bin', 'LICENSE.txt', 'Ninja Gaiden Black&2004 PC Launcher.exe',
+$expected = @('hayabusa.dll', 'cpu_textures.bin', 'draw_states.bin', 'LICENSE.txt', 'Ninja Gaiden Black&2004 PC Launcher.exe',
     'Ninja Gaiden Black.exe', 'Ninja Gaiden.exe', 'README.en.md', 'README.md', 'shader_seed.bin', 'Smoothness-Settings-CN.md',
     'Smoothness-Settings-EN.md', 'texture_pool.txt', 'vertex_programs.bin') | Sort-Object
 $staged = @(Get-ChildItem -LiteralPath $out -File | ForEach-Object Name) | Sort-Object

@@ -27,8 +27,10 @@ void texture_pool_start(IDirect3DDevice9 *dev); // texture.cpp: the texture pool
 void draw_ring_prepare(IDirect3DDevice9 *d);    // draw.cpp: the draw ring sets made and written at device creation
 }
 
+extern "C" IMAGE_DOS_HEADER __ImageBase; // the runtime's own module, whatever its file is named
+
 // Common controls 6 (themed message boxes): a manifest dependency the linker
-// embeds in blackrt.dll as resource 2; ui_thread activates it for every window it makes.
+// embeds in hayabusa.dll as resource 2; ui_thread activates it for every window it makes.
 #pragma comment(linker, "\"/manifestdependency:type='win32' name='Microsoft.Windows.Common-Controls' version='6.0.0.0' " \
                         "processorArchitecture='*' publicKeyToken='6595b64144ccf1df' language='*'\"")
 
@@ -62,12 +64,12 @@ std::atomic<int> g_bb_w, g_bb_h; // host back buffer: COPY the largest monitor (
 // flip), so a window never changes between the two.
 bool g_window_flip;
 std::atomic<bool> g_dragging{false}; // the player drags the window's frame (WM_ENTERSIZEMOVE .. WM_EXITSIZEMOVE)
-// Exclusive fullscreen (black.ini fullscreen = 2): the device runs with Windowed = FALSE at the desktop's display mode
+// Exclusive fullscreen (hayabusa.ini fullscreen = 2): the device runs with Windowed = FALSE at the desktop's display mode
 // while the window is fullscreen. Entering and leaving it is a Reset at the next Swap (d3d/device.cpp recover_device).
 // One state machine owns the window: request, the device that actually exists and its presentation path.
 // A request may lead the device by one Swap; Present and frame sizing follow the device, never the request.
 int g_frame_w, g_frame_h;           // the part of the back buffer the current frame uses
-std::atomic<int> g_out_w, g_out_h; // the window size as set (open_window): fullscreen's with black.ini fullscreen_res = window
+std::atomic<int> g_out_w, g_out_h; // the window size as set (open_window): fullscreen's with hayabusa.ini fullscreen_res = window
 WINDOWPLACEMENT g_windowed_place = {sizeof(WINDOWPLACEMENT)};
 
 // WM_APP + 0x52 is the mouse's (input/mouse.cpp)
@@ -87,7 +89,7 @@ bool reset_device_here();
 bool recreate_device_here();
 void release_stretch(); // present_stretch's target
 
-// Display modes: Alt+Enter and PC SETTINGS > VIDEO > FULLSCREEN switch them, black.ini keeps them.
+// Display modes: Alt+Enter and PC SETTINGS > VIDEO > FULLSCREEN switch them, hayabusa.ini keeps them.
 // The rule, in alt_enter_target: from a fullscreen back to a window; from a window to g_cfg.next_fullscreen, and
 // entering one fullscreen makes the other next. A window always sits between borderless and exclusive fullscreen:
 // window, borderless, window, fullscreen, window, ... (the user, 2026-11-24). g_cfg.display is the player's mode: set
@@ -328,7 +330,7 @@ DWORD WINAPI ui_thread(void *)
         set_desc(GetCurrentThread(), L"window (messages, raw mouse)");
     ACTCTXW ac = {sizeof ac};
     ac.dwFlags = ACTCTX_FLAG_HMODULE_VALID | ACTCTX_FLAG_RESOURCE_NAME_VALID;
-    ac.hModule = GetModuleHandleW(L"blackrt.dll");
+    ac.hModule = (HMODULE)&__ImageBase;
     ac.lpResourceName = MAKEINTRESOURCEW(2);
     HANDLE ctx = CreateActCtxW(&ac);
     ULONG_PTR cookie = 0;
@@ -336,7 +338,7 @@ DWORD WINAPI ui_thread(void *)
         logf("host: common controls 6 not activated (%lu); dialogs keep the classic look", GetLastError());
     WNDCLASSEXW wc = {sizeof wc};
     wc.lpfnWndProc = wndproc;
-    wc.hInstance = GetModuleHandleW(L"blackrt.dll");
+    wc.hInstance = (HMODULE)&__ImageBase;
     wc.hCursor = LoadCursorW(nullptr, (LPCWSTR)IDC_ARROW);
     wc.hbrBackground = (HBRUSH)GetStockObject(BLACK_BRUSH);
     wc.lpszClassName = L"BlackLoaderWindow";
@@ -367,7 +369,7 @@ DWORD WINAPI ui_thread(void *)
         SetForegroundWindow(g_hwnd);
         logf("host: window %s", GetForegroundWindow() == g_hwnd ? "in front" : "not given the front by Windows");
     }
-    if (g_cfg.display != DisplayMode::Window) enter_fullscreen(g_cfg.display); // black.ini's mode; no message at the start
+    if (g_cfg.display != DisplayMode::Window) enter_fullscreen(g_cfg.display); // hayabusa.ini's mode; no message at the start
     mouse::start(); // shown, asked for the front, in its mode: the game takes the mouse (input/mouse.h)
     SetEvent(g_window_ready);
     MSG m;
@@ -471,7 +473,7 @@ void frame_layout(RECT *frame, RECT *picture)
         ch = g_bb_h;
     }
     if (g_cfg.fs_window_res && g_out_w > 0 && g_out_h > 0 && (g_window.actual_exclusive() || is_fullscreen())) {
-        // Fullscreen at the window size (black.ini fullscreen_res = window, for slow machines): the frame keeps the
+        // Fullscreen at the window size (hayabusa.ini fullscreen_res = window, for slow machines): the frame keeps the
         // screen's shape, shrunk to fit within the window size, and is stretched over the screen evenly (borderless:
         // by Present; exclusive: by present_stretch). The picture (and with render = native the 3D render) follows:
         // fewer pixels for the final passes and the render. The display mode is not changed: a mode of the screen's
@@ -512,7 +514,7 @@ D3DPRESENT_PARAMETERS g_pp; // as created; Reset uses the same
 // refreshing at a rate the game's clock cannot follow (a 144 or 165 Hz panel), a mode of the same size at 59-61 Hz when the
 // display has one: the game makes 60 frames a second, and at 165 Hz vsync showed them for 3, 3, 3, 2 refreshes (18.2 /
 // 12.1 ms, judder); at 60 Hz each is shown for one. A 120 or 240 Hz desktop is kept since 2.3: the clock follows every
-// second or fourth refresh there, and a mode change costs ~1.5 s of black screen each way. black.ini exclusive_60hz = 0
+// second or fourth refresh there, and a mode change costs ~1.5 s of black screen each way. hayabusa.ini exclusive_60hz = 0
 // (the launcher's Graphics page) or --keep-refresh keeps the desktop's. Borderless does the same: display_refresh.cpp.
 D3DDISPLAYMODEEX exclusive_mode()
 {
@@ -552,7 +554,7 @@ D3DPRESENT_PARAMETERS exclusive_params(D3DPRESENT_PARAMETERS pp, bool *available
     pp.BackBufferWidth = dm.Width;
     pp.BackBufferHeight = dm.Height;
     pp.FullScreen_RefreshRateInHz = dm.RefreshRate;
-    // Vsync (black.ini vsync) applies here only: an exclusive device shows its frames itself and tears without it.
+    // Vsync (hayabusa.ini vsync) applies here only: an exclusive device shows its frames itself and tears without it.
     // With one copied back buffer Present waited for each frame to be shown before the next could start, so on the
     // Iris Xe at 60 Hz the game ran at 78% (r361); two flipped buffers let the next frame start meanwhile. A flipped
     // buffer is shown whole: the frame fills the screen here (frame_layout), and present() gives no rectangle.
@@ -760,7 +762,7 @@ bool create_device_here()
     if (g_cfg.api_count) apicount::install(g_dev);
     D3DADAPTER_IDENTIFIER9 id = {};
     g_d3d->GetAdapterIdentifier(D3DADAPTER_DEFAULT, 0, &id);
-    perfhud::start(id.Description, id.VendorId, id.DeviceId); // black.ini perfhud
+    perfhud::start(id.Description, id.VendorId, id.DeviceId); // hayabusa.ini perfhud
     if (g_cfg.aniso > 1) { // the card's limit
         D3DCAPS9 caps = {};
         g_dev->GetDeviceCaps(&caps);
@@ -778,7 +780,7 @@ bool create_device_here()
         g_depth_view_fmt = D3DFMT_R32F;
     logf("host: depth views %s", g_depth_view_fmt == D3DFMT_R32F ? "R32F (full depth precision)"
                                                                   : "A8R8G8B8 (R32F render target with filtering not supported: 8-bit depth)");
-    // MSAA (black.ini msaa): the sample counts this card draws colour and depth with (the frame's targets)
+    // MSAA (hayabusa.ini msaa): the sample counts this card draws colour and depth with (the frame's targets)
     g_msaa_mask = 0;
     std::string ms;
     for (int n = 2; n <= 16; n++) {
@@ -958,7 +960,7 @@ std::string device_failure_text()
         en += "Update or reinstall the graphics driver (from the card maker's site); on a laptop, check that the graphics card is "
               "not disabled; if this is a Remote Desktop session, run the game on the PC itself.\n";
     }
-    return zh + "\n日志：black.log\n\n---\n\n" + en + "\nLog: black.log";
+    return zh + "\n日志：hayabusa.log\n\n---\n\n" + en + "\nLog: hayabusa.log";
 }
 HRESULT test_cooperative_level() { return (HRESULT)SendMessageW(g_hwnd, WM_APP_DEVICE, kDeviceTest, 0); }
 bool recreate_device() { return SendMessageW(g_hwnd, WM_APP_DEVICE, kDeviceRecreate, 0) != 0; }

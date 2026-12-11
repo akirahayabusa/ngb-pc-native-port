@@ -61,7 +61,7 @@ D3DFMT_D24S8, FMT_INTZ = 75, 0x5A544E49
 
 def canonical_msaa(r):
     """A record made on a multisampled target as it is without MSAA, as drawwarm.cpp canonical_msaa records it since
-    2.2.32 (recordings of earlier versions with black.ini msaa hold them as they were)"""
+    2.2.32 (recordings of earlier versions with hayabusa.ini msaa hold them as they were)"""
     if len(r) != 528 or struct.unpack_from('<I', r, RT_MS)[0] == 0:
         return r
     b = bytearray(r)

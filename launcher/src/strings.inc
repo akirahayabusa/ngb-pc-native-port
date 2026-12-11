@@ -901,7 +901,7 @@ X(DlcExported, L"已导出到 %s，别的玩家在「安装包」选这个文件
   L"Exported to %s: another player chooses that folder as the installer and installs")
 X(DlcExportFailed, L"导出失败：%s",
   L"Could not export: %s")
-// the Display page: the console's settings the game reads (black.ini language)
+// the Display page: the console's settings the game reads (hayabusa.ini language)
 X(ConsoleCard, L"主机设置",
   L"Console")
 X(SysLang, L"系统语言",
@@ -921,7 +921,7 @@ X(HelpConsole, L"初代 Xbox 的系统语言（主机设置里的 Language）。
     L"image (Black, Ninja Gaiden 2004).\n\nThe Chinese editions (Hurricane, basic) are translated over the English text: "
     L"keep \"English\"; another language may bring the original text back.\n\nSound: the console's analog output. Mono mixes everything into one channel; stereo is the default; Dolby Surround matrixes the rear channels into the two (a Pro Logic receiver takes them back out).\n\nDigital output: with Dolby Digital or DTS on, games mix for 5.1 and the port sends 5.1 out (front left / right, centre, LFE, back left / right); Windows folds it for fewer speakers. The PC has one output, so with the digital output on, Sound has no effect (on the console it is the AV cable's analog output). Black's original turns its music and movie sound almost silent on 5.1; the port fixes that.\n\nTakes effect the next time the game starts.")
 X(AudioRow, L"声音",
-  L"Sound") // the console's audio (black.ini audio_mode, audio_ac3, audio_dts)
+  L"Sound") // the console's audio (hayabusa.ini audio_mode, audio_ac3, audio_dts)
 X(AudioMono, L"单声道",
   L"Mono")
 X(AudioStereo, L"立体声",
@@ -935,7 +935,7 @@ X(DigitalBoth, L"两者",
 X(AudioDigitalNote, L"数字输出开启时以 5.1 输出，此项不起作用",
   L"Digital output on: 5.1 out, this has no effect")
 X(ShadowSoft, L"影子柔化",
-  L"Soft shadows") // the Graphics page: soft shadow edges (black.ini shadowsoft)
+  L"Soft shadows") // the Graphics page: soft shadow edges (hayabusa.ini shadowsoft)
 X(HelpShadowSoft, L"角色影子的边缘按原机显卡的方式柔化：对阴影贴图周围 2×2 个点分别比较深度再混合（PCF，原机这一代显卡在阴影贴图开线性过滤时由硬件完成），"
     L"边缘是柔和的渐变，而不是硬边和锯齿。在所选的阴影分辨率上柔化：分辨率越高，边缘越细越平滑。关闭后为以前的做法：只比较一次，边缘硬朗。\n\n"
     L"性能影响很小（只多读几次阴影贴图，只在画影子的地方）。下次开始游戏时生效。",
@@ -1034,7 +1034,7 @@ X(AskRebuild, L"本机主机的文件坏了或不配套，没法再用。\n\n"
     L"Rebuild renames the old files to .old in the save folder and makes a new console. It has to be registered again (Register, then the dashboard’s connection test); earlier gamertags are recovered in the dashboard as Insignia’s website explains.\n\n"
     L"Played online in xemu before? Import from xemu below is simpler, with no rebuild.")
 X(CompileBudget, L"编译预算（实验性）",
-  L"Compile budget") // Graphics: the compile budget (black.ini compile_budget), experimental
+  L"Compile budget") // Graphics: the compile budget (hayabusa.ini compile_budget), experimental
 X(CompileBudgetNote, L"未收录的着色器改到后台编译，期间可能短暂缺画面",
   L"Experimental: shaders not yet cached compile in the background; pieces may be missing briefly")
 X(HelpCompileBudget, L"实验性功能，默认关闭。\n\n"
@@ -1050,7 +1050,7 @@ X(HelpCompileBudget, L"实验性功能，默认关闭。\n\n"
     L"Shorter stutters (with no seed, the worst frame 237 -> 98 ms measured), but entering a new area may show a few frames with pieces missing (about 4 measured), then all is back.\n\n"
     L"A shader compiled once is kept in the cache and never affects later play. Keep it off if missing pieces bother you more than a brief stutter.")
 X(PresentEarly, L"低延迟呈现（实验性）",
-  L"Low-latency present") // Graphics: low-latency present (black.ini low_latency_present), off by default
+  L"Low-latency present") // Graphics: low-latency present (hayabusa.ini low_latency_present), off by default
 X(PresentEarlyNote, L"画面早一次刷新显示，延迟更低；程序按屏幕实测自动开关",
   L"A refresh sooner, less lag; on and off by what reaches the screen")
 X(HelpPresentEarly, L"实验性，默认关闭。\n\n"
@@ -1098,7 +1098,7 @@ X(HelpPresentEarly, L"实验性，默认关闭。\n\n"
     L"a window or borderless on a laptop rendering on the dedicated GPU while the integrated one drives the panel (Optimus: no statistics, a missed "
     L"frame would go unseen); Wine.")
 X(Exclusive60, L"全屏时用 60 Hz",
-  L"60 Hz in fullscreen") // Graphics: borderless, and exclusive fullscreen with V-Sync, at 60 Hz on a 144 / 165 Hz-class screen (black.ini exclusive_60hz)
+  L"60 Hz in fullscreen") // Graphics: borderless, and exclusive fullscreen with V-Sync, at 60 Hz on a 144 / 165 Hz-class screen (hayabusa.ini exclusive_60hz)
 X(Exclusive60Note, L"144/165 Hz 屏全屏时切到 60 Hz，每帧一次刷新",
   L"Fullscreen on a 144 / 165 Hz screen switches it to 60 Hz, one refresh a frame")
 X(HelpExclusive60, L"默认开启。在“无边框全屏”，以及打开了“垂直同步”的“独占全屏”时起作用；窗口模式不受影响（窗口不能单独改屏幕刷新率）。\n\n"
@@ -1125,7 +1125,7 @@ X(HelpExclusive60, L"默认开启。在“无边框全屏”，以及打开了�
     L"Off keeps the desktop's refresh rate. With G-SYNC / FreeSync the screen then refreshes with the picture, and the program sends "
     L"every frame out at the same time after its beat (about 5 ms more lag): more even than a fixed high refresh, though 60 Hz is the most even.")
 X(MoveFlash, L"屏幕白光",
-  L"Screen flashes") // Graphics: the full-screen glow of the wall run's slash and some techniques (black.ini move_flash)
+  L"Screen flashes") // Graphics: the full-screen glow of the wall run's slash and some techniques (hayabusa.ini move_flash)
 X(MoveFlashNote, L"跳墙斩、技能、捡道具时的整屏白光；关闭后不再晃眼",
   L"The full-screen white flash of the wall-run slash, techniques and pickups; off, no dazzle")
 X(HelpMoveFlash, L"默认开启，和原版一样。\n\n"

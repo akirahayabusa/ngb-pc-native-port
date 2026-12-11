@@ -2,7 +2,7 @@
 // online key, and the HDD key in its RC4-encrypted section) and its hard disk's config area (sector 8 network
 // settings, the machine account in sector 9, the Live accounts in 11-19). The game uses the port's own copy of both in
 // the hard disk folder (online_eeprom.bin, online_accounts.bin), imported from the console the player registered in
-// xemu (black.ini online_eeprom / online_hdd, only read): the first time whole, later the accounts the port lacks. What
+// xemu (hayabusa.ini online_eeprom / online_hdd, only read): the first time whole, later the accounts the port lacks. What
 // the game or the dashboard writes to the config area (an account made in the port's Xbox Live dashboard) goes to
 // online_accounts.bin. Nothing of these files is logged.
 #include "sha256.h"
@@ -431,7 +431,7 @@ bool eeprom_hdkey(const uint8_t e[256], uint8_t hd[16])
     return ok;
 }
 
-// Reads and checks the xemu EEPROM (black.ini online_eeprom) into e; "" or why not, for the player
+// Reads and checks the xemu EEPROM (hayabusa.ini online_eeprom) into e; "" or why not, for the player
 std::wstring xemu_eeprom(uint8_t e[256])
 {
     if (g_cfg.online_eeprom.empty()) return L"没有选 xemu 的 EEPROM";
@@ -442,7 +442,7 @@ std::wstring xemu_eeprom(uint8_t e[256])
     return ok ? L"" : L"xemu 的 EEPROM 无效";
 }
 
-// Imports the console registered in xemu (black.ini online_eeprom and online_hdd, only read) into the port's own: the
+// Imports the console registered in xemu (hayabusa.ini online_eeprom and online_hdd, only read) into the port's own: the
 // first time its EEPROM, network settings, machine account and every Live account; later only the Live accounts the
 // port does not have yet (by account ID; one it has stays as it is: the port may have written it since), into free
 // slots. Only the same console (the same EEPROM): an account belongs to its console. The Xbox Live dashboard's files
@@ -727,7 +727,7 @@ bool online_check(const std::wstring &out_path)
                 if (slot_used(loc, i)) put("local_account", slot_name(loc, i));
         }
     }
-    // The console registered in xemu (black.ini online_eeprom / online_hdd): what can be imported from it
+    // The console registered in xemu (hayabusa.ini online_eeprom / online_hdd): what can be imported from it
     uint8_t e[256];
     bool have_xemu_eeprom = false;
     if (g_cfg.online_eeprom.empty()) put("eeprom", "missing");

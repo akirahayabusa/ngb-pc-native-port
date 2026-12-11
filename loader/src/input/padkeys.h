@@ -1,6 +1,6 @@
 // Ninja Gaiden Black's controls on PC: keys pressed into the Xbox pad, and the PC pad's buttons remapped. The game
 // only reads its pad (it has no keyboard support of its own), so a key simply presses a pad input: a button, a
-// trigger, a D-pad direction or a stick fully to one side. black.ini: kb_<input> = Key[,Key] (two keys at most),
+// trigger, a D-pad direction or a stick fully to one side. hayabusa.ini: kb_<input> = Key[,Key] (two keys at most),
 // padmap_<input> = <input> (that game input comes from this button of the PC pad; absent = the same button).
 // BLACK keeps its own action bindings (input/bindings.cpp).
 // A program with a port for each player (BuildProfile::pad_ports, input/ports.h) has two players on the one keyboard,
@@ -13,7 +13,7 @@
 
 namespace padkeys {
 
-// The pad inputs, in the order of black.ini and the launcher's Controls page (shared/padlayout.h)
+// The pad inputs, in the order of hayabusa.ini and the launcher's Controls page (shared/padlayout.h)
 enum Input {
     kA, kB, kX, kY, kBlack, kWhite, kLT, kRT, kStart, kBack, kLThumb, kRThumb,
     kDUp, kDDown, kDLeft, kDRight,

@@ -17,7 +17,7 @@ bool in_image(uint32_t addr)
     return x && addr >= x->base && addr < x->base + x->size_of_image;
 }
 
-// "module.dll+0x1234" for an address in a loaded module (blackrt.map from the build gives port functions).
+// "module.dll+0x1234" for an address in a loaded module (hayabusa.map from the build gives port functions).
 std::string module_offset(uint32_t addr)
 {
     HMODULE m = nullptr;
@@ -76,7 +76,7 @@ void log_stack_trace_ex(const uint32_t *esp, const uint32_t *top)
 {
     const Xbe *x = image_xbe();
     if (!x) return;
-    static uint32_t rt_lo, rt_hi; // blackrt.dll: port frames are listed too
+    static uint32_t rt_lo, rt_hi; // hayabusa.dll: port frames are listed too
     if (!rt_lo) {
         HMODULE m = nullptr;
         GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, (LPCWSTR)&log_stack_trace_ex, &m);
@@ -84,7 +84,7 @@ void log_stack_trace_ex(const uint32_t *esp, const uint32_t *top)
         rt_lo = (uint32_t)(uintptr_t)m;
         rt_hi = rt_lo + nt->OptionalHeader.SizeOfImage;
     }
-    // Return addresses into the game image, blackrt.dll and (after those two, so a host-library crash still shows
+    // Return addresses into the game image, hayabusa.dll and (after those two, so a host-library crash still shows
     // the port frame that called into it) any other loaded module. 16 KB of stack covers d3d9's deepest paths.
     int found = 0;
     for (int i = 0; i < 4096 && found < 24 && esp + i < top; i++) {

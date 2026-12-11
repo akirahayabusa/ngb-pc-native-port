@@ -39,7 +39,7 @@ double tick_period();
 // frames are held (frame_clock.cpp decide_hold).
 void before_present(int64_t tick, bool early);
 
-// Low-latency present (black.ini low_latency_present; Swap calls this only with it on, after the first 300 frames):
+// Low-latency present (hayabusa.ini low_latency_present; Swap calls this only with it on, after the first 300 frames):
 // whether the frame, ready at `now` (QueryPerformanceCounter time), is presented now instead of after its tick. Without
 // it the picture goes out at the tick and reaches the screen a refresh later; early it can reach the screen at the
 // refresh before the tick. The question is what a frame that misses that refresh does to the picture:

@@ -6,6 +6,7 @@
 // --extract IMAGE DEST: install from IMAGE into DEST without the window (tests); the result on the console.
 #include "install.h"
 #include "keys.h"
+#include "port_files.h"
 #include "saves.h"
 #include "resource.h"
 #include "strings.h"
@@ -172,12 +173,12 @@ constexpr int kDupRowsMax = 60; // same-number rows with a Remove button (30 num
 // Ids in a range must not run into the next fixed id (2.2.8's kHitClearCache once put Export on Open folder's 500).
 static_assert(kHitWebsite + 5 <= kHitClearCache && kHitClearCache < kHitOpenSaves && kHitExport < kHitRestore, "button ids overlap");
 static_assert(kHitPadMap + 16 * 16 + 16 < kHitDupRemove && kHitDupRemove + kDupRowsMax <= kHitUninstall, "button ids overlap");
-constexpr int kMsaaLevels[3] = {2, 4, 8}; // the anti-aliasing list's MSAA rows (black.ini msaa)
+constexpr int kMsaaLevels[3] = {2, 4, 8}; // the anti-aliasing list's MSAA rows (hayabusa.ini msaa)
 // Render resolution: "the window's size" or 1x to 10x the game's 720x480 buffer (the game asks for 720x480 at
-// CreateDevice; black.log). Widescreen widens the width by 4/3 (anamorphic); a width is at most 8192, Direct3D 9's
+// CreateDevice; hayabusa.log). Widescreen widens the width by 4/3 (anamorphic); a width is at most 8192, Direct3D 9's
 // texture limit (loader d3d/device.cpp setup_render_scale: 10x widescreen renders 8192x4800, r289).
 constexpr int kMaxScale = 10;
-// The picture shapes (black.ini widescreen + aspect): 16:9, 16:10, 21:9 (the game program widens its projection and
+// The picture shapes (hayabusa.ini widescreen + aspect): 16:9, 16:10, 21:9 (the game program widens its projection and
 // keeps the HUD and menus 16:9: loader ngb_aspect.cpp, d3d/draw.cpp scale_rhw), 4:3 (widescreen = 0), and the
 // monitor's own shape (init_monitor_aspect): an ultrawide is seldom exactly 21:9 (5120x2160 and 2560x1080 are 64:27,
 // 3440x1440 43:18, 3840x1600 12:5), and at 21:9 one showed thin black bars at its sides (the user, 2026-10-24)
@@ -330,7 +331,7 @@ bool inside(const D2D1_RECT_F &r, float x, float y) { return x >= r.left && x < 
 
 // --- settings ---------------------------------------------------------------------------------------------------
 
-std::string black_ini(const char *key);
+std::string game_ini(const char *key);
 std::wstring save_hdd();
 int aspect_index(bool saved = false);
 bool game_running();
@@ -340,7 +341,7 @@ void refresh_saves();
 float slider_value(int id)
 {
     if (g.drag == id) return g.drag_value;
-    std::string v = black_ini(id == kHitGain ? "gain" : "gamma");
+    std::string v = game_ini(id == kHitGain ? "gain" : "gamma");
     return v.empty() ? 1.0f : (float)atof(v.c_str());
 }
 
@@ -370,10 +371,10 @@ std::wstring save_hdd(); // the Xbox hard disk (below)
 
 bool exists(const std::wstring &p) { return GetFileAttributesW(p.c_str()) != INVALID_FILE_ATTRIBUTES; }
 
-// black.ini next to the game program: one "key = value" per line
-// The settings pages change these, not the files: black.ini and the graphics card preference are written only when
-// the player saves (the user, 2026-10-22). black_ini / gpu_preference give the page's value (changed or saved).
-std::map<std::string, std::string> g_pending; // black.ini key -> value not saved yet
+// hayabusa.ini next to the game program: one "key = value" per line
+// The settings pages change these, not the files: hayabusa.ini and the graphics card preference are written only when
+// the player saves (the user, 2026-10-22). game_ini / gpu_preference give the page's value (changed or saved).
+std::map<std::string, std::string> g_pending; // hayabusa.ini key -> value not saved yet
 int g_pending_gpu = -1;                       // a graphics card preference not saved yet
 bool unsaved() { return !g_pending.empty() || g_pending_gpu >= 0; }
 
@@ -393,10 +394,10 @@ Str checked_text(install::Edition e)
     return Str::GameChecked;
 }
 
-// black.ini as saved
-std::string black_ini_saved(const char *key)
+// hayabusa.ini as saved
+std::string game_ini_saved(const char *key)
 {
-    FILE *f = _wfopen((g.dir + L"\\black.ini").c_str(), L"r");
+    FILE *f = _wfopen((g.dir + L"\\" + kSettingsFile).c_str(), L"r");
     if (!f) return "";
     char line[1024];
     std::string v;
@@ -415,16 +416,16 @@ std::string black_ini_saved(const char *key)
     return v;
 }
 
-std::string black_ini(const char *key)
+std::string game_ini(const char *key)
 {
     auto it = g_pending.find(key);
-    return it != g_pending.end() ? it->second : black_ini_saved(key);
+    return it != g_pending.end() ? it->second : game_ini_saved(key);
 }
 
-// Sets key = value in black.ini, keeping every other line (the game writes the file on exit too)
-void black_ini_write(const char *key, const std::string &value)
+// Sets key = value in hayabusa.ini, keeping every other line (the game writes the file on exit too)
+void game_ini_write(const char *key, const std::string &value)
 {
-    std::wstring path = g.dir + L"\\black.ini";
+    std::wstring path = g.dir + L"\\" + kSettingsFile;
     std::vector<std::string> lines;
     FILE *f = _wfopen(path.c_str(), L"r");
     if (f) {
@@ -451,9 +452,9 @@ void black_ini_write(const char *key, const std::string &value)
 }
 
 // A change on a settings page: kept until saved (no change when it is the saved value)
-void black_ini_set(const char *key, const std::string &value)
+void game_ini_set(const char *key, const std::string &value)
 {
-    if (value == black_ini_saved(key)) g_pending.erase(key);
+    if (value == game_ini_saved(key)) g_pending.erase(key);
     else g_pending[key] = value;
 }
 
@@ -514,10 +515,10 @@ int gpu_preference_saved()
 int gpu_preference() { return g_pending_gpu >= 0 ? g_pending_gpu : gpu_preference_saved(); }
 void set_gpu_preference(int v) { g_pending_gpu = v == gpu_preference_saved() ? -1 : v; }
 
-// Save: the settings pages' changes into black.ini and Windows' preference; discard: forget them
+// Save: the settings pages' changes into hayabusa.ini and Windows' preference; discard: forget them
 void save_settings()
 {
-    for (auto &kv : g_pending) black_ini_write(kv.first.c_str(), kv.second);
+    for (auto &kv : g_pending) game_ini_write(kv.first.c_str(), kv.second);
     g_pending.clear();
     if (g_pending_gpu >= 0) write_gpu_preference(g_pending_gpu);
     g_pending_gpu = -1;
@@ -595,10 +596,10 @@ void launch_game()
     // launcher.ini: hdd = the Xbox hard disk (default savedata next to the program); args = extra options for the game
     // (development: a log and a command file elsewhere), which then replace the default log
     std::wstring hdd = ini_get(L"hdd", (g.dir + L"\\savedata").c_str()), args = ini_get(L"args");
-    std::wstring cmd = L"\"" + game_exe() + L"\" --hdd \"" + hdd + L"\" "; // display settings come from black.ini
+    std::wstring cmd = L"\"" + game_exe() + L"\" --hdd \"" + hdd + L"\" "; // display settings come from hayabusa.ini
     if (args.empty()) {
         CreateDirectoryW((g.dir + L"\\logs").c_str(), nullptr);
-        cmd += L"--log \"" + g.dir + L"\\logs\\black.log\" ";
+        cmd += L"--log \"" + g.dir + L"\\logs\\" + kLogFile + L"\" ";
     } else {
         cmd += args + L" ";
     }
@@ -1000,7 +1001,7 @@ void choose_existing()
 }
 
 // --- the Online page -----------------------------------------------------------------------------------------------
-// black.ini online = 1 with online_eeprom / online_hdd (the xemu files the player registered with Insignia) and
+// hayabusa.ini online = 1 with online_eeprom / online_hdd (the xemu files the player registered with Insignia) and
 // online_dns_mode (insignia / insigniadns with online_insigniadns; the older console): the game program's
 // net/online.cpp and net/vnet.cpp, project/docs/09.
 
@@ -1021,12 +1022,12 @@ std::string to_utf8(const std::wstring &w)
 // What the game program finds in the chosen files (--online-check: whether the EEPROM verifies, the disk has a
 // registered console and which gamertags, the console's DNS setting, whether xemu runs; nothing secret), asked again
 // only when the files change. One "key = value" a line; a key may repeat (account).
-// Runs the game program with the xemu files chosen here (black.ini online_eeprom / online_hdd, maybe not saved yet)
+// Runs the game program with the xemu files chosen here (hayabusa.ini online_eeprom / online_hdd, maybe not saved yet)
 // and one of its online options writing "key = value" lines to cache\<name>; those lines, empty if it did not run
 std::map<std::string, std::vector<std::string>> online_tool(const wchar_t *option, const wchar_t *name, DWORD wait_ms)
 {
     std::map<std::string, std::vector<std::string>> r;
-    std::string ee = black_ini("online_eeprom"), hdd = black_ini("online_hdd");
+    std::string ee = game_ini("online_eeprom"), hdd = game_ini("online_hdd");
     CreateDirectoryW((g.dir + L"\\cache").c_str(), nullptr);
     std::wstring out = g.dir + L"\\cache\\" + name;
     DeleteFileW(out.c_str());
@@ -1060,7 +1061,7 @@ std::map<std::string, std::vector<std::string>> online_tool(const wchar_t *optio
 // whether xemu runs; nothing secret), asked again only when the files change or after an import
 void online_check()
 {
-    std::string key = black_ini("online_eeprom") + "|" + black_ini("online_hdd");
+    std::string key = game_ini("online_eeprom") + "|" + game_ini("online_hdd");
     if (key == g.online_for) return;
     g.online_for = key;
     g.online = online_tool(L"--online-check", L"online_check.txt", 10000);
@@ -1164,7 +1165,7 @@ void register_console()
     }
     std::wstring hdd = ini_get(L"hdd", (g.dir + L"\\savedata").c_str());
     std::wstring cmd = L"\"" + game_exe() + L"\" --hdd \"" + hdd + L"\" --online --force";
-    std::string mode = black_ini("online_dns_mode"), addr = black_ini("online_insigniadns");
+    std::string mode = game_ini("online_dns_mode"), addr = game_ini("online_insigniadns");
     if (!mode.empty()) cmd += L" --online-dns-mode " + from_utf8(mode);
     if (!addr.empty()) cmd += L" --online-insigniadns " + from_utf8(addr);
     CreateDirectoryW((g.dir + L"\\logs").c_str(), nullptr);
@@ -1204,10 +1205,10 @@ void open_dashboard()
     // rest, or alone for a dashboard set up before. Asked for once then (an image again); not given, it runs silent.
     const bool need_files = !exists(xbe);
     const bool need_audio = !exists(hdd + L"\\Partition2\\Audio\\mainaudio\\Global A Button Select.wav") &&
-                            (need_files || black_ini("online_dash_audio_asked") != "1");
+                            (need_files || game_ini("online_dash_audio_asked") != "1");
     if (need_files || need_audio) {
-        std::wstring image = from_utf8(black_ini("online_hdd"));
-        if (!need_files) black_ini_set("online_dash_audio_asked", "1");
+        std::wstring image = from_utf8(game_ini("online_hdd"));
+        if (!need_files) game_ini_set("online_dash_audio_asked", "1");
         if (image.empty() || !exists(image)) {
             // an image, or in a copy of an Xbox's C: (FTP from a real Xbox) its xboxdash.xbe or xodash\xonlinedash.xbe:
             // the game program takes the three from that folder (net/dashfonts.cpp dash_from_folder)
@@ -1247,7 +1248,7 @@ void open_dashboard()
         fclose(f);
     } else return;
     std::wstring cmd = L"\"" + game_exe() + L"\" --hdd \"" + hdd + L"\" --online";
-    std::string mode = black_ini("online_dns_mode"), addr = black_ini("online_insigniadns");
+    std::string mode = game_ini("online_dns_mode"), addr = game_ini("online_insigniadns");
     if (!mode.empty()) cmd += L" --online-dns-mode " + from_utf8(mode);
     if (!addr.empty()) cmd += L" --online-insigniadns " + from_utf8(addr);
     CreateDirectoryW((g.dir + L"\\logs").c_str(), nullptr);
@@ -1271,7 +1272,7 @@ std::string online_value(const char *key)
 // console's manual DNS, which names a PC as well)
 bool dns_by_pc()
 {
-    std::string m = black_ini("online_dns_mode");
+    std::string m = game_ini("online_dns_mode");
     return m == "insigniadns" || m == "console";
 }
 
@@ -1283,14 +1284,14 @@ bool ipv4(const std::string &s)
     return inet_pton(AF_INET, s.c_str(), &a) == 1 && inet_ntop(AF_INET, &a, b, sizeof b) && s == b;
 }
 
-// The DNS server the game will ask first: Insignia's (black.ini online_dns, default 46.101.64.175), with
+// The DNS server the game will ask first: Insignia's (hayabusa.ini online_dns, default 46.101.64.175), with
 // online_dns_mode = insigniadns online_insigniadns (the game program falls back to Insignia's when it is no address),
 // with console the console's first manual server
 std::string dns_server(bool *pc)
 {
-    std::string relay = black_ini("online_dns");
+    std::string relay = game_ini("online_dns");
     if (relay.empty()) relay = "46.101.64.175";
-    std::string mode = black_ini("online_dns_mode"), addr = black_ini("online_insigniadns");
+    std::string mode = game_ini("online_dns_mode"), addr = game_ini("online_insigniadns");
     *pc = true;
     if (mode == "insigniadns" && ipv4(addr)) return addr;
     if (mode == "console" && online_value("dns") == "manual" && !online_value("dns1").empty()) return online_value("dns1");
@@ -1354,7 +1355,7 @@ void dns_find()
         g.dns_note = S(Str::DnsFindNone);
         return;
     }
-    black_ini_set("online_insigniadns", a);
+    game_ini_set("online_insigniadns", a);
     g.dns_note = S(found ? Str::DnsFound : Str::DnsFoundNoListener);
 }
 
@@ -1364,9 +1365,9 @@ void dns_edit_end(bool keep)
     if (!g.dns_edit) return;
     g.dns_edit = false;
     std::string v = to_utf8(g.dns_text);
-    if (!keep || v == black_ini("online_insigniadns")) return;
+    if (!keep || v == game_ini("online_insigniadns")) return;
     if (ipv4(v)) {
-        black_ini_set("online_insigniadns", v);
+        game_ini_set("online_insigniadns", v);
         g.dns_note.clear();
     } else {
         g.dns_note = S(Str::DnsAddrBad);
@@ -1595,7 +1596,7 @@ const DWRITE_TRIMMING kNoTrim = {DWRITE_TRIMMING_GRANULARITY_NONE, 0, 0};
 // The pick of an On / Off pair (segmented): option 0 writes key = 1, option 1 key = 0 (kept until Save)
 std::function<void(int)> on_off(const char *key)
 {
-    return [key](int i) { black_ini_set(key, i == 0 ? "1" : "0"); };
+    return [key](int i) { game_ini_set(key, i == 0 ? "1" : "0"); };
 }
 
 struct Painter {
@@ -1778,7 +1779,7 @@ struct Painter {
     // "Window 1600x900 · 16:9" / "Fullscreen · 16:9" / "Borderless · 4:3"
     std::wstring display_summary()
     {
-        std::string fs = black_ini_saved("fullscreen"), win = black_ini_saved("window"); // what the game will use
+        std::string fs = game_ini_saved("fullscreen"), win = game_ini_saved("window"); // what the game will use
         std::wstring s = S(fs == "2" ? Str::ModeFullscreen : fs == "1" ? Str::ModeBorderless : Str::ModeWindow);
         if (fs != "1" && fs != "2" && !win.empty() && win != "auto") {
             std::wstring w(win.begin(), win.end());
@@ -1790,10 +1791,10 @@ struct Painter {
     }
 
     // A single aligned row between Play and the summary: title, when to use it, and the switch share one
-    // baseline. The table above owns the ids and the black.ini key, so draw and click stay in step.
+    // baseline. The table above owns the ids and the hayabusa.ini key, so draw and click stay in step.
     void start_toggle(const StartToggle &t, D2D1_RECT_F f)
     {
-        bool on = black_ini(t.key) == "1";
+        bool on = game_ini(t.key) == "1";
         fill(f, kInk, 0.55f, 4);
         stroke(f, kInk3, 1.0f, 4);
         fill({f.left, f.top + 6, f.left + 2, f.bottom - 6}, kGold, 0.75f);
@@ -1802,7 +1803,7 @@ struct Painter {
              DWRITE_FONT_WEIGHT_SEMI_BOLD);
         text(S(t.note), {f.left + 180, row, f.right - 132, row + 30}, 10, kAsh, 0.82f);
         segmented(t.base, f.right - 122, row, {S(Str::On), S(Str::Off)}, on ? 0 : 1, [key = t.key](int i) {
-            black_ini_write(key, i == 0 ? "1" : "0"); // written at once (like CPU cores), not kept in g_pending: closing the
+            game_ini_write(key, i == 0 ? "1" : "0"); // written at once (like CPU cores), not kept in g_pending: closing the
             g_pending.erase(key);                      // launcher without starting the game keeps it; the game reads it at start
         }, 50);
     }
@@ -1846,7 +1847,7 @@ struct Painter {
             fill({b.right + 10, b.top, b.right + 430, b.bottom}, kInk, 0.78f, 4);
             text(S(Str::NotReady), {b.right + 20, b.top, b.right + 420, b.bottom}, 13.5f, kAsh);
         } else {
-            // The fixed game clock (black.ini timer_vblank): the console's 59.94 Hz, never lined up with the screen. Since
+            // The fixed game clock (hayabusa.ini timer_vblank): the console's 59.94 Hz, never lined up with the screen. Since
             // 2.3 the clock never waits on the screen, so this is a way to rule the lining-up out, not a speed fix. Off the
             // launcher in 2.3.1 (with a one-time reset to off), back in 2.3.1.2 at players' request (the user, 2026-12-07).
             for (const StartToggle &t : kStartToggles) start_toggle(t, {x, 330, x + 620, 370});
@@ -1867,13 +1868,13 @@ struct Painter {
                  DWRITE_TEXT_ALIGNMENT_LEADING, 0.0f, true);
             if (i < 2) fill({c.left + 26, y + 46, c.right - 20, y + 47}, kInk3);
         }
-        // CPU cores (black.ini multicore): one core like the Xbox (default), or Windows spreads the game's threads
+        // CPU cores (hayabusa.ini multicore): one core like the Xbox (default), or Windows spreads the game's threads
         // (experimental). Saved at once: this page has no Save button.
         float cy = c.bottom + 22;
         text(S(Str::CpuMode), {x, cy, x + 130, cy + 30}, 13.5f, kAsh);
-        segmented(kHitCpuMode, x + 130, cy, {S(Str::CpuSingle), S(Str::CpuAuto)}, black_ini("multicore") == "1" ? 1 : 0, [](int i) {
+        segmented(kHitCpuMode, x + 130, cy, {S(Str::CpuSingle), S(Str::CpuAuto)}, game_ini("multicore") == "1" ? 1 : 0, [](int i) {
             g_pending.erase("multicore");
-            black_ini_write("multicore", i == 0 ? "0" : "1"); // written at once: the Start page has no Save button
+            game_ini_write("multicore", i == 0 ? "0" : "1"); // written at once: the Start page has no Save button
         }, 170);
         text(S(Str::CpuNote), {x + 130, cy + 38, x + 760, cy + 94}, 12, kAsh, 0.8f); // three lines (the footer is below at kH - 44)
 
@@ -2332,10 +2333,10 @@ struct Painter {
         label(Str::WindowSize);
         window_list(cx, y - 2, right);
         y += 40;
-        // black.ini fullscreen_res: fullscreen and borderless at the screen's size (default) or at the window size,
+        // hayabusa.ini fullscreen_res: fullscreen and borderless at the screen's size (default) or at the window size,
         // scaled up (loader d3d/host.cpp frame_layout, exclusive_mode), for slow machines
         label(Str::FsRes);
-        segmented(kHitFsRes, cx, y, {S(Str::SizeScreen), S(Str::FsAtWindow)}, black_ini("fullscreen_res") == "window" ? 1 : 0, [](int i) { black_ini_set("fullscreen_res", i == 0 ? "screen" : "window"); }, 96);
+        segmented(kHitFsRes, cx, y, {S(Str::SizeScreen), S(Str::FsAtWindow)}, game_ini("fullscreen_res") == "window" ? 1 : 0, [](int i) { game_ini_set("fullscreen_res", i == 0 ? "screen" : "window"); }, 96);
         text(S(Str::FsResNote), {cx + 2 * 102 + 12, y, right, y + 30}, 12, kAsh, 0.7f);
         y += 40;
         label(Str::Brightness);
@@ -2350,36 +2351,36 @@ struct Painter {
         float y2 = card(c2, S(Str::ConsoleCard), help_id(Str::ConsoleCard));
         setting_label(Str::SysLang, lx, y2, cx);
         sys_lang_list(cx, y2 - 2);
-        // the dashboard's Audio: analog mono / stereo / Dolby Surround, digital Dolby Digital and DTS (black.ini audio_*)
+        // the dashboard's Audio: analog mono / stereo / Dolby Surround, digital Dolby Digital and DTS (hayabusa.ini audio_*)
         // with the digital output on, the port's one output is 5.1 and the analog choice has no effect (the loader's
         // audio/dsound.cpp): shown dimmed with a note
-        bool ac3 = black_ini("audio_ac3") == "1", dts = black_ini("audio_dts") == "1";
+        bool ac3 = game_ini("audio_ac3") == "1", dts = game_ini("audio_dts") == "1";
         y2 += 40;
         setting_label(Str::AudioRow, lx, y2, cx);
-        std::string am = black_ini("audio_mode");
+        std::string am = game_ini("audio_mode");
         segmented(kHitAudioMode, cx, y2, {S(Str::AudioMono), S(Str::AudioStereo), S(Str::AudioSurround)},
-                  am == "mono" ? 0 : am == "surround" ? 2 : 1, [](int i) { black_ini_set("audio_mode", i == 0 ? "mono" : i == 1 ? "stereo" : "surround"); }, 104, !ac3 && !dts);
+                  am == "mono" ? 0 : am == "surround" ? 2 : 1, [](int i) { game_ini_set("audio_mode", i == 0 ? "mono" : i == 1 ? "stereo" : "surround"); }, 104, !ac3 && !dts);
         if (ac3 || dts) text(S(Str::AudioDigitalNote), {cx + 3 * 110 + 6, y2, c2.right - 20, y2 + 30}, 12, kAsh, 0.7f);
         y2 += 40;
         setting_label(Str::DigitalRow, lx, y2, cx);
         segmented(kHitDigital, cx, y2, {S(Str::Off), L"Dolby Digital", L"DTS", S(Str::DigitalBoth)},
                   ac3 && dts ? 3 : dts ? 2 : ac3 ? 1 : 0, [](int k) { // off, Dolby Digital, DTS, both
-                      black_ini_set("audio_ac3", k == 1 || k == 3 ? "1" : "0");
-                      black_ini_set("audio_dts", k >= 2 ? "1" : "0");
+                      game_ini_set("audio_ac3", k == 1 || k == 3 ? "1" : "0");
+                      game_ini_set("audio_dts", k >= 2 ? "1" : "0");
                   });
     }
 
-    // The console's language (black.ini language: the Xbox's XC_LANGUAGE numbers 1-9), each in its own words
+    // The console's language (hayabusa.ini language: the Xbox's XC_LANGUAGE numbers 1-9), each in its own words
     void sys_lang_list(float x, float y)
     {
         static const wchar_t *const names[9] = {L"English", L"\u65E5\u672C\u8A9E", L"Deutsch", L"Fran\u00E7ais", L"Espa\u00F1ol",
                                                 L"Italiano", L"\uD55C\uAD6D\uC5B4", L"\u4E2D\u6587", L"Portugu\u00EAs"};
-        std::string v = black_ini("language");
+        std::string v = game_ini("language");
         int sel = v.empty() ? 0 : atoi(v.c_str()) - 1;
         if (sel < 0 || sel > 8) sel = 0;
         std::vector<ListRow> rows;
         for (int i = 0; i < 9; i++) rows.push_back({names[i], L"", i == 0 ? S(Str::ShadowDefault) : L""});
-        drop_list(kHitSysLang, x, y, {200, 340, 0, 0}, {rows[sel].a, L"", L""}, rows, sel, S(Str::SysLangNote), [](int row) { if (row >= 0 && row < 9) black_ini_set("language", std::to_string(row + 1)); });
+        drop_list(kHitSysLang, x, y, {200, 340, 0, 0}, {rows[sel].a, L"", L""}, rows, sel, S(Str::SysLangNote), [](int row) { if (row >= 0 && row < 9) game_ini_set("language", std::to_string(row + 1)); });
     }
 
     // A value slider over the loader's range (kSliderMin - kSliderMax), with a mark at 1.00 (no change) and the
@@ -2405,10 +2406,10 @@ struct Painter {
         text(s, {x + w + 20, y, x + w + 80, y + 30}, 14, kBone, 1.0f, DWRITE_FONT_WEIGHT_SEMI_BOLD, L"Segoe UI");
     }
 
-    // Display mode: black.ini fullscreen = 0 window, 2 exclusive fullscreen, 1 borderless
+    // Display mode: hayabusa.ini fullscreen = 0 window, 2 exclusive fullscreen, 1 borderless
     void mode_list(float x, float y, float right)
     {
-        std::string fs = black_ini("fullscreen");
+        std::string fs = game_ini("fullscreen");
         std::vector<ListRow> rows = {{S(Str::ModeWindow), S(Str::ModeWindowNote)},
                                      {S(Str::ModeFullscreen), S(Str::ModeFullscreenNote)},
                                      {S(Str::ModeBorderless), S(Str::ModeBorderlessNote)}};
@@ -2416,11 +2417,11 @@ struct Painter {
         drop_list(kHitMode, x, y, {200, 540, 110, 0}, rows[sel], rows, sel, L"", [](int row) {
             // fullscreen_kind (where Alt+Enter goes from a window) is the game's: entering a fullscreen makes the other one
             // next (loader d3d/host.cpp switch_display)
-            if (row >= 0 && row < 3) black_ini_set("fullscreen", row == 0 ? "0" : row == 1 ? "2" : "1");
+            if (row >= 0 && row < 3) game_ini_set("fullscreen", row == 0 ? "0" : row == 1 ? "2" : "1");
         });
     }
 
-    // Aspect ratio: black.ini widescreen = 1 (16:9) / 0 (4:3); the window sizes below follow it
+    // Aspect ratio: hayabusa.ini widescreen = 1 (16:9) / 0 (4:3); the window sizes below follow it
     void aspect_list(float x, float y, float right)
     {
         const Str notes[kAspectCount] = {Str::Aspect169Note, Str::Aspect1610Note, Str::Aspect219Note, Str::Aspect43Note,
@@ -2438,9 +2439,9 @@ struct Painter {
                   {rows[sel].a, L"", chosen == kAspectMonitor ? S(Str::AspectMonitorBox) : rows[sel].b}, rows, sel, S(Str::AspectSoon), [](int row) {
                       if (row >= 0 && row < kAspectCount) row = kAspectShown[row]; // the list's order
                       if (row < 0 || row >= kAspectCount || row == aspect_index() || (row == kAspectMonitor && !g_monitor_aspect_ok)) return;
-                      black_ini_set("widescreen", row == 3 ? "0" : "1");
-                      if (row != 3) black_ini_set("aspect", std::to_string(kAspects[row][0]) + ":" + std::to_string(kAspects[row][1]));
-                      black_ini_set("window", "auto"); // a fixed size belongs to the other shape
+                      game_ini_set("widescreen", row == 3 ? "0" : "1");
+                      if (row != 3) game_ini_set("aspect", std::to_string(kAspects[row][0]) + ":" + std::to_string(kAspects[row][1]));
+                      game_ini_set("window", "auto"); // a fixed size belongs to the other shape
                   });
     }
 
@@ -2461,16 +2462,16 @@ struct Painter {
             auto_h = auto_w * ah / aw;
         }
         auto dims = [](int w, int h) { return std::to_wstring(w) + L"\u00D7" + std::to_wstring(h); };
-        std::string cur = black_ini("window");
+        std::string cur = game_ini("window");
         // Fullscreen and borderless show the picture at the screen's size, whatever is chosen here: the box says that
         // size and the list is for window mode only. "Auto 4352x1836" there read as the size the game would use, and
         // the screen's own size, too large for a framed window, as one that could not be had (a player at 5120x2160,
         // 2026-10-24).
-        std::string mode = black_ini("fullscreen");
+        std::string mode = game_ini("fullscreen");
         bool screen = !mode.empty() && mode != "0";
         // With "Fullscreen size" at the window size, fullscreen shows the picture at this size scaled up: chosen as in
         // window mode
-        bool at_window = screen && black_ini("fullscreen_res") == "window";
+        bool at_window = screen && game_ini("fullscreen_res") == "window";
         if (at_window) screen = false;
         std::vector<ListRow> rows;
         int sel = 0;
@@ -2492,7 +2493,7 @@ struct Painter {
         drop_list(kHitWin, x, y, {200, 380, 110, 270}, shown, rows, sel, S(at_window ? Str::WindowFsRes : Str::WindowOnly), [](int row) {
             if (row < 0 || row >= 5) return;
             const int(*sizes)[2] = kWins[aspect_index()];
-            black_ini_set("window", row ? std::to_string(sizes[row][0]) + "x" + std::to_string(sizes[row][1]) : std::string("auto"));
+            game_ini_set("window", row ? std::to_string(sizes[row][0]) + "x" + std::to_string(sizes[row][1]) : std::string("auto"));
         });
     }
 
@@ -2509,8 +2510,8 @@ struct Painter {
         label(Str::ShadowQuality);
         shadow_list(cx, y - 2);
         y += 40;
-        label(Str::ShadowSoft); // black.ini shadowsoft: the shadow map's percentage-closer filtering (loader d3d/nv2a_psh.cpp)
-        segmented(kHitShadowSoft, cx, y, {S(Str::On), S(Str::Off)}, black_ini("shadowsoft") == "0" ? 1 : 0, on_off("shadowsoft"), 72);
+        label(Str::ShadowSoft); // hayabusa.ini shadowsoft: the shadow map's percentage-closer filtering (loader d3d/nv2a_psh.cpp)
+        segmented(kHitShadowSoft, cx, y, {S(Str::On), S(Str::Off)}, game_ini("shadowsoft") == "0" ? 1 : 0, on_off("shadowsoft"), 72);
         y += 40;
         label(Str::TexFilter);
         aniso_list(cx, y - 2);
@@ -2520,43 +2521,43 @@ struct Painter {
         {
             // MSAA 4x / 8x with a render scale of 3x or more: measured on the iGPU (chapter 1) 4x 9.8-15 ms and 8x 24 ms
             // a frame against 5.7 off, the game slowing down; at 1x-2x it costs at most 0.8 ms (docs/04 3.28)
-            std::string rd = black_ini("render"), sc = black_ini("scale");
-            int msaa = atoi(black_ini("msaa").c_str());
+            std::string rd = game_ini("render"), sc = game_ini("scale");
+            int msaa = atoi(game_ini("msaa").c_str());
             double scale = sc.empty() ? 3.0 : atof(sc.c_str());
             if (msaa >= 4 && (rd.empty() || rd == "scale") && scale >= 3.0)
                 text(S(Str::AaHeavy), {cx + 212, y, c.right - 20, y + 30}, 12, kGold, 0.95f);
         }
         y += 40;
-        label(Str::VSync); // black.ini vsync: off by default (frames paced by the Xbox vblank alone)
-        segmented(kHitVsync, cx, y, {S(Str::On), S(Str::Off)}, black_ini("vsync") == "1" ? 0 : 1, on_off("vsync"), 72);
+        label(Str::VSync); // hayabusa.ini vsync: off by default (frames paced by the Xbox vblank alone)
+        segmented(kHitVsync, cx, y, {S(Str::On), S(Str::Off)}, game_ini("vsync") == "1" ? 0 : 1, on_off("vsync"), 72);
         text(S(Str::VSyncNote), {cx + 2 * 78 + 12, y, c.right - 20, y + 30}, 12, kAsh, 0.7f);
         y += 40;
-        label(Str::Exclusive60); // black.ini exclusive_60hz: 60 Hz in borderless and exclusive + vsync on a faster screen (on unless 0)
-        segmented(kHitExcl60, cx, y, {S(Str::On), S(Str::Off)}, black_ini("exclusive_60hz") == "0" ? 1 : 0, on_off("exclusive_60hz"), 72);
+        label(Str::Exclusive60); // hayabusa.ini exclusive_60hz: 60 Hz in borderless and exclusive + vsync on a faster screen (on unless 0)
+        segmented(kHitExcl60, cx, y, {S(Str::On), S(Str::Off)}, game_ini("exclusive_60hz") == "0" ? 1 : 0, on_off("exclusive_60hz"), 72);
         text(S(Str::Exclusive60Note), {cx + 2 * 78 + 12, y, c.right - 20, y + 30}, 12, kAsh, 0.7f);
         y += 40;
-        label(Str::PresentEarly); // black.ini low_latency_present: the Present before the vblank wait (off unless 1, since 2.2.34)
-        segmented(kHitPresent, cx, y, {S(Str::On), S(Str::Off)}, black_ini("low_latency_present") == "1" ? 0 : 1, on_off("low_latency_present"), 72);
+        label(Str::PresentEarly); // hayabusa.ini low_latency_present: the Present before the vblank wait (off unless 1, since 2.2.34)
+        segmented(kHitPresent, cx, y, {S(Str::On), S(Str::Off)}, game_ini("low_latency_present") == "1" ? 0 : 1, on_off("low_latency_present"), 72);
         text(S(Str::PresentEarlyNote), {cx + 2 * 78 + 12, y, c.right - 20, y + 30}, 12, kAsh, 0.7f);
         y += 40;
         label(Str::SeamFill);
-        segmented(kHitSeam, cx, y, {S(Str::On), S(Str::Off)}, black_ini("seamfill") == "1" ? 0 : 1, on_off("seamfill"), 72); // off unless set (2.2.32)
+        segmented(kHitSeam, cx, y, {S(Str::On), S(Str::Off)}, game_ini("seamfill") == "1" ? 0 : 1, on_off("seamfill"), 72); // off unless set (2.2.32)
         y += 40;
         label(Str::EffectsNative);
-        segmented(kHitFx, cx, y, {S(Str::On), S(Str::Off)}, black_ini("effectsnative") == "1" ? 0 : 1, on_off("effectsnative"), 72);
+        segmented(kHitFx, cx, y, {S(Str::On), S(Str::Off)}, game_ini("effectsnative") == "1" ? 0 : 1, on_off("effectsnative"), 72);
         y += 40;
-        label(Str::MoveFlash); // black.ini move_flash: the glow of the wall-run slash and some techniques (on unless 0)
-        segmented(kHitMoveFlash, cx, y, {S(Str::On), S(Str::Off)}, black_ini("move_flash") == "0" ? 1 : 0, on_off("move_flash"), 72);
+        label(Str::MoveFlash); // hayabusa.ini move_flash: the glow of the wall-run slash and some techniques (on unless 0)
+        segmented(kHitMoveFlash, cx, y, {S(Str::On), S(Str::Off)}, game_ini("move_flash") == "0" ? 1 : 0, on_off("move_flash"), 72);
         text(S(Str::MoveFlashNote), {cx + 2 * 78 + 12, y, c.right - 20, y + 30}, 12, kAsh, 0.7f);
         y += 40;
-        label(Str::PerfHud); // black.ini perfhud: the loader's overlay (d3d/perfhud.cpp)
-        segmented(kHitHud, cx, y, {S(Str::On), S(Str::Off)}, black_ini("perfhud") == "1" ? 0 : 1, on_off("perfhud"), 72);
+        label(Str::PerfHud); // hayabusa.ini perfhud: the loader's overlay (d3d/perfhud.cpp)
+        segmented(kHitHud, cx, y, {S(Str::On), S(Str::Off)}, game_ini("perfhud") == "1" ? 0 : 1, on_off("perfhud"), 72);
         text(S(Str::PerfHudNote), {cx + 2 * 78 + 12, y, c.right - 20, y + 30}, 12, kAsh, 0.7f);
         y += 40;
-        label(Str::CompileBudget); // black.ini compile_budget: ms a frame compiled at once, the rest on threads (-1 off; experimental)
+        label(Str::CompileBudget); // hayabusa.ini compile_budget: ms a frame compiled at once, the rest on threads (-1 off; experimental)
         {
-            std::string b = black_ini("compile_budget");
-            segmented(kHitBudget, cx, y, {S(Str::On), S(Str::Off)}, !b.empty() && atof(b.c_str()) >= 0 ? 0 : 1, [](int i) { black_ini_set("compile_budget", i == 0 ? "4" : "-1"); }, 72);
+            std::string b = game_ini("compile_budget");
+            segmented(kHitBudget, cx, y, {S(Str::On), S(Str::Off)}, !b.empty() && atof(b.c_str()) >= 0 ? 0 : 1, [](int i) { game_ini_set("compile_budget", i == 0 ? "4" : "-1"); }, 72);
         }
         text(S(Str::CompileBudgetNote), {cx + 2 * 78 + 12, y, c.right - 20, y + 30}, 12, kAsh, 0.7f);
 
@@ -2570,11 +2571,11 @@ struct Painter {
         button(kHitClearCache, {c3.right - 246, y3, c3.right - 26, y3 + 32}, S(Str::ClearCacheButton), false, [] { clear_shader_cache(); });
     }
 
-    // Anti-aliasing: off, FXAA (black.ini aa = 1, the default) or MSAA 2x / 4x / 8x (msaa; the highest Direct3D 9 counts
+    // Anti-aliasing: off, FXAA (hayabusa.ini aa = 1, the default) or MSAA 2x / 4x / 8x (msaa; the highest Direct3D 9 counts
     // the cards here offer, host: MSAA sample counts in the log)
     void aa_list(float x, float y)
     {
-        int msaa = atoi(black_ini("msaa").c_str()), sel = black_ini("aa") == "0" ? 0 : 1;
+        int msaa = atoi(game_ini("msaa").c_str()), sel = game_ini("aa") == "0" ? 0 : 1;
         std::vector<ListRow> rows = {{S(Str::AnisoOff), L""}, {L"FXAA", S(Str::AaFxaaRow)}};
         for (int i = 0; i < 3; i++) {
             rows.push_back({L"MSAA " + std::to_wstring(kMsaaLevels[i]) + L"\u00D7", S(Str::AaMsaaRow)});
@@ -2582,28 +2583,28 @@ struct Painter {
         }
         drop_list(kHitAa, x, y, {200, 380, 110, 0}, {rows[sel].a, L"", L""}, rows, sel, S(Str::AaNote), [](int row) { // off, FXAA, MSAA 2x / 4x / 8x
             if (row < 0 || row >= 5) return;
-            black_ini_set("aa", row == 1 ? "1" : "0");
-            black_ini_set("msaa", row >= 2 ? std::to_string(kMsaaLevels[row - 2]) : std::string("0"));
+            game_ini_set("aa", row == 1 ? "1" : "0");
+            game_ini_set("msaa", row >= 2 ? std::to_string(kMsaaLevels[row - 2]) : std::string("0"));
         });
     }
 
-    // Texture filtering: off (as the game sets: linear) or anisotropic 2x-16x (black.ini aniso)
+    // Texture filtering: off (as the game sets: linear) or anisotropic 2x-16x (hayabusa.ini aniso)
     void aniso_list(float x, float y)
     {
-        std::string v = black_ini("aniso");
+        std::string v = game_ini("aniso");
         int cur = v.empty() ? 1 : atoi(v.c_str()), sel = 0;
         std::vector<ListRow> rows = {{S(Str::AnisoOff), S(Str::ShadowXbox)}};
         for (int i = 1; i < 5; i++) {
             rows.push_back({std::to_wstring(kAnisoLevels[i]) + L"\u00D7", S(Str::AnisoRow)});
             if (cur == kAnisoLevels[i]) sel = i;
         }
-        drop_list(kHitAniso, x, y, {200, 340, 90, 0}, {rows[sel].a, L"", L""}, rows, sel, S(Str::AnisoNote), [](int row) { if (row >= 0 && row < 5) black_ini_set("aniso", std::to_string(kAnisoLevels[row])); });
+        drop_list(kHitAniso, x, y, {200, 340, 90, 0}, {rows[sel].a, L"", L""}, rows, sel, S(Str::AnisoNote), [](int row) { if (row >= 0 && row < 5) game_ini_set("aniso", std::to_string(kAnisoLevels[row])); });
     }
 
-    // Shadow quality: the game's 128x128 shadow map made at 1, 4, 8 or 16 times its size (black.ini shadow; 4 by default)
+    // Shadow quality: the game's 128x128 shadow map made at 1, 4, 8 or 16 times its size (hayabusa.ini shadow; 4 by default)
     void shadow_list(float x, float y)
     {
-        std::string v = black_ini("shadow");
+        std::string v = game_ini("shadow");
         int cur = v.empty() ? 4 : atoi(v.c_str());
         std::vector<ListRow> rows = {{S(Str::ShadowLow), S(Str::ShadowXbox), L"128\u00D7128"},
                                      {S(Str::ShadowMid), S(Str::ShadowDefault), L"512\u00D7512"},
@@ -2612,17 +2613,17 @@ struct Painter {
         int sel = 1;
         for (int i = 0; i < 4; i++)
             if (cur == kShadowScales[i]) sel = i;
-        drop_list(kHitShadow, x, y, {200, 340, 90, 0}, {rows[sel].a, L"", rows[sel].c}, rows, sel, S(Str::ShadowNote), [](int row) { if (row >= 0 && row < 4) black_ini_set("shadow", std::to_string(kShadowScales[row])); });
+        drop_list(kHitShadow, x, y, {200, 340, 90, 0}, {rows[sel].a, L"", rows[sel].c}, rows, sel, S(Str::ShadowNote), [](int row) { if (row >= 0 && row < 4) game_ini_set("shadow", std::to_string(kShadowScales[row])); });
     }
 
     // Render resolution: a list of the window's size and 1x - 10x, each with its size in 16:9 and in 4:3 (the
-    // current aspect's brighter). black.ini: render = native, or render = scale + scale = N. A "render = 1080" from
+    // current aspect's brighter). hayabusa.ini: render = native, or render = scale + scale = N. A "render = 1080" from
     // the game's own PC SETTINGS shows as 1080p until a choice here replaces it.
     void resolution_list(float x, float y, float right)
     {
         int asp = aspect_index(), wasp = asp == 3 ? 0 : asp; // the widescreen column: the chosen shape (16:9 when 4:3)
         bool wide = asp != 3;
-        std::string rd = black_ini("render"), sc = black_ini("scale");
+        std::string rd = game_ini("render"), sc = game_ini("scale");
         double scale = sc.empty() ? 3.0 : atof(sc.c_str());
         std::vector<ListRow> rows;
         rows.push_back({S(Str::ResWindow), S(Str::ResWindowNote), L"", 0});
@@ -2648,12 +2649,12 @@ struct Painter {
         }
         drop_list(kHitResList, x, y, {240, 440, 140, 290}, shown, rows, sel, S(Str::ResFooter), [](int row) {
             if (row == 0) {
-                black_ini_set("render", "native");
-                black_ini_set("render_factor", "1.00"); // the in-game PC SETTINGS can leave 1.5 or 2 (x the window)
+                game_ini_set("render", "native");
+                game_ini_set("render_factor", "1.00"); // the in-game PC SETTINGS can leave 1.5 or 2 (x the window)
             }
             if (row >= 1 && row <= kMaxScale) {
-                black_ini_set("render", "scale");
-                black_ini_set("scale", std::to_string(row));
+                game_ini_set("render", "scale");
+                game_ini_set("scale", std::to_string(row));
             }
         });
     }
@@ -2899,7 +2900,7 @@ struct Painter {
     }
 
     // About: what this is, its version and licence, the legal note (the README's words)
-    // Controls: keys pressed into the Xbox pad, and the PC pad's buttons remapped (black.ini kb_*, padmap_*; the game
+    // Controls: keys pressed into the Xbox pad, and the PC pad's buttons remapped (hayabusa.ini kb_*, padmap_*; the game
     // program's input/padkeys.cpp). Saved like the other settings pages.
     void controls_page()
     {
@@ -2938,7 +2939,7 @@ struct Painter {
                 text(S((Str)((int)Str::InA + i)), {x, y, x + 150, y + 30}, 13, kAsh);
                 int src = pad_source(i);
                 drop_list(kHitPadMap + i * 16, x + 160, y - 1, {200, 200, 0, 0}, sources[src], sources, src, L"", [i](int row) {
-                    if (row >= 0 && row < padlayout::kButtons) black_ini_set((std::string("padmap_") + padlayout::kIni[i]).c_str(), padlayout::kIni[row]);
+                    if (row >= 0 && row < padlayout::kButtons) game_ini_set((std::string("padmap_") + padlayout::kIni[i]).c_str(), padlayout::kIni[row]);
                 });
                 if (src != i) text(S(Str::PadChanged), {x + 160, y + 32, x + 370, y + 50}, 11.5f, kGold, 0.9f);
             }
@@ -3001,7 +3002,7 @@ struct Painter {
         return b;
     }
 
-    // Online: the switch, the registered console's files, DNS and a network check, how to sign in (black.ini online*)
+    // Online: the switch, the registered console's files, DNS and a network check, how to sign in (hayabusa.ini online*)
     void online_page()
     {
         online_check();
@@ -3015,7 +3016,7 @@ struct Painter {
         auto label = [&](Str s) { text(S(s), {lx, y, cx - 10, y + 30}, 13.5f, kAsh); };
         auto path_row = [&](Str s, const char *key, int hit) {
             label(s);
-            std::string v = black_ini(key);
+            std::string v = game_ini(key);
             text(v.empty() ? std::wstring(S(Str::NotChosen)) : from_utf8(v), {cx, y, right - bw - 12, y + 30}, 13.5f,
                  v.empty() ? kAsh : kBone, v.empty() ? 0.7f : 1.0f, DWRITE_FONT_WEIGHT_NORMAL, nullptr, DWRITE_TEXT_ALIGNMENT_LEADING,
                  0.0f, true);
@@ -3023,14 +3024,14 @@ struct Painter {
                 COMDLG_FILTERSPEC spec = {S(Str::OnlineFilter), hit == kHitPickEeprom ? L"*.bin;*.rom" : L"*.qcow2;*.img;*.bin"};
                 std::wstring f;
                 if (pick(false, &f, &spec)) {
-                    black_ini_set(hit == kHitPickEeprom ? "online_eeprom" : "online_hdd", to_utf8(f));
+                    game_ini_set(hit == kHitPickEeprom ? "online_eeprom" : "online_hdd", to_utf8(f));
                     g.import_result.clear(); // it was about the files before
                 }
             });
             y += 40;
         };
         label(Str::OnlineSwitch);
-        segmented(kHitOnline, cx, y, {S(Str::On), S(Str::Off)}, black_ini("online") == "1" ? 0 : 1, on_off("online"), 72);
+        segmented(kHitOnline, cx, y, {S(Str::On), S(Str::Off)}, game_ini("online") == "1" ? 0 : 1, on_off("online"), 72);
         y += 40;
         auto names = [&](const char *k) {
             std::wstring s;
@@ -3108,7 +3109,7 @@ struct Painter {
         std::wstring st;
         bool good = false, can_import = false;
         std::string ee = online_value("eeprom"), hdd = online_value("hdd");
-        bool none = black_ini("online_eeprom").empty() || black_ini("online_hdd").empty();
+        bool none = game_ini("online_eeprom").empty() || game_ini("online_hdd").empty();
         if (none) st = S(online_value("local") == "ok" ? Str::OnlineXemuOptional : Str::OnlineFilesNone);
         else if (g.online.empty()) st = S(Str::OnlineCheckFailed);
         else if (ee == "unreadable") st = S(Str::OnlineEepromUnreadable);
@@ -3144,15 +3145,15 @@ struct Painter {
         label(Str::DnsConsole);
         bool by_pc = false;
         std::wstring server = from_utf8(dns_server(&by_pc));
-        bool no_addr = !by_pc && black_ini("online_dns_mode") == "insigniadns"; // the game falls back to Insignia's
+        bool no_addr = !by_pc && game_ini("online_dns_mode") == "insigniadns"; // the game falls back to Insignia's
         Str whose = no_addr ? Str::DnsFallback : !by_pc ? Str::DnsInsigniaOwn
-                  : black_ini("online_dns_mode") == "console" ? Str::DnsLegacy : Str::DnsPc;
+                  : game_ini("online_dns_mode") == "console" ? Str::DnsLegacy : Str::DnsPc;
         text(S(by_pc ? Str::DnsManual : Str::DnsAuto) + server + S(whose), {cx, y, right, y + 30}, 13.5f, no_addr ? kBlood : kBone);
         y += 40;
         label(Str::DnsMode);
         segmented(kHitDnsMode, cx, y, {S(Str::DnsInsignia), S(Str::DnsByConsole)}, pc ? 1 : 0, [](int i) {
-            black_ini_set("online_dns_mode", i == 0 ? "insignia" : "insigniadns");
-            if (i != 0 && black_ini("online_insigniadns").empty()) dns_find(); // first time: this PC's
+            game_ini_set("online_dns_mode", i == 0 ? "insignia" : "insigniadns");
+            if (i != 0 && game_ini("online_insigniadns").empty()) dns_find(); // first time: this PC's
         }, 170);
         text(S(pc ? Str::DnsConsoleNote : Str::DnsInsigniaNote), {cx + 2 * 176 + 10, y - 4, right, y + 34}, 12, kAsh, 0.8f);
         y += 40;
@@ -3162,11 +3163,11 @@ struct Painter {
             g_hits.push_back({kHitDnsAddr, f, [] {
                                   if (g.dns_edit) return;
                                   g.dns_edit = true; // typing the address
-                                  g.dns_text = from_utf8(black_ini("online_insigniadns"));
+                                  g.dns_text = from_utf8(game_ini("online_insigniadns"));
                                   g.dns_note.clear();
                                   SetFocus(g.hwnd);
                               }});
-            std::string addr = black_ini("online_insigniadns");
+            std::string addr = game_ini("online_insigniadns");
             fill(f, kInk, 0.9f);
             stroke(f, g.dns_edit ? kGold : g.hover == kHitDnsAddr ? kAsh : kInk3);
             bool hint = !g.dns_edit && addr.empty();
@@ -3491,7 +3492,7 @@ void saves_action(int what)
 // The key in a slot (the page's value: changed or saved; no kb_ line = the game program's default layout)
 uint16_t kb_key(int input, int slot)
 {
-    std::string v = black_ini((std::string("kb_") + padlayout::kIni[input]).c_str());
+    std::string v = game_ini((std::string("kb_") + padlayout::kIni[input]).c_str());
     if (v.empty()) return padlayout::kDefaults[input][slot];
     size_t comma = v.find(',');
     return keynames::from_ini(slot == 0 ? v.substr(0, comma) : comma == std::string::npos ? "" : v.substr(comma + 1));
@@ -3502,7 +3503,7 @@ void kb_write(int input, uint16_t k0, uint16_t k1)
     if (!k0) k0 = k1, k1 = 0;
     std::string v = k0 ? keynames::ini_name(k0) : "none";
     if (k1) v += "," + keynames::ini_name(k1);
-    black_ini_set((std::string("kb_") + padlayout::kIni[input]).c_str(), v);
+    game_ini_set((std::string("kb_") + padlayout::kIni[input]).c_str(), v);
 }
 
 // A key into a slot (0: clear it); taken from wherever else it was, so one key means one input
@@ -3520,18 +3521,18 @@ void kb_set(int input, int slot, uint16_t k)
 // The PC pad button a game button comes from (padmap_<button>; its own by default)
 int pad_source(int button)
 {
-    std::string v = black_ini((std::string("padmap_") + padlayout::kIni[button]).c_str());
+    std::string v = game_ini((std::string("padmap_") + padlayout::kIni[button]).c_str());
     for (int b = 0; b < padlayout::kButtons; b++)
         if (v == padlayout::kIni[b]) return b;
     return button;
 }
 
-// The shape chosen: 0 16:9, 1 16:10, 2 21:9, 3 4:3, 4 the monitor's, 5 64:27, 6 43:18, 7 12:5 (black.ini widescreen,
+// The shape chosen: 0 16:9, 1 16:10, 2 21:9, 3 4:3, 4 the monitor's, 5 64:27, 6 43:18, 7 12:5 (hayabusa.ini widescreen,
 // aspect); a named shape before the monitor's when they are the same
 int aspect_index(bool saved)
 {
-    std::string wide = saved ? black_ini_saved("widescreen") : black_ini("widescreen");
-    std::string a = saved ? black_ini_saved("aspect") : black_ini("aspect");
+    std::string wide = saved ? game_ini_saved("widescreen") : game_ini("widescreen");
+    std::string a = saved ? game_ini_saved("aspect") : game_ini("aspect");
     if (wide == "0") return 3;
     if (a == "16:10") return 1;
     if (a == "21:9") return 2;
@@ -3542,47 +3543,47 @@ int aspect_index(bool saved)
     return 0;
 }
 
-// "Restore defaults" on a settings page: that page's settings only, back to what the game uses with no black.ini
+// "Restore defaults" on a settings page: that page's settings only, back to what the game uses with no hayabusa.ini
 // (loader common.h Config) and, for the graphics card, what the game sets on its first run (high performance)
 void reset_page(Page p)
 {
     if (p == kDisplay) {
-        black_ini_set("fullscreen", "0");
-        black_ini_set("fullscreen_kind", "1"); // from a window Alt+Enter goes borderless first, as with no black.ini
-        black_ini_set("widescreen", "1");
-        black_ini_set("aspect", "16:9");
-        black_ini_set("window", "auto");
-        black_ini_set("fullscreen_res", "screen");
-        black_ini_set("gain", "1.00");
-        black_ini_set("gamma", "1.00");
-        black_ini_set("language", "1");
-        black_ini_set("audio_mode", "stereo");
-        black_ini_set("audio_ac3", "0");
-        black_ini_set("audio_dts", "0");
+        game_ini_set("fullscreen", "0");
+        game_ini_set("fullscreen_kind", "1"); // from a window Alt+Enter goes borderless first, as with no hayabusa.ini
+        game_ini_set("widescreen", "1");
+        game_ini_set("aspect", "16:9");
+        game_ini_set("window", "auto");
+        game_ini_set("fullscreen_res", "screen");
+        game_ini_set("gain", "1.00");
+        game_ini_set("gamma", "1.00");
+        game_ini_set("language", "1");
+        game_ini_set("audio_mode", "stereo");
+        game_ini_set("audio_ac3", "0");
+        game_ini_set("audio_dts", "0");
     } else if (p == kGraphics) {
-        black_ini_set("render", "scale");
-        black_ini_set("render_factor", "1.00");
-        black_ini_set("scale", "3");
-        black_ini_set("shadow", "4");
-        black_ini_set("shadowsoft", "1");
-        black_ini_set("aniso", "1");
-        black_ini_set("aa", "1");
-        black_ini_set("msaa", "0");
-        black_ini_set("vsync", "0");
-        black_ini_set("seamfill", "0");
-        black_ini_set("compile_budget", "-1");
-        black_ini_set("low_latency_present", "0");
-        black_ini_set("exclusive_60hz", "1");
-        black_ini_set("move_flash", "1");
-        black_ini_set("effectsnative", "0");
-        black_ini_set("perfhud", "0");
+        game_ini_set("render", "scale");
+        game_ini_set("render_factor", "1.00");
+        game_ini_set("scale", "3");
+        game_ini_set("shadow", "4");
+        game_ini_set("shadowsoft", "1");
+        game_ini_set("aniso", "1");
+        game_ini_set("aa", "1");
+        game_ini_set("msaa", "0");
+        game_ini_set("vsync", "0");
+        game_ini_set("seamfill", "0");
+        game_ini_set("compile_budget", "-1");
+        game_ini_set("low_latency_present", "0");
+        game_ini_set("exclusive_60hz", "1");
+        game_ini_set("move_flash", "1");
+        game_ini_set("effectsnative", "0");
+        game_ini_set("perfhud", "0");
         set_gpu_preference(2);
     } else if (p == kControls) {
         for (int i = 0; i < padlayout::kInputs; i++) kb_write(i, padlayout::kDefaults[i][0], padlayout::kDefaults[i][1]);
-        for (int b = 0; b < padlayout::kButtons; b++) black_ini_set((std::string("padmap_") + padlayout::kIni[b]).c_str(), padlayout::kIni[b]);
+        for (int b = 0; b < padlayout::kButtons; b++) game_ini_set((std::string("padmap_") + padlayout::kIni[b]).c_str(), padlayout::kIni[b]);
     } else if (p == kOnline) { // the chosen files stay
-        black_ini_set("online", "0");
-        black_ini_set("online_dns_mode", "insignia");
+        game_ini_set("online", "0");
+        game_ini_set("online_dns_mode", "insignia");
     }
 }
 
@@ -3721,7 +3722,7 @@ LRESULT CALLBACK wndproc(HWND h, UINT msg, WPARAM wp, LPARAM lp)
         if (g.drag) { // the slider's value is saved once it is let go
             char b[16];
             sprintf_s(b, "%.2f", g.drag_value);
-            black_ini_set(g.drag == kHitGain ? "gain" : "gamma", b);
+            game_ini_set(g.drag == kHitGain ? "gain" : "gamma", b);
             g.drag = 0;
             ReleaseCapture();
             InvalidateRect(h, nullptr, FALSE);
@@ -3842,6 +3843,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int show)
     g.dir = exe;
     g.dir = g.dir.substr(0, g.dir.find_last_of(L"\\/"));
     g.ini = g.dir + L"\\launcher.ini";
+    settings_file_carry_over(g.dir); // an older install's black.ini
     std::wstring lang = ini_get(L"lang");
     if (lang.empty()) g_lang = PRIMARYLANGID(GetUserDefaultUILanguage()) == LANG_CHINESE ? Lang::Zh : Lang::En;
     else g_lang = lang == L"en" ? Lang::En : Lang::Zh;

@@ -1,7 +1,7 @@
 // The Xbox dashboard's fonts for the title updater (net/dashfonts.h): Ninja Gaiden 2004's update.xbe draws its text with
 // the console's own fonts, C:\fonts\*.xtf (the dashboard's partition, \Device\Harddisk0\Partition2; r766: without them
 // its font object stays null and it faults at 0x334A4). They are the player's: copied once from the registered xemu hard
-// disk image (black.ini online_hdd, qcow2 or raw; read only) into the port's own hard disk, never shipped.
+// disk image (hayabusa.ini online_hdd, qcow2 or raw; read only) into the port's own hard disk, never shipped.
 #include "sha256.h"
 #include "net/dashfonts.h"
 
@@ -184,7 +184,7 @@ bool dash_fonts_ensure(const std::wstring &image, const std::wstring &partition2
     std::wstring dest = partition2 + L"\\fonts";
     if (has_xtf(dest)) return true;
     if (image.empty()) {
-        logf("dash fonts: none in %s and no registered hard disk image (black.ini online_hdd) to take them from",
+        logf("dash fonts: none in %s and no registered hard disk image (hayabusa.ini online_hdd) to take them from",
              narrow(dest).c_str());
         return false;
     }
@@ -254,7 +254,7 @@ bool dash_dir_ensure(const std::wstring &image, const std::wstring &partition2, 
     std::wstring dest = partition2 + L"\\" + widen(dir), part = dest + L".part";
     if (GetFileAttributesW((dest + L"\\" + needed).c_str()) != INVALID_FILE_ATTRIBUTES) return true;
     if (image.empty()) {
-        logf("dash: no %s and no registered hard disk image (black.ini online_hdd) to take it from", narrow(dest).c_str());
+        logf("dash: no %s and no registered hard disk image (hayabusa.ini online_hdd) to take it from", narrow(dest).c_str());
         return false;
     }
     Disk d;
@@ -373,7 +373,7 @@ bool dash_file_ensure(const std::wstring &image, const std::wstring &partition2,
     std::wstring dest = partition2 + L"\\" + widen(name), part = dest + L".part";
     if (GetFileAttributesW(dest.c_str()) != INVALID_FILE_ATTRIBUTES) return true;
     if (image.empty()) {
-        logf("dash: no %s and no registered hard disk image (black.ini online_hdd) to take it from", narrow(dest).c_str());
+        logf("dash: no %s and no registered hard disk image (hayabusa.ini online_hdd) to take it from", narrow(dest).c_str());
         return false;
     }
     Disk d;

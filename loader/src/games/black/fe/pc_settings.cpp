@@ -1,6 +1,6 @@
 // The port's settings as rows of the in-game PC SETTINGS pages (fe/pages.cpp builds the pages, fe/calls.cpp receives
 // "PCChange(row, -1 / +1)" from their list boxes and "PCSlider<row>(0-100)" from their sliders). Each row is a list of choices: the current one is found from
-// g_cfg, a step applies the next one and saves black.ini. Aspect ratio and frame rate are
+// g_cfg, a step applies the next one and saves hayabusa.ini. Aspect ratio and frame rate are
 // read by the game at boot: a new choice is saved for the next run and shown with "NEXT START" until then.
 #include "games/black/fe/pc_settings.h"
 

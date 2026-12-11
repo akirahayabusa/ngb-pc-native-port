@@ -1,5 +1,5 @@
 // Virtual network for online play (net/vnet.h). Only what an Xbox needs to reach Xbox Live: ARP for the gateway, a
-// DHCP lease, DNS relayed to Insignia's server (or to a PC running InsigniaDNS, black.ini online_dns_mode = insigniadns,
+// DHCP lease, DNS relayed to Insignia's server (or to a PC running InsigniaDNS, hayabusa.ini online_dns_mode = insigniadns,
 // or where the console's settings send it, = console), and UDP through host sockets (Kerberos on 88, the security gateway
 // on 3074: everything after sign-in travels inside that UDP tunnel), and TCP through host sockets (Insignia's content
 // server: downloads and notices). IP fragments are reassembled before they leave

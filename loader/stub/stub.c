@@ -1,7 +1,7 @@
 /*
  * The game programs' stub: address-space owner for the Xbox image. Built once per game (loader/CMakeLists.txt):
  * Ninja Gaiden Black.exe with NGB_GAME=1, Ninja Gaiden.exe (2004) with NGB_GAME=2 and Dead or Alive's four with 4-7
- * (games/doa/programs.cpp); started without a game on the command line, each looks for its own game (blackrt.dll,
+ * (games/doa/programs.cpp); started without a game on the command line, each looks for its own game (hayabusa.dll,
  * BlackMainFor). Without NGB_GAME it calls BlackMain, as the
  * old Ninja Gaiden Black Any.exe did.
  *
@@ -13,7 +13,7 @@
  * Dead or Alive 2 Ultimate's DOA2.xbe: 0x10000-0x106DAE0. So the reserve is 0x1080000 (only address space: the
  * pages are committed when touched; 0xF00000 before Dead or Alive). tools/check_xdk.py fails a program that ends
  * less than 64 KB before the reserve's end.
- * blackrt.dll (loaded through the import table) copies the XBE over this whole image, including these
+ * hayabusa.dll (loaded through the import table) copies the XBE over this whole image, including these
  * PE headers and this code, so nothing here may run after BlackMain is entered. BlackMain never returns.
  */
 #include <windows.h>

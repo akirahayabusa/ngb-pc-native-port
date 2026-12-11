@@ -466,7 +466,7 @@ struct Voice3d {
     int32_t front_pair, back_pair, centre, other, reverb; // bins 6/7, 8/9, 2, the rest, the I3DL2 reverb's
     int32_t doppler; // pitch shift, 4096ths of an octave
     hrtf::Filter filter;
-    bool filtered; // HRTF on (the game asked for it, black.ini hrtf)
+    bool filtered; // HRTF on (the game asked for it, hayabusa.ini hrtf)
 };
 int32_t clamp_mb(int32_t mb) { return std::min(0, std::max(-10000, mb)); }
 // The library's power-to-millibel conversion (0x37D1F1): 1000 log10, <= 0 silent, >= 1 unity, truncated.
@@ -588,7 +588,7 @@ void lagrange_init()
 float g_send[audio_out::BLOCK]; // reverb input of the block being mixed
 float g_src[5][audio_out::BLOCK]; // the block's route sources (see Routes::src)
 float g_bins[11][audio_out::BLOCK]; // with the console's GP effects: the block's mix bins 0-10 (1.0 = full scale)
-bool g_gp_active;                   // this block goes through them (g_gp_ready and black.ini gpfx)
+bool g_gp_active;                   // this block goes through them (g_gp_ready and hayabusa.ini gpfx)
 
 // Mixes one voice into out (outs channels: 2, or 6 for FL FR C LFE BL BR) and the reverb send.
 template <typename Fetch> bool mix_voice(Voice &v, float *out, uint32_t outs, Fetch fetch)
@@ -743,7 +743,7 @@ void mix_report(const float *out, uint32_t samples)
     g_pre_samples = g_pre_over_knee = g_pre_over_full = 0;
 }
 
-// The console's audio settings (black.ini audio_mode, audio_ac3, audio_dts; read once, at the mixer's start):
+// The console's audio settings (hayabusa.ini audio_mode, audio_ac3, audio_dts; read once, at the mixer's start):
 // stereo and mono mix two channels as before; Dolby Surround and Dolby Digital / DTS mix 5.1 (mix_voice with 6 channels), which goes
 // out as it is for the digital ones (audio_out: 5.1, Windows folding it for fewer speakers) and encoded into two for
 // Dolby Surround by the console's own encoder, EP module 0 (audio/ep_surround.h, docs/05 §12): 2.46 dB down, the

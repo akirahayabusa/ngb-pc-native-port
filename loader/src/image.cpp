@@ -106,7 +106,7 @@ bool image_map(const Xbe &xbe)
     }
     logf("image: PE header copy (%u bytes) at 0x%08x", nt_size, xbe.base + nt_off);
 
-    // From here on the exe's own headers and code are gone: only blackrt.dll code may run.
+    // From here on the exe's own headers and code are gone: only hayabusa.dll code may run.
     DWORD old;
     if (!VirtualProtect(exe, xbe_end - xbe.base, PAGE_EXECUTE_READWRITE, &old)) {
         logf("image: VirtualProtect(0x%08x, 0x%x) failed (%lu)", xbe.base, xbe_end - xbe.base, GetLastError());

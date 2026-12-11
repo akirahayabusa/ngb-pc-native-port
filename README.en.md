@@ -247,8 +247,8 @@ fresh cache before a release.
 | The port's own shaders missing for some settings (MSAA's copy, the resolves at other scales: 12) | a test option compiles every variant once into the seed | `--compile-port-shaders` | MSAA 2/4/8 and scale 8 compile none any more; box resolve AT 5 needs 655 of ps_2_a's 512 slots and goes to the old resolve as designed, its "does not compile" record is in the seed |
 | NG2004's title update (the one the Hurricane Packs use) not covered by the vertex program seed | that program given to the tool too | `tools/make_vsh_seed.py --xbe` | title update 0 of 7 -> 7 of 7 |
 | NG2004 not applying its saved volumes at a cold start (Black's problem, other encoding and save offsets) | the signature takes both encodings and works the offsets out | `--no-saved-volumes` | one place each in the disc, the title update and the six Black builds; a volume set to 39 read back at the next cold start (60 before), no question at the title (the author) |
-| Seam fill | off by default (the author's choice) | launcher / `black.ini seamfill = 1` | players whose black.ini already holds seamfill keep it |
-| The compile budget (2.2.31's command-line option) | an experimental switch as the launcher's last Graphics row, off by default (the author's choice); on, a frame compiles at most 4 ms at once and the rest go to background threads, their draws waiting | launcher / `black.ini compile_budget = 4` (`-1` off); `--compile-budget` still wins | a first visit to what the seed does not cover (2004, later chapters) stutters less, but a few frames may miss pieces (about 4 measured) |
+| Seam fill | off by default (the author's choice) | launcher / `hayabusa.ini seamfill = 1` | players whose hayabusa.ini already holds seamfill keep it |
+| The compile budget (2.2.31's command-line option) | an experimental switch as the launcher's last Graphics row, off by default (the author's choice); on, a frame compiles at most 4 ms at once and the rest go to background threads, their draws waiting | launcher / `hayabusa.ini compile_budget = 4` (`-1` off); `--compile-budget` still wins | a first visit to what the seed does not cover (2004, later chapters) stutters less, but a few frames may miss pieces (about 4 measured) |
 
 **The seeds now**: 441 shaders, 16,679 draw states, 194 texture shapes (the 24 MB cap), 7 game vertex programs, 10 ripple textures. From the
 title, the attract demo and the author's plays of chapters 1-2 (11-15) and 1-4 (11-16, MSAA 2x); each source checked with `--check`: 100%.
@@ -258,7 +258,7 @@ interleaved).
 **Looked into, not the port or ruled out** (each measured, 2026-11-16):
 - Every graphics setting (MSAA 2/4/8, soft shadows, FXAA, seam fill, render scale 1/2/8, native, effects at Xbox size, shadows 1/16, 21:9 /
   16:10 / 4:3, anisotropic filtering, vsync, the overlay) run from an empty cache: no game shader compiled, no frame over 50 ms. (A first
-  sweep ran every configuration with the defaults, because `--background` reads no black.ini; withdrawn, rerun with `--set`, each run's
+  sweep ran every configuration with the defaults, because `--background` reads no hayabusa.ini; withdrawn, rerun with `--set`, each run's
   settings checked in its log.)
 - The small hitches left: after the replay, 10-20 draw calls of 1-11 ms per 170 s (frames of 20-32 ms, none over 33 ms), nearly all
   fixed-function. Ruled out: states the replay missed (every one "replayed at start"), new textures (mostly uploaded hundreds of frames
@@ -268,13 +268,13 @@ interleaved).
 - A few 50-108 ms hitches in the sweep: none in 6 reruns of those settings nor in 20+ default runs; interference during the tests.
 - One 40-60 ms frame early on the Iris Xe: the performance recorder (`--perf-at`) starting on the render thread; players never use it.
 
-**Test options** (new in 2.2.32): `--set key=value` (any black.ini setting, also in background runs; the settings line in the log now
+**Test options** (new in 2.2.32): `--set key=value` (any hayabusa.ini setting, also in background runs; the settings line in the log now
 gives soft shadows and MSAA too), `--compile-port-shaders`. `--hitch-detail` writes each slow draw's replay status and how many frames ago
 its textures were uploaded; its GPU timestamps show when the driver handed the GPU its commands, not the GPU's work.
 
 **Recording seeds while playing**: add to launcher.ini in the game folder
 `args = --vsh-record "<game folder>\vsh_record.bin" --hitch-detail`, play, then give the author `cache\shaders\`,
-`cache\draw_states.bin`, `cache\texture_pool.txt`, `cache\cpu_textures.bin`, `vsh_record.bin` and `logs\black.log` -- **before
+`cache\draw_states.bin`, `cache\texture_pool.txt`, `cache\cpu_textures.bin`, `vsh_record.bin` and `logs\hayabusa.log` -- **before
 updating to a new version**: a new version drops the draw states learned locally.
 
 ### 3.0.0: every retail region, the European online update, the Japanese shop demo, the second Hurricane Packs installer
@@ -338,7 +338,7 @@ From 2.3.1.2 to 3.0.0 (the 3.0.0t test build included). Picture, frame pacing, s
 **Inside (nothing a player sees)**
 
 - Architecture cleanup (project/docs/33, steps 0-4): no game address left in shared code; each game's code in a folder of its own; the
-  `black.ini` and command-line settings in one table; the launcher's texts in one list and each control registering its own click; one
+  `hayabusa.ini` and command-line settings in one table; the launcher's texts in one list and each control registering its own click; one
   list of known builds for the loader and the launcher (`shared/known_xbes.inc`).
 - Patches at addresses come as one set per code build (`games/patch_sites.h`); every code change goes through `code_patch.h`, which checks
   the original instructions first and leaves a patch out when they differ.
@@ -392,7 +392,7 @@ From 2.3.1.2 to 3.0.0 (the 3.0.0t test build included). Picture, frame pacing, s
   One frame per switch, nothing otherwise.
 - **The Fixed game clock switch is off the launcher's Play page**: since 2.3 the clock never waits on the screen and falls back to a fixed
   59.94 Hz by itself where it cannot line up, so the switch only made a 60 Hz screen repeat a frame about every 17 s. The first start of
-  the launcher after the update turns it back off where it was on (once); `timer_vblank = 1` in `black.ini` still works, to rule the
+  the launcher after the update turns it back off where it was on (once); `timer_vblank = 1` in `hayabusa.ini` still works, to rule the
   lining-up out by hand.
 - **Texts**: the launcher's display mode, low-latency present and other help say per display mode what you gain, what it costs and what to
   choose. On a hybrid laptop's dedicated GPU a window may hitch once or twice a second (the picture copied across GPUs: 226 pictures shown
@@ -503,10 +503,10 @@ From 2.3.1.2 to 3.0.0 (the 3.0.0t test build included). Picture, frame pacing, s
   4 s at 240 Hz); a window / borderless at 120 Hz and above is uneven (known). Claims no longer true since 2.2.37.6 are gone
   (kernel vblank dropping to 47, 120 / 240 Hz showing each frame exactly 2 / 4 refreshes).
 - **Alt+Enter remembers exclusive fullscreen**: leave exclusive fullscreen for a window and close the game, and the next
-  Alt+Enter goes back to exclusive fullscreen (it went borderless). New `fullscreen_kind` in `black.ini`; the launcher writes
+  Alt+Enter goes back to exclusive fullscreen (it went borderless). New `fullscreen_kind` in `hayabusa.ini`; the launcher writes
   it with a borderless / exclusive choice.
 - **A setting changed and changed back within one run is saved right**: window -> fullscreen -> window and close used to leave
-  `black.ini` at fullscreen, so the next start was fullscreen.
+  `hayabusa.ini` at fullscreen, so the next start was fullscreen.
 - Small fixes: a failed window restyle no longer loses its pending flag; the focus state that was written but never read is gone.
 
 ### 2.2.37.8: window / exclusive state cleanup
@@ -543,8 +543,8 @@ From 2.3.1.2 to 3.0.0 (the 3.0.0t test build included). Picture, frame pacing, s
 ### 2.2.37.4: 2.2.37.3-t promoted to a release
 
 - The Start page has a **Steady game speed** switch; on, the game clock stays at 59.94 Hz instead of following the screen;
-- `black.ini` supports `timer_vblank`;
-- `--timer-vblank` wins over `black.ini`;
+- `hayabusa.ini` supports `timer_vblank`;
+- `--timer-vblank` wins over `hayabusa.ini`;
 - the zip includes Chinese / English smoothness guides;
 - with the switch off, the game behaves like 2.2.37.3.
 
@@ -584,7 +584,7 @@ applies from the next start.
 ### 2.2.37: a program for each game; the launcher renamed
 
 - **New names**: the launcher is `Ninja Gaiden Black&2004 PC Launcher.exe`; the `Ninja Gaiden Black Any.exe` both games shared is
-  now `Ninja Gaiden Black.exe` (Black) and `Ninja Gaiden.exe` (2004), one program built twice, both on the `blackrt.dll` beside them.
+  now `Ninja Gaiden Black.exe` (Black) and `Ninja Gaiden.exe` (2004), one program built twice, both on the `hayabusa.dll` beside them.
 - **Double-clicking a game program** starts its own game, the one the launcher installed (before, a double-click always meant
   Black). If it finds the other game it says which program to use instead of running it; with nothing installed it says how to
   install, with the path in the program's folder (it showed the current folder's). A game given on the command line runs as given.
@@ -629,7 +629,7 @@ applies from the next start.
 
 ### 2.2.36: a "Screen flashes" switch, the flash and the NG2004 cutscene at 21:9
 
-- **New switch "Screen flashes"** (launcher Graphics page, `black.ini move_flash`, on by default = the original): off, the white the whole
+- **New switch "Screen flashes"** (launcher Graphics page, `hayabusa.ini move_flash`, on by default = the original): off, the white the whole
   screen flashes for the wall-run slash, techniques, item pickups and chests is left out; the moves keep their blur, light and rays, and
   menus, fades and normal play are not affected. In Black the flash is the glow added over the whole screen, one of three pictures laid
   over the scene (left out one by one, it alone dazzled); NG2004 adds a white layer over the whole screen. The white a move or an
@@ -680,7 +680,7 @@ found windowed play less smooth with it on. 2.2.33's measurements covered the ga
 not what the screen showed: sent as soon as it is drawn, a frame only has until the desktop compositor's deadline before
 the next vblank instead of a whole frame, so a heavy one can miss it (the last picture shown twice) and then two frames
 land in one composition (one never shown). A likely cause, not measured yet. While it was on by default, 2.2.33 and the
-first 2.2.34 wrote `present_early = 1` into every player's black.ini, so the setting is `low_latency_present` now
+first 2.2.34 wrote `present_early = 1` into every player's hayabusa.ini, so the setting is `low_latency_present` now
 (default 0) and `present_early` is not read; players who want it turn "Low-latency present" on again on the launcher's
 Graphics page. It also waits for frame 300 (about 5 s): around frame 30 at the boot (the opening files loading, a black
 screen) it now and then made a frame 50-56 ms (6 of 31 starts with it, 0 of 30 without, Iris Xe).
@@ -689,7 +689,7 @@ screen) it now and then made a frame 50-56 ms (6 of 31 starts with it, 0 of 30 w
 fullscreen kept the desktop's refresh, and V-Sync could only line frames up with it: at 165 Hz each frame stayed for 3, 3,
 3, 2 refreshes in turn (18 / 12 ms), a judder. Now exclusive fullscreen with V-Sync on a desktop outside 59-61 Hz takes a
 60 Hz mode of the same size (if the screen has one), and each frame is shown exactly once. The launcher's Graphics page "60
-Hz with V-Sync" turns it off, `black.ini exclusive_60hz = 0`; windows, borderless fullscreen and V-Sync off are not affected.
+Hz with V-Sync" turns it off, `hayabusa.ini exclusive_60hz = 0`; windows, borderless fullscreen and V-Sync off are not affected.
 Costs: entering or leaving exclusive fullscreen (Alt+Tab too) changes the display mode, about 1.4-1.8 s more of black; a
 picture waits for a 60 Hz refresh, a few ms later than at 165 Hz (worked out, not measured).
 
@@ -721,7 +721,7 @@ at its start, is worked out and drawn, then waits for the next beat. A finished 
 went to the screen, a dozen milliseconds for nothing; now it goes as soon as it is drawn and the wait comes after. The
 game's own timing is exactly as before, only the picture comes out sooner (after ngbrecomp 0.9.70's presentation,
 `docs/TECHNICAL.md` "Presentation"). The launcher's Graphics page "Low-latency present" turns it off,
-`black.ini present_early = 0`; the log's settings line names `present_early`.
+`hayabusa.ini present_early = 0`; the log's settings line names `present_early`.
 
 | From the game reading the pad to the picture going out (median) | Before | Now |
 |---|---|---|
@@ -791,7 +791,7 @@ XInput come with Windows, and the C++ runtime is built into the programs.
    NGB-Hurricane\
      Ninja Gaiden Black&2004 PC Launcher.exe   the launcher: start here (for Black and 2004)
      Ninja Gaiden Black.exe                    Black's game program
-     Ninja Gaiden.exe                          2004's game program (both use blackrt.dll beside them)
+     Ninja Gaiden.exe                          2004's game program (both use hayabusa.dll beside them)
      game\                                     where Black is installed (by the launcher)
      game_ng04\                                where 2004 is installed
      savedata\                             the Xbox hard disk: saves and the game's settings (made on the first run)
@@ -817,16 +817,16 @@ from this layout:
 ```
 ngb-pc-native-port\
   run.bat
-  build\RelWithDebInfo\Ninja Gaiden Black.exe   the build, with blackrt.dll (see "Building")
+  build\RelWithDebInfo\Ninja Gaiden Black.exe   the build, with hayabusa.dll (see "Building")
   game\x21\default.xbe                                       your own extracted x2.1 image (all of its files)
   savedata\                                                  the Xbox hard disk
-  logs\                                                      the log black.log, screenshots shots\, the command file presses.txt
+  logs\                                                      the log hayabusa.log, screenshots shots\, the command file presses.txt
 ```
 
 Check that the hash of `default.xbe` matches the table above: `Get-FileHash game\x21\default.xbe -Algorithm SHA256`.
 If the program or the game is missing, `run.bat`'s window says what is missing.
 
-There are three display modes: window (`fullscreen = 0` in `black.ini`), borderless (`fullscreen = 1`) and exclusive
+There are three display modes: window (`fullscreen = 0` in `hayabusa.ini`), borderless (`fullscreen = 1`) and exclusive
 fullscreen (`fullscreen = 2`); the launcher's Display page chooses the one to start in. In the game **Alt+Enter** goes
 round: window -> borderless -> window -> fullscreen -> window ..., always a window between borderless and fullscreen;
 each switch shows the mode and where the next one goes at the picture's bottom right. Quitting keeps the last mode and
@@ -861,10 +861,10 @@ system save. To back them up, copy the whole `savedata` folder.
 **Screenshots**: append a line `shot:name` to `logs\presses.txt`, and the next frame is saved as `logs\shots\name.png`.
 More commands under "Diagnostics".
 
-**Graphics settings** (the launcher's Graphics page, or `black.ini`): `shadow` scales the shadow map (1 = the Xbox's
+**Graphics settings** (the launcher's Graphics page, or `hayabusa.ini`): `shadow` scales the shadow map (1 = the Xbox's
 128x128, default 4 = 512x512, up to 16); `vsync = 1` waits for the display's refresh in exclusive fullscreen (no
 tearing; a window or borderless fullscreen never tears anyway; measured at almost no cost; off by default); `perfhud = 1` shows FPS, average and maximum frame interval, input-to-present latency, GPU/CPU/RAM/disk model and total use, the game's own use, the busiest thread and the system's busiest core; the panel keeps a fixed size and does not scale with the window (off by default); `aniso` anisotropic texture filtering (1 = off, 2-16). On the command line: `--vsync`,
-`--perfhud`, `--aniso N`; command-line values hold for that run only and are not written back to `black.ini`.
+`--perfhud`, `--aniso N`; command-line values hold for that run only and are not written back to `hayabusa.ini`.
 
 **Picture shape**: with `widescreen = 1`, `aspect = 16:9` (default), `16:10` or `21:9` (experimental), on the command
 line `--aspect W:H`; `widescreen = 0` is 4:3. At 21:9 the 3D view widens (the height stays), at 16:10 it is a little
@@ -878,11 +878,11 @@ such as 32:9 are not.
 
 **Keyboard and controller**: the game itself reads only its controller; each key presses one controller input (by
 default WASD to move, arrows for the camera, J / K to attack, L to jump, O for the left trigger, Q for the
-right, B for Start...). The launcher's Controls page changes them and can remap the controller's buttons. In `black.ini`: `kb_<input> = Key[,Key]` and
+right, B for Start...). The launcher's Controls page changes them and can remap the controller's buttons. In `hayabusa.ini`: `kb_<input> = Key[,Key]` and
 `padmap_<input> = <input>`. Keys do not reach the game while Alt is held.
 
 **Supported controllers**: Xbox and other XInput controllers are read through Windows' XInput; the rest through the
-built-in SDL3 (zlib licence, linked into `blackrt.dll`), with no DS4Windows or similar needed: PS4 / PS5 controllers
+built-in SDL3 (zlib licence, linked into `hayabusa.dll`), with no DS4Windows or similar needed: PS4 / PS5 controllers
 (USB or Bluetooth), the Switch Pro Controller, Joy-Cons (a pair as one controller, or one held sideways), DirectInput pads
 and USB adapters for PS1 / PS2 pads (whether an adapter rumbles depends on the adapter). A PS3 controller needs its
 driver first (DsHidMini, for example). Buttons follow the Xbox layout by position: bottom A, right B, left X, top Y, so
@@ -896,7 +896,7 @@ The Graphics page's "Clear shader cache" button removes it after a confirmation;
 The command `run.bat` runs (you can also type it yourself):
 
 ```
-"Ninja Gaiden Black.exe" --windowed --hdd savedata --log logs\black.log --screenshot logs\shots --shot-every 100000000 --press-file logs\presses.txt game\x21\default.xbe
+"Ninja Gaiden Black.exe" --windowed --hdd savedata --log logs\hayabusa.log --screenshot logs\shots --shot-every 100000000 --press-file logs\presses.txt game\x21\default.xbe
 ```
 
 - `--shot-every 100000000` keeps timed screenshots from ever happening; screenshots are taken only on a `shot:`
@@ -946,7 +946,7 @@ You need:
 When it connects, the picture's bottom-right corner says so. The Ranking choices that go to the Xbox dashboard (a new
 account, network settings, recovering a gamertag) open the same Xbox Live dashboard and come back to the game.
 
-The page writes `black.ini` next to the game program (`online = 1` and so on), which you can also edit by hand.
+The page writes `hayabusa.ini` next to the game program (`online = 1` and so on), which you can also edit by hand.
 
 **The accounts file's backup**: each run, before it first changes `online_accounts.bin`, the old one is kept as
 `online_accounts.bak`; a missing or damaged `online_accounts.bin` is read back from it. To back up, copy the whole
@@ -993,7 +993,7 @@ no longer shown: the port sends every DNS lookup of the game to the address show
   files not valid.
 - In the game's "cannot connect" / "repair gamertag" boxes, Ⓐ opens the Xbox Live dashboard; without the dashboard's
   files (Xbox Live never pressed in the launcher and no xemu hard disk image chosen) Ⓐ cancels like Ⓑ.
-- In `black.log`, search for `online:` and `[net]` to see whether the identity was read and what DNS answered.
+- In `hayabusa.log`, search for `online:` and `[net]` to see whether the identity was read and what DNS answered.
 
 **How online play works (in plain words)**
 
@@ -1033,7 +1033,7 @@ Details and evidence: `project/docs/09_联网_Insignia.md`.
   do), and your own game image. Nothing else to install.
 - **Graphics card**: at the first start, if you have not set a Windows "graphics preference" for the game program, it sets
   "high performance", so a laptop with a dedicated card uses it. A preference you set is left alone.
-- **Log**: started from the launcher, `logs\black.log`; started by double-clicking a game program (`Ninja Gaiden Black.exe` / `Ninja Gaiden.exe`), `black.log`
+- **Log**: started from the launcher, `logs\hayabusa.log`; started by double-clicking a game program (`Ninja Gaiden Black.exe` / `Ninja Gaiden.exe`), `hayabusa.log`
   next to it. Please attach it to a report.
 - **When the game cannot start** it says why (from 2.2.36.3): when Direct3D cannot start, for example, which step failed, what the
   error code means, the card and its driver version, and what to try - then it exits instead of crashing.
@@ -1048,7 +1048,7 @@ There is no separate Linux build: the Windows one runs in Wine or Proton.
 | Setup | State |
 |---|---|
 | Standard Wine 10.0 (WineHQ's own packages, Ubuntu 24.04; the author, 2026-11-18, 2.2.36.2 / 2.2.36.3) | Start, the opening movie, the title, the main menu and leaving from the main menu all fine, with no error. Through Wine's own Direct3D translation (wined3d), rendered in software under WSL, so speed was not measured |
-| Batocera v44 (wine-proton; Celeron 1037U + GT730, AMD A8-7500; one player, 2.2.36.x and every version since, 2026-11-30) | The player reports the game fully working: no texture errors, no hangs. An `autorun.cmd` with `CMD="Ninja Gaiden Black.exe"` goes straight into the game (below). The 1037U's HD4000 integrated graphics with `window = 400x300` in `black.ini` runs at 55 fps or more, playable. Earlier, 2.2.36.2 fixed "not enough free blocks" at every start and the launcher's boxes; some CG movies standing still were reported then; the player confirms they no longer do |
+| Batocera v44 (wine-proton; Celeron 1037U + GT730, AMD A8-7500; one player, 2.2.36.x and every version since, 2026-11-30) | The player reports the game fully working: no texture errors, no hangs. An `autorun.cmd` with `CMD="Ninja Gaiden Black.exe"` goes straight into the game (below). The 1037U's HD4000 integrated graphics with `window = 400x300` in `hayabusa.ini` runs at 55 fps or more, playable. Earlier, 2.2.36.2 fixed "not enough free blocks" at every start and the launcher's boxes; some CG movies standing still were reported then; the player confirms they no longer do |
 | Steam Deck, Proton 11.0-2 (a player, 1.1.x) | Ran; two differences between Proton and Windows were fixed then (1.1.3 a "dirty disc" message at start, 1.1.4 a crash after the warning screen); no Deck report on later versions yet |
 
 **Steam Deck**:
@@ -1070,7 +1070,7 @@ There is no separate Linux build: the Windows one runs in Wine or Proton.
    `wine "Ninja Gaiden Black.exe"` (Black) or `wine "Ninja Gaiden.exe"` (2004) directly. With Steam, Proton as in steps 2-4 for the Deck works too.
 3. Batocera: put the whole folder in `roms/windows` with a name ending in `.pc`, and an `autorun.cmd` in it with the line
    `CMD="Ninja Gaiden Black.exe"`: it goes straight into the game (install the game and set it up in the launcher first). A player
-   uses wine-proton. On an old machine (like a Celeron 1037U's HD4000 integrated graphics) a small `window` in `black.ini`, such as
+   uses wine-proton. On an old machine (like a Celeron 1037U's HD4000 integrated graphics) a small `window` in `hayabusa.ini`, such as
    `400x300`, ran at 55 fps or more for that player. Batocera and similar systems: also try another Wine runner, or switch DXVK on or off. DXVK turns Direct3D 9 into Vulkan and is usually
    faster than Wine's own translation (not measured by the author); outside Batocera, `winetricks dxvk`.
 
@@ -1099,7 +1099,7 @@ cmake -S loader -B build -G "Visual Studio 15 2017" -A Win32
 cmake --build build --config RelWithDebInfo
 ```
 
-This produces `Ninja Gaiden Black.exe`, `Ninja Gaiden.exe`, the launcher and `blackrt.dll` in `build\RelWithDebInfo\`. `loader/CMakePresets.json` also has upstream's
+This produces `Ninja Gaiden Black.exe`, `Ninja Gaiden.exe`, the launcher and `hayabusa.dll` in `build\RelWithDebInfo\`. `loader/CMakePresets.json` also has upstream's
 Visual Studio 2022 / 2026 presets.
 
 **SDL3**: at configure time CMake downloads the SDL3 3.4.18 source release (SHA256 checked) and builds it with the
@@ -1109,7 +1109,7 @@ program; `-DNGB_SDL3_DIR=<path>` builds from an unpacked copy instead.
 none, configure with `-DPORT_ICON=<path to .ico>` or `-DPORT_ICON=`.
 
 **Release zip**: run `tools\make_release.ps1 -Bin <build folder>\RelWithDebInfo` for
-`dist\ngb-hurricane-pc-<version>-win32.zip` (the launcher, the game program, `blackrt.dll`, both READMEs, LICENSE) and
+`dist\ngb-hurricane-pc-<version>-win32.zip` (the launcher, the game program, `hayabusa.dll`, both READMEs, LICENSE) and
 a symbols zip. The script checks that the game program carries its icon.
 
 ## Diagnostics
@@ -1137,7 +1137,7 @@ Start options for tracking down performance and hitches:
 | `--trace` | log every kernel call (a large log) |
 | `--log-vsh` | write each vertex program's disassembly |
 | `--compile-budget MS` | the compile budget (off by default; see Smoothness above) |
-| `--set key=value` | any black.ini setting from the command line (background test runs read no black.ini) |
+| `--set key=value` | any hayabusa.ini setting from the command line (background test runs read no hayabusa.ini) |
 | `--compile-port-shaders` | every variant of the port's own shaders compiled into the cache at start, for the seed |
 | `--no-draw-warm` / `--no-tex-pool` / `--no-cpu-tex` / `--ring-discard` | turn the matching smoothness change off, to compare |
 | `--cpu-tex-verify` | the game still computes every ripple texture, compared byte for byte with the kept one |
@@ -1158,11 +1158,11 @@ Decompiler and disassembler output, game files and test-run folders stay local a
 ## How it works
 
 Each game program (`Ninja Gaiden Black.exe` / `Ninja Gaiden.exe`, one source built twice) is a small stub linked at the XBE's base address, so that it holds that address range before Windows can
-put anything there. `blackrt.dll` maps `default.xbe` into the range, provides the Xbox kernel functions the game
+put anything there. `hayabusa.dll` maps `default.xbe` into the range, provides the Xbox kernel functions the game
 imports, and patches the entry points of the Xbox libraries (Direct3D 8, DirectSound, XAPI) to go to PC
 implementations.
 
-The game program runs with Data Execution Prevention (DEP) on: the original code only runs from memory `blackrt.dll`
+The game program runs with Data Execution Prevention (DEP) on: the original code only runs from memory `hayabusa.dll`
 marks executable itself (the XBE range, contiguous memory, thunk pages); all other memory is not executable.
 
 The Ninja Gaiden main program is an LTCG build (register arguments, inlined functions), so its library function
@@ -1211,7 +1211,7 @@ See `LICENSE`.
   behaviour.
 - [XbSymbolDatabase](https://github.com/Cxbx-Reloaded/XbSymbolDatabase): identifies the Xbox library functions in the
   game.
-- [SDL3](https://libsdl.org) (zlib licence, linked into `blackrt.dll`): reads the controllers beyond XInput and their
+- [SDL3](https://libsdl.org) (zlib licence, linked into `hayabusa.dll`): reads the controllers beyond XInput and their
   rumble.
 
 Developed by 哈雅布撒 (Bilibili) with Claude Code.

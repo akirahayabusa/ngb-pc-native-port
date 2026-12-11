@@ -968,7 +968,7 @@ IDirect3DTexture9 *scratch_rt(uint32_t w, uint32_t h)
     return t;
 }
 
-// MSAA (black.ini msaa, 2.2.12). The frame-sized targets (the back buffer and its pair, at the render scale) are drawn
+// MSAA (hayabusa.ini msaa, 2.2.12). The frame-sized targets (the back buffer and its pair, at the render scale) are drawn
 // into a multisampled surface with a multisampled depth buffer, and resolved into their texture (StretchRect) only when
 // something reads the texture after new draws (the game sampling it, a screen copy, the picture, the front buffer
 // copy, a CPU read, a rebuild): ms_resolve. What is written into a texture outside the draws (the front buffer copy,
@@ -1933,7 +1933,7 @@ void __stdcall D3DDevice_Begin(uint32_t PrimitiveType)
 {
     DTRACE("%u", PrimitiveType);
     uint32_t *put = D3DDevice_BeginPush(2);
-    put[0] = 0x000417FC;
+    put[0] = pb_header(PB_SET_BEGIN_END, 1);
     put[1] = PrimitiveType;
     dev_field<uint32_t *>(DEV_PUT) = put + 2;
 }
@@ -2663,7 +2663,7 @@ void swap_callback_after_swap()
     cb(data);
 }
 
-// present_early (black.ini low_latency_present, --present-early 0|1; off by default: see below; after ngbrecomp 0.9.70 docs/TECHNICAL.md "Presentation": a picture
+// present_early (hayabusa.ini low_latency_present, --present-early 0|1; off by default: see below; after ngbrecomp 0.9.70 docs/TECHNICAL.md "Presentation": a picture
 // presented at the vblank tick waited a whole refresh, theirs is presented at the game's Swap): the Present at the Swap,
 // then the wait for the vblank the frame is paced to. The game sees no difference (its next frame still starts after that
 // wait); the picture reaches the screen sooner. Measured 2026-11-17 (attract demo, empty caches, 3 runs a variant

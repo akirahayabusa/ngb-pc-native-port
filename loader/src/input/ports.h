@@ -6,7 +6,7 @@
 // - The keyboard is two players' at once, with keys of their own (input/padkeys.h), on ports 0 and 1 beside their pads.
 //   So those two ports always have a controller; 2 and 3 have one while a pad is there.
 // - The game is told of changes as XAPI tells it (XGetDevices 0x3B9913, XGetDeviceChanges 0x3B9935 in DOA2.xbe).
-// - black.ini pad_swap: the first pad is player 2 and the second player 1 (the launcher's "swap"); the keyboard's two stay.
+// - hayabusa.ini pad_swap: the first pad is player 2 and the second player 1 (the launcher's "swap"); the keyboard's two stay.
 // Only the assignment is here, no device is read: the rules can be tested alone (tests/ports_test.cpp), and Dead or Alive's
 // launcher shows who is who with this same file.
 #pragma once

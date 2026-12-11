@@ -1,12 +1,12 @@
-"""Look up blackrt.dll offsets (as printed in crash logs, e.g. blackrt.dll+0x3e15d) in the linker map.
+"""Look up hayabusa.dll offsets (as printed in crash logs, e.g. hayabusa.dll+0x3e15d) in the linker map.
 
-usage: python tools/mapsym.py [path/to/blackrt.map] 0x3e15d [0x1234 ...]
+usage: python tools/mapsym.py [path/to/hayabusa.map] 0x3e15d [0x1234 ...]
 """
 import re
 import sys
 
 args = sys.argv[1:]
-path = r"loader\build\win32\RelWithDebInfo\blackrt.map"
+path = r"loader\build\win32\RelWithDebInfo\hayabusa.map"
 if args and not args[0].lower().startswith("0x"):
     path = args.pop(0)
 text = open(path, encoding="latin-1").read()

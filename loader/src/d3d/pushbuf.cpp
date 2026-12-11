@@ -21,7 +21,7 @@ constexpr uint32_t M_CALLBACK_FUNCTION = 0x1D8C;      // D3DDevice_InsertCallbac
 constexpr uint32_t M_CALLBACK_CONTEXT = 0x1D90;
 uint32_t g_callback_fn;
 constexpr uint32_t M_BREAK_VERTEX_BUFFER_CACHE = 0x1710;
-constexpr uint32_t M_SET_BEGIN_END = 0x17FC;
+constexpr uint32_t M_SET_BEGIN_END = PB_SET_BEGIN_END;
 constexpr uint32_t M_INLINE_ARRAY = 0x1818;
 constexpr uint32_t M_VERTEX4F = 0x1518; // the position, 4 floats (D3DVSDE_VERTEX: register -1 of SetVertexData4f)
 constexpr uint32_t M_VERTEX_DATA2F = 0x1880; // 16 attributes x 2 floats

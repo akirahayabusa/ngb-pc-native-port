@@ -39,7 +39,7 @@ void add_rt_copy();
 void add_file_read(uint32_t bytes); // game file reads (kernel NtReadFile)
 void add_shader_build(double ms, bool from_cache); // one cached_compile (d3d/shader_cache.cpp): its time
 // Always on, recording or not: a frame over 50 ms is logged as "[hitch]" with what that frame did (shader compiles,
-// texture uploads, render target copies, file reads), so a stutter the player meets shows in black.log.
+// texture uploads, render target copies, file reads), so a stutter the player meets shows in hayabusa.log.
 
 // --hitch-detail (tests): a [hitch] line also says where the slow frame's time went -- the categories above, plus
 // these parts of them, timed only with the switch (off: one test of g_detail, no clock read).

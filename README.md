@@ -220,8 +220,8 @@ Redump 的「Ninja Gaiden (USA, Asia) (En,Ja)」也支持：同一个 1.02.04，
 | 移植层自己的着色器按设置不同而缺失（MSAA 复制、各倍数下的缩放滤镜等 12 个） | 测试参数一次性生成全部版本收进种子 | `--compile-port-shaders` | MSAA 2/4/8、8 倍渲染不再现编；`AT 5` 版本超出 ps_2_a 指令上限（655 > 512），程序本来就会改用旧缩放滤镜，种子里存它“编不了”的记录 |
 | 2004 更新补丁版（飓风包用的那个）没有被顶点程序种子覆盖 | 生成种子时也给工具这个程序 | `tools/make_vsh_seed.py --xbe` | 更新补丁版 0 of 7 → 7 of 7 |
 | 2004 冷启动不读存档音量（和黑之章同一个问题，但指令编码和存档偏移不同） | 特征码兼容两种编码，存档偏移从后面的共同指令推算 | `--no-saved-volumes` | 2004 光盘版、更新补丁版、黑之章 6 个镜像各只匹配一处；改音量后冷启动读到 39（之前 60），标题不再询问（作者实测） |
-| 接缝填补 | 默认改为关（作者决定） | 启动器 / `black.ini seamfill = 1` | 已经写过 `seamfill` 的老玩家保持原来的设置 |
-| 编译预算（2.2.31 的命令行选项） | 启动器「图形」页最后一行加了「编译预算（实验性）」开关，默认关（作者决定）；开 = 每帧当场编译最多 4 ms，超出的放到后台编译、期间先不画 | 启动器 / `black.ini compile_budget = 4`（`-1` 关）；`--compile-budget` 仍优先 | 种子没覆盖的内容（2004、后面的章节）第一次进入时卡得更短，代价是可能有几帧缺东西（实测约 4 帧） |
+| 接缝填补 | 默认改为关（作者决定） | 启动器 / `hayabusa.ini seamfill = 1` | 已经写过 `seamfill` 的老玩家保持原来的设置 |
+| 编译预算（2.2.31 的命令行选项） | 启动器「图形」页最后一行加了「编译预算（实验性）」开关，默认关（作者决定）；开 = 每帧当场编译最多 4 ms，超出的放到后台编译、期间先不画 | 启动器 / `hayabusa.ini compile_budget = 4`（`-1` 关）；`--compile-budget` 仍优先 | 种子没覆盖的内容（2004、后面的章节）第一次进入时卡得更短，代价是可能有几帧缺东西（实测约 4 帧） |
 
 **种子现在的内容**：着色器 441、绘制状态 16,679、贴图池 194 种尺寸（24 MB 上限）、游戏顶点程序 7、水波纹贴图 10。来源：标题、待机演示、
 作者游玩第 1–2 章（11-15）和第 1–4 章（11-16，开 MSAA 2x）。每份原始数据都用 `--check` 核对为 100% 覆盖。启动代价：到第 60 帧
@@ -230,7 +230,7 @@ RTX 3060 约 3.0 → 3.1 s，Iris Xe 约 2.2 → 2.3 s；游戏过程的帧时�
 **彻查过、确认不是移植问题或已排除的**（每项都有实测，2026-11-16）：
 - 各种图形设置（MSAA 2/4/8、柔和阴影、FXAA、接缝填补、渲染倍数 1/2/8、原生分辨率、特效原尺寸、阴影 1/16、画面比例
   21:9/16:10/4:3、各向异性、垂直同步、性能显示）逐一从空缓存跑待机演示：游戏着色器 0 个现编，0 次超过 50 ms 的卡顿。
-  （第一轮扫描曾因 `--background` 不读 `black.ini` 而全部用了默认设置，结果作废；`--set` 修正后重跑并逐项核对日志。）
+  （第一轮扫描曾因 `--background` 不读 `hayabusa.ini` 而全部用了默认设置，结果作废；`--set` 修正后重跑并逐项核对日志。）
 - 剩下的偶发小顿：回放后每 170 秒仍有 10–20 次 1–11 ms 的绘制调用（帧 20–32 ms，0 帧超过 33 ms），几乎都是固定管线。
   已排除：种子缺状态（全部“启动时回放过”）、贴图刚上传（多为几百帧前上传，最慢一次没绑贴图）、显卡降频（锁到 1,800 MHz
   照样出现，显卡 10–20% 占用）、驱动程序缓存溢出（只回放用到的 1,865 种与回放 16,679 种结果相同）。判断为 NVIDIA 驱动内部的
@@ -238,13 +238,13 @@ RTX 3060 约 3.0 → 3.1 s，Iris Xe 约 2.2 → 2.3 s；游戏过程的帧时�
 - 扫描里几次偶发 50–108 ms 的卡顿：同样设置重跑 6 次都没有复现，默认设置二十多次也没有，属测试期间的系统干扰。
 - 核显开机某一帧 40–60 ms：是性能记录器（`--perf-at`）自己启动时占用渲染线程，玩家不会用到。
 
-**测试参数**（2.2.32 新增）：`--set 键=值`（任何 `black.ini` 设置，后台模式下也生效，日志的设置行现在也写出柔和阴影和 MSAA）、
+**测试参数**（2.2.32 新增）：`--set 键=值`（任何 `hayabusa.ini` 设置，后台模式下也生效，日志的设置行现在也写出柔和阴影和 MSAA）、
 `--compile-port-shaders`。卡顿明细（`--hitch-detail`）会写出每个慢绘制的回放状态和所绑贴图距上次上传的帧数；它的显卡时间戳
 反映的是驱动把命令交给显卡的时机，不等于显卡工作量。
 
 **玩家帮忙录种子**：在游戏文件夹的 `launcher.ini` 里加一行
 `args = --vsh-record "<游戏文件夹>\vsh_record.bin" --hitch-detail`，正常玩，然后把 `cache\shaders\`、`cache\draw_states.bin`、
-`cache\texture_pool.txt`、`cache\cpu_textures.bin`、`vsh_record.bin` 和 `logs\black.log` 交给作者。**要在更新到新版本之前交**：
+`cache\texture_pool.txt`、`cache\cpu_textures.bin`、`vsh_record.bin` 和 `logs\hayabusa.log` 交给作者。**要在更新到新版本之前交**：
 换版本时本地学到的绘制状态会被清掉。
 
 ### 3.0.0：全部地区零售版、欧版联网更新、日版店头体验版、第二版飓风包安装包
@@ -299,7 +299,7 @@ RTX 3060 约 3.0 → 3.1 s，Iris Xe 约 2.2 → 2.3 s；游戏过程的帧时�
 
 **内部整理（玩家看不到）**
 
-- 架构清理（project/docs/33 第 0–4 步）：共用代码里不再有游戏地址；每个游戏的代码放在自己的目录；`black.ini` 设置与命令行设置是一张表；
+- 架构清理（project/docs/33 第 0–4 步）：共用代码里不再有游戏地址；每个游戏的代码放在自己的目录；`hayabusa.ini` 设置与命令行设置是一张表；
   启动器文字是一张表，每个按钮注册自己的点击动作；加载器和启动器共用一张已知版本表（`shared/known_xbes.inc`）。
 - 按地址的补丁每个代码版本一份地址集（`games/patch_sites.h`），改代码统一走 `code_patch.h`，装之前核对原指令，对不上就不装。
 - 发布前的检查放进仓库：每个已安装版本都跑一遍并对比启动时的设置记录，启动器 400 张截图对比、约 1000 次点击、版本识别对比、各版本 EXIT GAME 实测。
@@ -341,7 +341,7 @@ RTX 3060 约 3.0 → 3.1 s，Iris Xe 约 2.2 → 2.3 s；游戏过程的帧时�
   现在切进、切出真全屏前后各送一帧黑画面，只在切换时多一帧，平时没有开销。
 - **启动器「开始游戏」页去掉「固定游戏时钟」开关**：2.3 起游戏时钟从不等待屏幕，对不准屏幕时会自动改用固定 59.94 Hz，
   这个开关打开只会让 60 Hz 屏约每 17 秒多显示一帧。升级后第一次打开启动器时，以前打开过的会被改回关闭（只改这一次）；
-  `black.ini` 的 `timer_vblank = 1` 仍然有效，排查时可以手动打开。
+  `hayabusa.ini` 的 `timer_vblank = 1` 仍然有效，排查时可以手动打开。
 - **说明更新**：启动器「显示模式」「低延迟呈现」等帮助按显示模式写明收益、代价和建议；笔记本混合模式下用独显时，窗口每秒可能有一两次
   轻微卡顿（跨显卡复制画面，实测 75 秒重复 226 次，无边框 30、真全屏 13），建议用无边框或真全屏，或打开独显直连。
 - 性能：不变（Iris Xe 集显，开场演示、空缓存，2.3.0.2 和 2.3.1 交替各 2 次：游戏速度 93.70% 对 93.70%，平均帧时间 7.53 对 7.21 ms，卡顿都是 0）。
@@ -432,9 +432,9 @@ RTX 3060 约 3.0 → 3.1 s，Iris Xe 约 2.2 → 2.3 s；游戏过程的帧时�
 - **流畅度指南、README 的“流畅度设置”和启动器说明按实际行为重写**：游戏速度在任何设置下都正确；「稳定游戏速度」只影响 60 Hz
   显示器的窗口 / 无边框；垂直同步只在真全屏下起作用；真全屏开垂直同步时约每 17 秒（120 Hz 约 8 秒、240 Hz 约 4 秒）有一帧多显示一次；
   120 Hz 以上的窗口 / 无边框画面不均匀（已知问题）。删掉了 2.2.37.6 后已不成立的说法（kernel vblank 会掉到 47、120/240 Hz 每帧正好 2/4 次刷新）。
-- **Alt+Enter 记住真全屏**：从真全屏切到窗口后关闭游戏，下次再按 Alt+Enter 会回到真全屏（以前进的是无边框）。`black.ini` 新增
+- **Alt+Enter 记住真全屏**：从真全屏切到窗口后关闭游戏，下次再按 Alt+Enter 会回到真全屏（以前进的是无边框）。`hayabusa.ini` 新增
   `fullscreen_kind`，启动器选无边框 / 真全屏时一并写入。
-- **一次游戏里改过去又改回来的设置会正确保存**：例如窗口 → 全屏 → 窗口后关闭，以前 `black.ini` 会留在“全屏”，下次一开就是全屏。
+- **一次游戏里改过去又改回来的设置会正确保存**：例如窗口 → 全屏 → 窗口后关闭，以前 `hayabusa.ini` 会留在“全屏”，下次一开就是全屏。
 - 小修：窗口样式恢复失败时不再丢掉待办标志；去掉只写不读的焦点状态。
 
 ### 2.2.37.8：窗口 / 真全屏状态整理
@@ -471,8 +471,8 @@ RTX 3060 约 3.0 → 3.1 s，Iris Xe 约 2.2 → 2.3 s；游戏过程的帧时�
 ### 2.2.37.4：2.2.37.3-t 转正式版
 
 - 启动器「开始游戏」页新增「稳定游戏速度」开关；打开后游戏时钟固定 59.94 Hz，不跟屏幕；
-- `black.ini` 支持 `timer_vblank`；
-- `--timer-vblank` 优先于 black.ini；
+- `hayabusa.ini` 支持 `timer_vblank`；
+- `--timer-vblank` 优先于 hayabusa.ini；
 - 压缩包内附中文 / 英文流畅度设置指南；
 - 关闭开关时，游戏行为与 2.2.37.3 相同。
 
@@ -509,7 +509,7 @@ VRR        → 不再被 n×60 带快或带慢
 ### 2.2.37：两个游戏各有自己的程序，启动器改名
 
 - **程序改名**：启动器是 `Ninja Gaiden Black&2004 PC Launcher.exe`；原来两个游戏共用的 `Ninja Gaiden Black Any.exe` 分成
-  `Ninja Gaiden Black.exe`（黑之章）和 `Ninja Gaiden.exe`（2004），同一份程序编两次，都用旁边的 `blackrt.dll`。
+  `Ninja Gaiden Black.exe`（黑之章）和 `Ninja Gaiden.exe`（2004），同一份程序编两次，都用旁边的 `hayabusa.dll`。
 - **直接双击游戏程序**：各自找启动器装好的那个游戏（2004 以前双击只能进黑之章）。找到的是另一个游戏时不运行，提示该用哪个程序；
   没装时提示怎么装，路径显示程序所在的文件夹（以前显示的是当前目录）。命令行明确给的游戏照常运行。
 - **启动器**：按左上角选的游戏启动对应的程序（联网设置、仪表盘也一样）；显卡首选项两个程序一起设置；从旧版升级时，旧程序上设过的
@@ -545,7 +545,7 @@ VRR        → 不再被 n×60 带快或带慢
 
 ### 2.2.36：“屏幕白光”开关，21:9 下的白光和 2004 过场 CG 修正
 
-- **新开关“屏幕白光”**（启动器「图形」页，`black.ini move_flash`，默认开启 = 原版）：关闭后去掉跳墙斩、技能、捡道具和开宝箱时
+- **新开关“屏幕白光”**（启动器「图形」页，`hayabusa.ini move_flash`，默认开启 = 原版）：关闭后去掉跳墙斩、技能、捡道具和开宝箱时
   整个画面闪的那一下白光，招式的模糊、亮光和光芒特效保留；菜单、淡入淡出和正常战斗画面不受影响。黑之章的白光是叠在场景上的
   三层图像里那层整屏加亮的泛光（逐层关掉对比后确认只有它晃眼）；2004 是整屏加亮叠一层白色。另外招式或事件进行中盖满整屏的白色
   （黑之章事件 0x63 进下一个区域时、2004 事件 0x40）也一并去掉（发布当天替换时加入）；普通场景切换的淡入淡出保留。程序按画法认
@@ -582,14 +582,14 @@ VRR        → 不再被 n×60 带快或带慢
 **低延迟呈现改回默认关闭（实验性）**：有玩家在 60 Hz 显示器、集成显卡的电脑上反馈，开启后窗口模式下画面不如关闭时顺。2.2.33 的实测
 只量了游戏节奏和画面送出的时刻，没有量到屏幕上实际显示的帧：画完立刻送出时，一帧只能赶到桌面合成在下一个 vblank 前的截止时刻，
 而不是一整帧，较重的一帧可能赶不上（上一帧多显示一次），接着两帧挤进同一次合成（其中一帧没显示）。这是推测，尚未实测确认。
-2.2.33 和最初的 2.2.34 默认开启时把 `present_early = 1` 写进了每个玩家的 `black.ini`，所以设置改名为 `low_latency_present`（默认 0），
+2.2.33 和最初的 2.2.34 默认开启时把 `present_early = 1` 写进了每个玩家的 `hayabusa.ini`，所以设置改名为 `low_latency_present`（默认 0），
 旧的 `present_early` 不再读取；想开的玩家在启动器「图形」页「低延迟呈现（实验性）」重新打开。另外开机前 300 帧（约 5 秒）不启用它：
 开机第 30 帧左右（读开场文件、黑屏）它偶尔让一帧 50–56 ms（开 6 / 31 次启动，关 0 / 30，核显）。
 
 **垂直同步时用 60 Hz（默认开启）**：游戏每秒 60 帧。屏幕是 120、144、165 Hz 时，以前独占全屏沿用桌面的刷新率，开了垂直同步
 也只能对齐屏幕的刷新：165 Hz 上每帧停 3、3、3、2 次刷新交替（18 / 12 ms），画面一顿一顿。现在独占全屏开垂直同步、桌面又不在
 59–61 Hz 时，换成同分辨率的 60 Hz 模式（屏幕要支持），每帧正好显示一次。启动器「图形」页「垂直同步时用 60 Hz」可以关，
-`black.ini exclusive_60hz = 0`；窗口、无边框全屏和关掉垂直同步时都不受影响。代价：进出独占全屏（包括 Alt+Tab）要切换显示
+`hayabusa.ini exclusive_60hz = 0`；窗口、无边框全屏和关掉垂直同步时都不受影响。代价：进出独占全屏（包括 Alt+Tab）要切换显示
 模式，多黑约 1.4–1.8 秒；画面要等 60 Hz 的刷新，比 165 Hz 时稍晚几毫秒（按原理推算）。
 
 **独占全屏 60 Hz 下游戏时钟跟随屏幕的 vblank**：以前 60 Hz 时游戏的节拍跟着桌面合成（DwmFlush）走，可独占全屏时它不可靠——
@@ -616,7 +616,7 @@ VRR        → 不再被 n×60 带快或带慢
 **低延迟呈现（本版默认开启；2.2.34 起改回默认关闭，见上）**：游戏按主机的节拍每秒 60 帧，每帧开头读手柄、算好画好，再等下一个节拍。以前画好的帧也要等到
 节拍那一刻才送去显示，白等十几毫秒；现在画完立刻送去显示，再等节拍。游戏自己的节奏完全不变，只是画面出来得更早
 （参照 ngbrecomp 0.9.70 的呈现方式，`docs/TECHNICAL.md`「Presentation」）。启动器「图形」页「低延迟呈现」可以关掉，
-`black.ini present_early = 0`；日志开头的设置行会写出 `present_early`。
+`hayabusa.ini present_early = 0`；日志开头的设置行会写出 `present_early`。
 
 | 从游戏读手柄到画面送出（中位数） | 以前 | 现在 |
 |---|---|---|
@@ -673,7 +673,7 @@ VRR        → 不再被 n×60 带快或带慢
    NGB-Hurricane\
      Ninja Gaiden Black&2004 PC Launcher.exe   启动器：从这里进（黑之章和 2004 都从这里开始）
      Ninja Gaiden Black.exe                    黑之章的游戏程序
-     Ninja Gaiden.exe                          2004 的游戏程序（两个都用旁边的 blackrt.dll）
+     Ninja Gaiden.exe                          2004 的游戏程序（两个都用旁边的 hayabusa.dll）
      game\                                     黑之章的安装位置（启动器装进来）
      game_ng04\                                2004 的安装位置
      savedata\                             Xbox 硬盘：存档与游戏设定（第一次运行时自动建立）
@@ -694,16 +694,16 @@ VRR        → 不再被 n×60 带快或带慢
 ```
 ngb-pc-native-port\
   run.bat
-  build\RelWithDebInfo\Ninja Gaiden Black.exe   构建产物，连同 blackrt.dll（见"构建"）
+  build\RelWithDebInfo\Ninja Gaiden Black.exe   构建产物，连同 hayabusa.dll（见"构建"）
   game\x21\default.xbe                                       你自己解包的 x2.1 镜像（整个镜像的文件）
   savedata\                                                  Xbox 硬盘
-  logs\                                                      日志 black.log、截图 shots\、命令文件 presses.txt
+  logs\                                                      日志 hayabusa.log、截图 shots\、命令文件 presses.txt
 ```
 
 核对 `default.xbe` 的哈希与上表一致：`Get-FileHash game\x21\default.xbe -Algorithm SHA256`。找不到程序或游戏时，`run.bat`
 的窗口里会说明缺了什么。
 
-显示模式有三种：窗口（`black.ini` 里 `fullscreen = 0`）、无边框（`fullscreen = 1`）与独占全屏（`fullscreen = 2`），
+显示模式有三种：窗口（`hayabusa.ini` 里 `fullscreen = 0`）、无边框（`fullscreen = 1`）与独占全屏（`fullscreen = 2`），
 启动时的模式在启动器的「显示」页选择。游戏里按 **Alt+Enter** 依次切换：窗口 → 无边框 → 窗口 → 全屏 → 窗口 …，
 无边框和全屏之间总隔着窗口；每次切换，画面右下角会提示当前模式和下一次会切到哪里。退出时记住最后的模式，
 以及从窗口再按 Alt+Enter 会去哪种全屏（`fullscreen_kind`：1 无边框，2 全屏）。
@@ -732,9 +732,9 @@ run.bat
 
 **截图**：往 `logs\presses.txt` 追加一行 `shot:名字`，下一帧存为 `logs\shots\名字.png`。更多命令见"诊断工具"。
 
-**图形设定**（启动器「图形」页，或 `black.ini`）：`shadow` 阴影贴图倍数（1 = Xbox 原版 128×128，默认 4 = 512×512，最高
+**图形设定**（启动器「图形」页，或 `hayabusa.ini`）：`shadow` 阴影贴图倍数（1 = Xbox 原版 128×128，默认 4 = 512×512，最高
 16）；`vsync = 1` 垂直同步（只在独占全屏下起作用，防撕裂；窗口和无边框全屏本来不撕裂；实测几乎不影响速度；默认关）；`perfhud = 1` 在画面右上角显示 FPS、平均帧间隔与最大帧间隔、输入到 Present 延迟、GPU/CPU/RAM/磁盘的型号与总使用率、游戏自身使用率、最大执行绪和系统最忙核心；面板为固定大小，不随窗口缩放（默认关）；`aniso` 各向异性纹理过滤（1 = 关，2–16）。命令行也可用 `--vsync`、`--perfhud`、`--aniso N`；命令行的值只用于
-这一次，不会写回 `black.ini`。
+这一次，不会写回 `hayabusa.ini`。
 
 **画面比例**：`widescreen = 1` 时 `aspect = 16:9`（默认）、`16:10` 或 `21:9`（实验性），命令行 `--aspect W:H`；`widescreen = 0`
 为 4:3。21:9 时 3D 视野左右变宽（上下不变），16:10 时左右略窄；HUD、文字、菜单、标题画面与片头视频保持 16:9 比例（21:9
@@ -744,11 +744,11 @@ run.bat
 `aspect`。比 16:9 宽的比例都是实验性的；支持 1.5:1 到 2.5:1，32:9 等更宽的不支持。
 
 **键盘与手柄**：游戏本身只认手柄；键盘的每个键直接按下手柄上的一个输入（默认 WASD 移动、方向键视角、J / K 攻击、L 跳、
-O 为左扳机、Q 为右扳机、B 为 Start……），在启动器的「控制」页可改，也可把手柄按钮重新映射。`black.ini` 里是 `kb_<输入> = 键[,键]` 与
+O 为左扳机、Q 为右扳机、B 为 Start……），在启动器的「控制」页可改，也可把手柄按钮重新映射。`hayabusa.ini` 里是 `kb_<输入> = 键[,键]` 与
 `padmap_<输入> = <输入>`。按住 Alt 时按键不会送进游戏。
 
 **支持的手柄**：Xbox 手柄和其他 XInput 手柄由 Windows 的 XInput 读；其余手柄由内置的 SDL3（zlib 许可，静态编进
-`blackrt.dll`）读，不用装 DS4Windows 之类的工具：PS4 / PS5 手柄（USB 或蓝牙）、Switch Pro 手柄、Joy-Con（一对合成一个
+`hayabusa.dll`）读，不用装 DS4Windows 之类的工具：PS4 / PS5 手柄（USB 或蓝牙）、Switch Pro 手柄、Joy-Con（一对合成一个
 手柄，也可只用一只横握）、DirectInput 手柄与 PS1 / PS2 手柄的 USB 转接器（转接器能否震动看转接器本身）。PS3 手柄要先装
 驱动（如 DsHidMini）。按键按位置对应 Xbox 布局：最下面的键是 A、右边是 B、左边是 X、上面是 Y，所以 Switch 手柄上标着 B
 的键是 A；PS 手柄的触摸板按下等于 Back。几个手柄可以同时插着，都控制同一个角色。只想用 XInput 时加 `--no-sdl-pads`。
@@ -759,7 +759,7 @@ O 为左扳机、Q 为右扳机、B 为 Start……），在启动器的「控�
 `run.bat` 实际执行的命令（也可以自己手动输入）：
 
 ```
-"Ninja Gaiden Black.exe" --windowed --hdd savedata --log logs\black.log --screenshot logs\shots --shot-every 100000000 --press-file logs\presses.txt game\x21\default.xbe
+"Ninja Gaiden Black.exe" --windowed --hdd savedata --log logs\hayabusa.log --screenshot logs\shots --shot-every 100000000 --press-file logs\presses.txt game\x21\default.xbe
 ```
 
 - `--shot-every 100000000` 让定时截图实际上不发生，只在你用 `shot:` 要求时才截。默认值 60 是每秒截一张，会造成卡顿。
@@ -804,7 +804,7 @@ O 为左扳机、Q 为右扳机、B 为 Start……），在启动器的「控�
 提示「联网：已连接 Insignia」。排行榜里要去 Xbox 仪表板的选项（新建账号、网络设置、修复玩家代号）会打开同一个 Xbox Live
 仪表盘，退出后回到游戏。
 
-这一页写的是游戏程序旁边的 `black.ini`（`online = 1` 等），也可以直接改这个文件。
+这一页写的是游戏程序旁边的 `hayabusa.ini`（`online = 1` 等），也可以直接改这个文件。
 
 **账号文件的备份**：每次运行第一次改动 `online_accounts.bin` 之前，旧的一份先存为 `online_accounts.bak`；
 `online_accounts.bin` 丢失或损坏时自动从它读回。备份时复制整个 `savedata` 文件夹即可。主机文件坏到读不回来时，「本机主机」
@@ -843,7 +843,7 @@ xemu 主机设定里填的 DNS 不用，也不再显示：移植版会把游戏�
 - 游戏里也会在右下角提示连不上的原因：DNS 被截走、DNS 没有回应、xemu 正在运行、文件无效等。
 - 游戏的「无法连接 / 修复玩家代号」框里，Ⓐ 打开 Xbox Live 仪表盘；还没有仪表盘的文件时（没按过启动器的「Xbox Live
   仪表盘」，也没选 xemu 硬盘镜像），Ⓐ 和 Ⓑ 一样是取消。
-- 日志 `black.log` 里搜 `online:` 和 `[net]`，能看到身份是否读成功、DNS 问到了什么。
+- 日志 `hayabusa.log` 里搜 `online:` 和 `[net]`，能看到身份是否读成功、DNS 问到了什么。
 
 **联网是怎么做到的（通俗版）**
 
@@ -876,7 +876,7 @@ xemu 主机设定里填的 DNS 不用，也不再显示：移植版会把游戏�
   不需要另外安装任何运行库。
 - **显卡**：第一次运行时，如果你没有为游戏程序设过 Windows 的“图形首选项”，程序会把它设为“高性能”，有独立显卡的笔记本就用独显。
   你自己设过的不会被改。
-- **日志**：从启动器开始游戏时在 `logs\black.log`；直接双击游戏程序（`Ninja Gaiden Black.exe` / `Ninja Gaiden.exe`）时在它旁边的 `black.log`。
+- **日志**：从启动器开始游戏时在 `logs\hayabusa.log`；直接双击游戏程序（`Ninja Gaiden Black.exe` / `Ninja Gaiden.exe`）时在它旁边的 `hayabusa.log`。
   反馈问题时请附上。
 - **启动失败时**会弹出说明（2.2.36.3 起）：例如 Direct3D 无法启动时，写明失败在哪一步、错误码的含义、显卡和驱动版本，以及该怎么办，
   然后正常退出，不再直接崩溃。
@@ -891,7 +891,7 @@ xemu 主机设定里填的 DNS 不用，也不再显示：移植版会把游戏�
 | 环境 | 情况 |
 |---|---|
 | 标准 Wine 10.0（WineHQ 官方包，Ubuntu 24.04；作者 2026-11-18 实测 2.2.36.2 / 2.2.36.3） | 开机、开场动画、标题、主菜单、从主菜单退出都正常，没有任何报错。用的是 Wine 自带的 Direct3D 转换（wined3d），在 WSL 里以软件渲染测试，所以没测速度 |
-| Batocera v44（wine-proton；赛扬 1037U + GT730、AMD A8-7500；一位玩家，2.2.36.x 及之后所有版本，2026-11-30） | 玩家报告游戏完全正常：没有贴图错误，没有死机。用 `autorun.cmd` 写 `CMD="Ninja Gaiden Black.exe"` 可以直接进游戏（见下）。1037U 的 HD4000 集成显卡把 `black.ini` 里的 `window` 设成 `400x300`，可以跑到 55 fps 以上，基本可玩。更早 2.2.36.2 修了每次开机提示“可用区块不足”和启动器方块字；当时报告过部分 CG 画面不动，玩家确认现在已不再出现 |
+| Batocera v44（wine-proton；赛扬 1037U + GT730、AMD A8-7500；一位玩家，2.2.36.x 及之后所有版本，2026-11-30） | 玩家报告游戏完全正常：没有贴图错误，没有死机。用 `autorun.cmd` 写 `CMD="Ninja Gaiden Black.exe"` 可以直接进游戏（见下）。1037U 的 HD4000 集成显卡把 `hayabusa.ini` 里的 `window` 设成 `400x300`，可以跑到 55 fps 以上，基本可玩。更早 2.2.36.2 修了每次开机提示“可用区块不足”和启动器方块字；当时报告过部分 CG 画面不动，玩家确认现在已不再出现 |
 | Steam Deck，Proton 11.0-2（玩家，1.1.x） | 跑通过，期间修了两处 Proton 与 Windows 的差异（1.1.3 开机报光盘脏污、1.1.4 警告画面后崩溃）；之后的版本还没有 Deck 上的报告 |
 
 **Steam Deck**：
@@ -913,7 +913,7 @@ xemu 主机设定里填的 DNS 不用，也不再显示：移植版会把游戏�
    有 Steam 的话，也可以按上面 Steam Deck 的第 2–4 步用 Proton。
 3. Batocera：把整个文件夹放进 `roms/windows`，文件夹名以 `.pc` 结尾，在里面放一个 `autorun.cmd`，写一行
    `CMD="Ninja Gaiden Black.exe"`，就会直接进游戏（先在启动器里装好游戏、调好设置）。玩家实测 wine-proton 可用。
-   老电脑（如赛扬 1037U 的 HD4000 集成显卡）可以在 `black.ini` 里把 `window` 设成 `400x300` 这样的小尺寸，玩家实测 55 fps 以上。
+   老电脑（如赛扬 1037U 的 HD4000 集成显卡）可以在 `hayabusa.ini` 里把 `window` 设成 `400x300` 这样的小尺寸，玩家实测 55 fps 以上。
    Batocera 等整合系统也可以换用不同的 Wine 运行器，或切换 DXVK 开关试试。DXVK 把 Direct3D 9 转成 Vulkan，通常比 Wine 自带的
    转换快（作者没有对比测过）；不用 Batocera 时可以 `winetricks dxvk`。
 
@@ -939,7 +939,7 @@ cmake -S loader -B build -G "Visual Studio 15 2017" -A Win32
 cmake --build build --config RelWithDebInfo
 ```
 
-得到 `build\RelWithDebInfo\` 下的 `Ninja Gaiden Black.exe`、`Ninja Gaiden.exe`、启动器与 `blackrt.dll`。`loader/CMakePresets.json` 里另有上游的 Visual Studio
+得到 `build\RelWithDebInfo\` 下的 `Ninja Gaiden Black.exe`、`Ninja Gaiden.exe`、启动器与 `hayabusa.dll`。`loader/CMakePresets.json` 里另有上游的 Visual Studio
 2022 / 2026 预设。
 
 **SDL3**：配置时 CMake 会下载 SDL3 3.4.18 的源码包（校验 SHA256）并与程序一起编译；已有解压好的源码时用
@@ -949,7 +949,7 @@ cmake --build build --config RelWithDebInfo
 `-DPORT_ICON=<.ico 路径>` 或 `-DPORT_ICON=`。
 
 **发布包**：运行 `tools\make_release.ps1 -Bin <构建目录>\RelWithDebInfo`，得到 `dist\ngb-hurricane-pc-<版本>-win32.zip`
-（启动器、游戏程序、`blackrt.dll`、中英文 README、LICENSE）与符号包。脚本会检查游戏程序带有图标。
+（启动器、游戏程序、`hayabusa.dll`、中英文 README、LICENSE）与符号包。脚本会检查游戏程序带有图标。
 
 ## 诊断工具
 
@@ -976,7 +976,7 @@ cmake --build build --config RelWithDebInfo
 | `--trace` | 记录每一次内核调用（日志很大） |
 | `--log-vsh` | 写出每个顶点程序的反汇编 |
 | `--compile-budget MS` | 编译预算（默认关，见上文「流畅度」） |
-| `--set 键=值` | 从命令行给任何一项 `black.ini` 设置（后台测试模式不读 `black.ini`） |
+| `--set 键=值` | 从命令行给任何一项 `hayabusa.ini` 设置（后台测试模式不读 `hayabusa.ini`） |
 | `--compile-port-shaders` | 启动时把移植层所有着色器版本编进缓存，用来做种子 |
 | `--no-draw-warm` / `--no-tex-pool` / `--no-cpu-tex` / `--ring-discard` | 关掉对应的流畅度改动，对照用 |
 | `--cpu-tex-verify` | 水波纹贴图每次仍由游戏计算，并与缓存逐字节比对 |
@@ -996,11 +996,11 @@ cmake --build build --config RelWithDebInfo
 
 ## 原理
 
-游戏程序（`Ninja Gaiden Black.exe` / `Ninja Gaiden.exe`，同一份源码编两次）是一个链接在 XBE 基址的小程序，抢在 Windows 往这段地址放别的东西之前占住它。`blackrt.dll` 把
+游戏程序（`Ninja Gaiden Black.exe` / `Ninja Gaiden.exe`，同一份源码编两次）是一个链接在 XBE 基址的小程序，抢在 Windows 往这段地址放别的东西之前占住它。`hayabusa.dll` 把
 `default.xbe` 映射进这段地址，提供游戏导入的 Xbox 内核函数，并在 Xbox 库（Direct3D 8、DirectSound、XAPI）的入口
 打补丁，转到 PC 上的实现。
 
-游戏程序开启了数据执行保护（DEP）：原版代码只在 `blackrt.dll` 自己标为可执行的内存里运行（XBE 映射区、连续内存、
+游戏程序开启了数据执行保护（DEP）：原版代码只在 `hayabusa.dll` 自己标为可执行的内存里运行（XBE 映射区、连续内存、
 跳板页），其余内存不可执行。
 
 忍龙主程序是 LTCG 构建（寄存器传参、函数内联），库函数地址表是逐个核对的；附带程序是普通 D3D8，地址表由
@@ -1037,6 +1037,6 @@ Microsoft 的商标。仓库不含游戏代码或数据，也不含 Microsoft Xb
   行为的参考（未复制代码）。
 - [genma-pc](https://github.com/w1284603830/genma-pc)：同类的 Xbox 原生移植，CLIPPLANE 等行为的参照。
 - [XbSymbolDatabase](https://github.com/Cxbx-Reloaded/XbSymbolDatabase)：识别游戏里的 Xbox 库函数。
-- [SDL3](https://libsdl.org)（zlib 许可，静态编进 `blackrt.dll`）：读 XInput 以外的手柄与它们的震动。
+- [SDL3](https://libsdl.org)（zlib 许可，静态编进 `hayabusa.dll`）：读 XInput 以外的手柄与它们的震动。
 
 开发：哈雅布撒（b 站），与 Claude Code 合作。

@@ -623,7 +623,7 @@ void apply_texture_stages(IDirect3DDevice9 *d, bool fixed_function_pixels)
                 g_ffp_edge_stages |= 1u << s;
         }
         ts_on_change(s, 3, [&](uint32_t v) { d->SetSamplerState(s, D3DSAMP_MAGFILTER, v > 3 ? D3DTEXF_LINEAR : v); });
-        // Anisotropic filtering (black.ini aniso, an addition: the game asks for LINEAR): where the game filters linearly
+        // Anisotropic filtering (hayabusa.ini aniso, an addition: the game asks for LINEAR): where the game filters linearly
         // when minifying, anisotropically up to g_cfg.aniso; point sampling stays as the game set it
         ts_on_change(s, 4, [&](uint32_t v) {
             DWORD f = v > 3 ? D3DTEXF_LINEAR : v;
@@ -3558,7 +3558,7 @@ bool draw_wide_lines(const DrawCtx &ctx, uint32_t xprim, uint32_t count, const v
     return true;
 }
 
-// black.ini move_flash = 0: without the glow some moves flash over the screen. The wall run's slash and several
+// hayabusa.ini move_flash = 0: without the glow some moves flash over the screen. The wall run's slash and several
 // techniques lay three pictures of the scene over it (the user's play, 21:9, 2026-11-17): a bright sprite of it
 // (FUN_00325810), a 128x128 blur of it added at ONE/ONE over the whole screen (FUN_00315420) and a zoomed copy of the
 // last frame (FUN_00324CD0). Left out one by one at run time, the glow alone is what dazzles; without it the move keeps

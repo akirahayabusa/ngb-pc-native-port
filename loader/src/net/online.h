@@ -1,6 +1,6 @@
-// Xbox Live through Insignia (project/docs/09): opt-in (black.ini online = 1). The game uses the port's own console in
+// Xbox Live through Insignia (project/docs/09): opt-in (hayabusa.ini online = 1). The game uses the port's own console in
 // the hard disk folder (online_eeprom.bin, online_accounts.bin), imported from the player's console registered in xemu
-// (black.ini online_eeprom = the xemu eeprom.bin, online_hdd = the xemu hard disk image; both only read). Off, nothing
+// (hayabusa.ini online_eeprom = the xemu eeprom.bin, online_hdd = the xemu hard disk image; both only read). Off, nothing
 // here runs and the game sees no network, as before.
 #pragma once
 
@@ -8,11 +8,11 @@
 #include <string>
 
 bool online_enabled();         // set up and running: the NIC, the console identity, the accounts
-const std::wstring &online_off_reason(); // black.ini online = 1 but online_init failed: why, for the player ("" otherwise)
+const std::wstring &online_off_reason(); // hayabusa.ini online = 1 but online_init failed: why, for the player ("" otherwise)
 bool online_init();            // at start, before the game: false = stay offline (the reason is logged)
-// --online-check: checks black.ini's online files and writes what was found (no secrets) to out_path for the launcher
+// --online-check: checks hayabusa.ini's online files and writes what was found (no secrets) to out_path for the launcher
 bool online_check(const std::wstring &out_path);
-// --online-import: imports the console registered in xemu (black.ini online_eeprom / online_hdd, only read) into the
+// --online-import: imports the console registered in xemu (hayabusa.ini online_eeprom / online_hdd, only read) into the
 // port's own (the hard disk folder's online_eeprom.bin and online_accounts.bin): its accounts the port lacks. What was
 // imported, skipped or wrong goes to out_path for the launcher. false on an error.
 bool online_import(const std::wstring &out_path);

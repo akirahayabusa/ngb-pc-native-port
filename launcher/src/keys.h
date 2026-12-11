@@ -1,5 +1,5 @@
 #pragma once
-// Keys on the Controls page. black.ini's inputs, default keys and key spelling are the game program's own
+// Keys on the Controls page. hayabusa.ini's inputs, default keys and key spelling are the game program's own
 // (shared/padlayout.h, shared/keynames.h), so what the page writes the game reads; here only what the page shows.
 #include <windows.h>
 

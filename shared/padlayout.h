@@ -1,4 +1,4 @@
-// The keyboard layout in black.ini, one list for the game program (loader input/padkeys.cpp) and the launcher's
+// The keyboard layout in hayabusa.ini, one list for the game program (loader input/padkeys.cpp) and the launcher's
 // Controls page (launcher keys.h), so what the page writes the game reads: the pad inputs in order, each one's name in
 // kb_<name> / padmap_<name> (kp1_ / kp2_ / pad1_ .. pad4_ for each player's), and the default keys (Windows virtual-key
 // codes; the spelling of a key is keynames.h's).

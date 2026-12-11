@@ -34,6 +34,13 @@ LIMITS = {
     'shaders': (0.06, 10),     # noise 0-3 of 81
     'states': (0.20, 100),     # noise 2-13 %: only a large change shows here
 }
+# Pictures and sound are judged on the earliest EARLY of their stable part (in the first baseline run's order): where
+# runs part (the attract demo) varies from run to run, and what a run misses lies after it (8 programs' baselines,
+# 2026-12-11: none missed in the first 40 %); a change to the drawing or the mixing shows from the start. The rest is
+# listed ("later"), not judged. A part the baseline holds too little of is reported NOT CHECKED, not failed: 2004 with
+# its videos skipped stays on 2D menus, 8 shaders and 3 draw states in 150 s.
+ORDERED = ('pictures', 'sound')
+EARLY = 0.4
 
 
 def summarize(run, out):
@@ -83,17 +90,24 @@ def compare(new_path, base_paths):
         else:
             sets = [set(b[key]) for b in base]
         stable, union, got = set.intersection(*sets), set.union(*sets), set(new[key])
-        missing, unseen = len(stable - got), len(got - union)
+        unseen = len(got - union)
+        judged = stable
+        if key in ORDERED:
+            # the earliest part of what every baseline run shows, in the first run's order
+            order = list(dict.fromkeys(h for h in base[0][key] if h in stable))
+            judged = set(order[:int(len(order) * EARLY)])
+        missing = len(judged - got)
+        later = len(stable - judged - got)
         if len(stable) < least:
-            verdict = 'baseline too small (%d < %d)' % (len(stable), least)
-            ok = False
-        elif missing > most * len(stable):
+            verdict = 'NOT CHECKED: the baseline holds too little (%d < %d)' % (len(stable), least)
+        elif missing > most * len(judged):
             verdict = 'DIFFERENT (more than %.0f %% missing)' % (most * 100)
             ok = False
         else:
             verdict = 'ok'
-        print('  %-8s stable %5d, missing %4d (%4.1f %%), not in any baseline run %4d: %s' % (
-            key, len(stable), missing, 100.0 * missing / max(len(stable), 1), unseen, verdict))
+        print('  %-8s judged %5d of %5d stable, missing %4d (%4.1f %%)%s, not in any baseline run %4d: %s' % (
+            key, len(judged), len(stable), missing, 100.0 * missing / max(len(judged), 1),
+            ', later %d' % later if key in ORDERED else '', unseen, verdict))
     return ok
 
 

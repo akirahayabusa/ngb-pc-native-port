@@ -5,9 +5,11 @@
 #include "games/games.h"
 
 #include "build_profile.h"
+#include "code_patch.h"
 #include "common.h"
 
 #include <cstring>
+#include <string>
 #include <windows.h>
 
 namespace {
@@ -47,9 +49,15 @@ uint32_t __stdcall save_title_xnaddr(uint8_t *pxna)
 void install_doa()
 {
     const BuildProfile *p = g_cfg.profile;
-    // The game the player started; a program started from it keeps its disc (docs/35: carried to the programs it starts)
-    g_disc = p->program != Program::Main ? 0 : p->game == Game::DeadOrAlive1 ? 1 : p->game == Game::DeadOrAlive2 ? 2 : 0;
-    if (g_disc > 0) {
+    // The game the player started; a program started from it keeps that disc (games.h game_option: the programs it
+    // starts are given it, as DOA2 starts DOA1 for its online lobby)
+    std::wstring given;
+    if (game_option("doa_disc", given)) g_disc = _wtoi(given.c_str());
+    else {
+        g_disc = p->program != Program::Main ? 0 : p->game == Game::DeadOrAlive1 ? 1 : p->game == Game::DeadOrAlive2 ? 2 : 0;
+        if (g_disc > 0) game_option_set("doa_disc", std::to_wstring(g_disc));
+    }
+    if (g_disc == 1 || g_disc == 2) {
         g_game_hooks.disc_file = disc_marker;
         logf("doa: disc %d in the drive (its marker doa%d.txt)", g_disc, g_disc);
     }
@@ -62,10 +70,6 @@ void install_doa_save_address(uint32_t call)
         logf("doa: no call at 0x%08x, where the saves ask for the console's address: left as it is", call);
         return;
     }
-    DWORD old;
-    VirtualProtect(at, 5, PAGE_EXECUTE_READWRITE, &old);
-    int32_t rel = (int32_t)((uintptr_t)&save_title_xnaddr - (uintptr_t)(at + 5));
-    memcpy(at + 1, &rel, 4);
-    VirtualProtect(at, 5, old, &old);
+    codepatch::branch(call, 0xE8, (const void *)&save_title_xnaddr);
     logf("doa: the saves' console address (0x%08x) is the port's own, with or without online play", call);
 }

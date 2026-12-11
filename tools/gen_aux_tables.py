@@ -10,7 +10,11 @@ work/symbols_<xbe>.json (XbSymbolDatabase, with conventions). Outputs, in loader
   <tu>_tables.inc the HLE entries per translation unit and XBE, plus a selector function
 Output holds addresses, sizes, names and conventions only, no game code.
 
-Usage: python -I tools/gen_aux_tables.py <port project work dir> loader/src
+The programs come in groups, each written to its own folder with its own names (docs/35 §2.4 (5)): Ninja Gaiden's to
+loader/src/auxtab/ as above; Dead or Alive's to loader/src/games/doa/ (selectors and lists with a _doa ending), from the
+DOA port project's work dir, given as a third argument (without it only Ninja Gaiden's are written).
+
+Usage: python -I tools/gen_aux_tables.py <port project work dir> loader/src [<DOA port project work dir>]
 """
 import csv
 import json
@@ -51,9 +55,49 @@ XBE_PATHS = {'NG04TU': os.path.join('ng04', 'tu_default.xbe'), 'NG04DISC': os.pa
 # over by code matching (tools/x21_map.py), so the register conventions verified on x2.1 hold.
 FROM_X21 = {'NG04TU', 'NG04DISC', 'EU', 'NG04EU', 'NG04EUTU', 'NG04JPD'}
 
+# ---- Dead or Alive (moved from the DOA port's tools/gen_aux_tables.py at doa-v1.1.0-final). Its inputs are in the DOA
+# port project's work dir: functions_<file>.csv, symbols_<file>.json and xbe/<file>.xbe, by these names.
+DOA = {'DOA2': 'DOA2', 'DOA1': 'Doa1', 'DOA3': 'DOA3', 'DOA3EU': 'DOA3EU', 'DOA3JP': 'DOA3JP', 'DOA3AS': 'DOA3AS', 'DOAX': 'DOAX',
+       'DOAUP': 'DOAUP', 'DOA2TU': 'DOA2TU', 'DOA1TU': 'Doa1TU'}  # DOAUP: Ultimate's update.xbe; *TU: its title update
+DOA_XBES = list(DOA)
+# XbSymbolDatabase's parameters are wrong here: the code (0x349500 in DOA2.xbe) takes one and ends in ret 4
+FIXED_PARAMS = {'D3DDevice_GetPixelShader'}
+# implementations written for them: the other programs never call these, or run the library's own (NATIVE_FUNCS)
+DOA_ONLY = {'D3DDevice_Reset', 'D3DDevice_BeginVisibilityTest', 'D3DDevice_InsertCallback', 'D3DDevice_InsertFence',
+            'D3DDevice_BlockOnFence', 'D3DDevice_KickPushBuffer', 'D3D_KickOffAndWaitForIdle', 'D3DDevice_SetTile',
+            'D3DDevice_SetFlickerFilter', 'D3DDevice_SetSoftDisplayFilter', 'D3DDevice_GetVertexShader',
+            'D3DDevice_GetPixelShader', 'D3DDevice_GetTexture2', 'D3DDevice_GetPalette2', 'D3DDevice_GetMaterial', 'D3DDevice_CopyRects',
+            'D3DDevice_PersistDisplay', 'D3DDevice_SwitchTexture', 'D3DDevice_GetVertexShaderConstant',
+            'D3DDevice_MakeSpace', 'D3DDevice_Begin', 'D3DDevice_CreateIndexBuffer2', 'D3DDevice_CreatePalette2',
+            'XAudioDownloadEffectsImage'}
+# functions XbSymbolDatabase does not know, named from the code: GetPalette2 returns the device's palette of a stage
+# (+0xF98, which SetPalette writes) with a reference added; CreateSurface2 (width, height, usage, format) makes a surface
+# with data of its own (type word 0x81050001)
+NAMED = {'DOA3': {0x001B4B60: ('D3D8', 'D3DVolumeTexture_GetLevelDesc', 3)},
+         # its European disc: DirectSoundUseFullHRTF (enter, the HRTF functions into the library's table 0x20C7C8, leave; the
+         # US disc's 0x1C6B92 sets one pointer)
+         'DOA3EU': {0x001F1D05: ('DSOUND', 'DirectSoundUseFullHRTF', 0)},
+         # the voice library's XPP entry (docs/10 of the DOA port: its type compares and 7 arguments; the title updates' by shift)
+         'DOA2': {0x00345640: ('D3D8', 'D3DDevice_GetPalette2', 1),
+                  0x003C123E: ('XAPILIB', 'XVoiceCreateMediaObjectEx', 7)},
+         'DOA1': {0x00168610: ('D3D8', 'D3D_CreateSurface2', 4),
+                  0x0022B867: ('XAPILIB', 'XVoiceCreateMediaObjectEx', 7)},
+         'DOAX': {0x001E45A0: ('D3D8', 'D3DDevice_GetPalette2', 1), 0x001E39F0: ('D3D8', 'D3DDevice_GetScreenSpaceOffset', 2)}}
+# Dead or Alive 3 is of an older XDK: these number states its way, and only the library itself calls them there (its
+# CreateDevice, its state blocks). What it has instead is in its XDK's layer (xdk/, docs/35 step 3).
+NOT_DOA3 = {'D3DDevice_SetRenderStateNotInline', 'D3DDevice_SetTextureStageStateNotInline'}
+OLD_XDK = {'DOA3', 'DOA3EU', 'DOA3JP', 'DOA3AS'}  # US: D3D8 3925; the European, Japanese and Asian discs': 4134
+NOT_DOA = {'PersistDisplay'}  # they have their own (D3DDevice_PersistDisplay)
+
 
 def xbe_file(work, x):
+    if x in DOA:
+        return os.path.join(work, 'xbe', DOA[x] + '.xbe')
     return os.path.join(work, XBE_PATHS[x]) if x in XBE_PATHS else os.path.join(work, '..', 'game', 'x21', x + '.xbe')
+
+
+def work_file(work, pattern, x):
+    return os.path.join(work, pattern % DOA.get(x, x))
 SECTIONS = ['D3D', 'DSOUND', 'XPP']
 # library sections also replaced in one build: the downloader's XACT engine (its sound; the program's few calls into it
 # are answered "done", so XACT's own use of the DirectSound streams never runs)
@@ -71,7 +115,46 @@ NATIVE_FUNCS = {'NG04DL': [0x000404D0, 0x00040440, 0x0004C620, 0x0004C660, 0x000
                            0x0008C9FB],
                 # the dashboard's Xbox Live part: the same functions of the same D3D library (matched by name and bytes)
                 'XOD': [0x000EBEF0, 0x000EBE60, 0x000EBFA0, 0x000EBFE0, 0x000E8FE0, 0x000EA4F0, 0x000E7EA0,
-                        0x0014C793]}
+                        0x0014C793],
+                # Dead or Alive: D3D_SetPushBufferSize (two values into the library's data, read by its CreateDevice only),
+                # D3DResource_Register (the resource header's Data + a base, to a physical address) and GetType (reads the header)
+                # DOA2 also: GetViewport, GetVisibilityTestResult and GetTile (device fields the HLE keeps), SetIndices,
+                # GetLevelCount, the contiguous memory functions, GetScreenSpaceOffset and GetPersistedSurface (the kernel's)
+                'DOA2': [0x0034A450, 0x00347FA0, 0x00347F10, 0x00344360, 0x00344450, 0x003444F0, 0x00345700, 0x00348040,
+                         0x003499F0, 0x00349A30, 0x00344600, 0x00344530,
+                         # XPP: XMUPortFromDriveLetterA and XMUSlotFromDriveLetterA (arithmetic on the letter; asked for each
+                         # save, U: too) and a read of a device type's state (the voice communicators': none)
+                         0x003B986F, 0x003B988E, 0x003B98D2],
+                # DOA1: the first three as above; GetDirect3D, GetDeviceCaps and GetCreationParameters (constants and a device
+                # flag), SetIndices, GetLevelCount, the contiguous memory functions, SetVertexData4f and SetVertexDataColor
+                # (methods at the put pointer), DirectSound's GetTime (the kernel's) and what it calls, XPP's device state
+                'DOA1': [0x00168C80, 0x00160A40, 0x00160900, 0x00162A90, 0x00162AA0, 0x00162AC0, 0x00164EB0, 0x001683C0,
+                         0x0016AC30, 0x0016AC70, 0x00166900, 0x00166A40, 0x001AB135, 0x001A9453, 0x00223C51],
+                # DOAX: GetType, Register, AllocContiguousMemory, SetPushBufferSize, GetPersistedSurface (the kernel's)
+                'DOAX': [0x001E7E40, 0x001E7ED0, 0x001E8490, 0x001E90E0, 0x001E3920],
+                # DOA3: GetDeviceCaps, GetType, Register, AllocContiguousMemory, SetPushBufferSize
+                'DOA3': [0x001B0DE0, 0x001B47C0, 0x001B4A30, 0x001B4D80, 0x001B4EA0],
+                # its European disc (XDK 4134): GetDeviceCaps, GetType, Register, SetPushBufferSize (the same code), and
+                # XPP's stores of eax into its globals (called by _cinit, as doa1.xbe's)
+                'DOA3EU': [0x001DCC80, 0x001E0FF0, 0x001E1240, 0x001E1EE0, 0x00212144],
+                # Ultimate's update.xbe (the XDK 5849 online updater): as the 2004 one's, AllocContiguousMemory, Register,
+                # GetType, SetIndices and CreateIndexBuffer2; FreeContiguousMemory (XFreeMemory), a D3D getter writing 1, and
+                # the C runtime's vector constructor iterator in XPP
+                'DOAUP': [0x00041510, 0x00041EE0, 0x00041E50, 0x0003EF70, 0x00041570, 0x00041550, 0x0003DEC0, 0x0008CE7B]}
+# Dead or Alive Ultimate's title update (TDATA\54430006\$u, from Xbox Live by update.xbe): the disc's programs built again
+# with the same libraries, every library section the same size and further on by one shift. Their special functions are
+# the disc's at that shift: checked one by one, the same instructions with their absolute addresses moved by it too
+# (2026-12-07). Dead or Alive 3's Japanese and Asian discs are the same: the European disc's libraries 0x940 / 0x3D40
+# further back (every library section byte for byte the same but addresses).
+SAME_LIBRARIES = {'DOA2TU': ('DOA2', 0x39E0), 'DOA1TU': ('DOA1', 0x300), 'DOA3JP': ('DOA3EU', -0x940),
+                  'DOA3AS': ('DOA3EU', -0x3D40)}
+for _x, (_from, _shift) in SAME_LIBRARIES.items():
+    NATIVE_FUNCS[_x] = [a + _shift for a in NATIVE_FUNCS[_from]]
+    if _from in NAMED:
+        NAMED[_x] = {a + _shift: v for a, v in NAMED[_from].items()}
+# doa1.xbe's: XPP's stores of eax into its globals at start-up (called through a pointer) are a function of their own
+# in its function table, part of the one before in the disc's
+NATIVE_FUNCS['DOA1TU'].append(0x00224477)
 
 
 def sections_of(x):
@@ -163,19 +246,22 @@ def trivial_functions(xbe_path, rows):
     return out
 
 
-def main():
-    work, src = sys.argv[1], sys.argv[2]
-    out_dir = os.path.join(src, 'auxtab')
+def generate(xbes, work, src, out_rel, suffix):
+    """One group's tables into src/out_rel; suffix ends its lists' and selectors' names ('' for Ninja Gaiden's)."""
+    out_dir = os.path.join(src, out_rel)
     os.makedirs(out_dir, exist_ok=True)
     funcs, syms = {}, {}
-    for x in XBES:
-        funcs[x] = list(csv.DictReader(open(os.path.join(work, 'functions_%s.csv' % x), encoding='utf-8')))
-        syms[x] = json.load(open(os.path.join(work, 'symbols_%s.json' % x), encoding='utf-8'))
+    for x in xbes:
+        funcs[x] = list(csv.DictReader(open(work_file(work, 'functions_%s.csv', x), encoding='utf-8')))
+        syms[x] = json.load(open(work_file(work, 'symbols_%s.json', x), encoding='utf-8'))
+        for a, (lib, name, n) in NAMED.get(x, {}).items():
+            syms[x].append({'addr': a, 'lib': lib, 'kind': 'FUN', 'cc': 'stdcall', 'name': name,
+                            'params': [{'where': 'psh', 'name': 'p%d' % i} for i in range(n)]})
 
     with open(os.path.join(out_dir, 'functions.inc'), 'w', newline='\n') as f:
         f.write('// Generated by tools/gen_aux_tables.py from work/functions_<xbe>.csv. Do not edit.\n')
         f.write('// Functions in the D3D, DSOUND and XPP sections of each bundled XBE: address, size in bytes, name.\n')
-        for x in XBES:
+        for x in xbes:
             rows = sorted((r for r in funcs[x] if r['section'] in sections_of(x)), key=lambda r: int(r['address'], 16))
             seen = set()
             f.write('static const LibFunc kAux%s[] = {\n' % x)
@@ -186,17 +272,17 @@ def main():
                 seen.add(a)
                 f.write('    {0x%08xu, %su, "%s"},\n' % (a, r['size'], r['name']))
             f.write('};\n')
-        f.write('static const AuxFuncs kAuxFuncs[] = {\n')
-        for x in XBES:
+        f.write('static const AuxFuncs kAuxFuncs%s[] = {\n' % suffix.strip('_').capitalize())
+        for x in xbes:
             f.write('    {"%s", kAux%s, sizeof kAux%s / sizeof kAux%s[0]},\n' % (x, x, x, x))
         f.write('};\n')
 
     code_maps, x21 = {}, None
-    if FROM_X21 & set(XBES):
+    if FROM_X21 & set(xbes):
         sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # run with -I: the tools folder is not on the path
         import x21_map
         x21 = x21_map.x21_entries(src)
-        for x in FROM_X21 & set(XBES):
+        for x in FROM_X21 & set(xbes):
             code_maps[x] = x21_map.CodeMap(os.path.join(work, '..', 'game', 'x21', 'default.xbe'),
                                            os.path.join(work, 'functions_x21.csv'), xbe_file(work, x),
                                            os.path.join(work, 'functions_%s.csv' % x))
@@ -212,7 +298,7 @@ def main():
         f.write('// Generated by tools/gen_aux_tables.py from XbSymbolDatabase variables. Do not edit.\n')
         f.write('// {xbe, {g_pdevice, device_object, push_segment, render_state, texture_state, streams, dirty_flags, vs_constants}},\n')
         f.write('// 0 = not a fixed address in this build: the loader allocates it.\n')
-        for x in XBES:
+        for x in xbes:
             v = {s['name']: s['addr'] for s in syms[x] if s['kind'] == 'VAR'}
             lay = [v.get('D3D_g_pDevice', 0), 0, 0, v.get('D3D_g_RenderState', 0), v.get('D3D_g_DeferredTextureState', 0),
                    v.get('D3D_g_Stream', 0), 0, 0]
@@ -231,7 +317,7 @@ def main():
         with open(os.path.join(out_dir, tu + '_tables.inc'), 'w', newline='\n') as f:
             f.write('// Generated by tools/gen_aux_tables.py from the H() entries in %s and XbSymbolDatabase. Do not edit.\n' % rel)
             f.write('// {address, name, implementation, parameter sources, returns a value}\n')
-            for x in XBES:
+            for x in xbes:
                 by_name = {}
                 for s in syms[x]:
                     if s['kind'] == 'FUN':
@@ -268,7 +354,9 @@ def main():
                             break
                     if not s or s['addr'] in done:
                         continue
-                    p = sources(s)
+                    if api in (NOT_DOA if x in DOA else DOA_ONLY) or (x in OLD_XDK and api in NOT_DOA3):
+                        continue
+                    p = params if api in FIXED_PARAMS else sources(s)
                     if len(p.split()) != len(params.split()):
                         report.append('  %s %s: %s at 0x%08x has %d parameters, the implementation takes %d' %
                                       (x, tu, s['name'], s['addr'], len(p.split()), len(params.split())))
@@ -296,12 +384,19 @@ def main():
                             out.append('    {0x%08xu, "%s", nullptr, "", false}, // only sets registers and returns: runs natively' % (a, r['name']))
                 f.write('static const Hle kAux%s%s[] = {\n%s\n    {0, nullptr, nullptr, "", false},\n};\n' % (name, x, '\n'.join(out)))
                 report.append('%s %s: %d entries' % (x, tu, len(out)))
-            f.write('const Hle *%s(const char *xbe, size_t *count)\n{\n' % selector)
-            for x in XBES:
+            f.write('const Hle *%s%s(const char *xbe, size_t *count)\n{\n' % (selector, suffix))
+            for x in xbes:
                 f.write('    if (!strcmp(xbe, "%s")) {\n        *count = sizeof kAux%s%s / sizeof kAux%s%s[0] - 1;\n        return kAux%s%s;\n    }\n'
                         % (x, name, x, name, x, name, x))
             f.write('    *count = 0;\n    return nullptr;\n}\n')
     print('\n'.join(report))
+
+
+def main():
+    work, src = sys.argv[1], sys.argv[2]
+    generate(XBES, work, src, 'auxtab', '')
+    if len(sys.argv) > 3:
+        generate(DOA_XBES, sys.argv[3], src, os.path.join('games', 'doa'), '_doa')
 
 
 if __name__ == '__main__':

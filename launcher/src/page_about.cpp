@@ -9,21 +9,28 @@ void Painter::support_page()
     const float x = kNavW + 56, w = 800;
     text(S(Str::SponsorTitle), {x, 46, x + 700, 98}, 32, kBone, 1.0f, DWRITE_FONT_WEIGHT_BOLD);
     fill({x, 102, x + 36, 104}, kBlood);
+    // the card as tall as its text (Dead or Alive's English runs a paragraph longer than the others), at least 210
     D2D1_RECT_F c = {x, 116, x + w, 326};
-    fill(c, kInk, 0.66f);
-    stroke(c, kInk3);
-    fill({c.left, c.top, c.left + 3, c.bottom}, kGold, 0.8f);
     IDWriteTextFormat *fmt = nullptr;
+    IDWriteTextLayout *layout = nullptr;
+    const wchar_t *t = S(Str::SponsorText);
     if (SUCCEEDED(g.dw->CreateTextFormat(ui_font(), nullptr,
                                          DWRITE_FONT_WEIGHT_NORMAL, DWRITE_FONT_STYLE_NORMAL, DWRITE_FONT_STRETCH_NORMAL, 14,
                                          g_lang == Lang::Zh ? L"zh-cn" : L"en-us", &fmt))) {
         fmt->SetLineSpacing(DWRITE_LINE_SPACING_METHOD_UNIFORM, 22, 17);
-        ID2D1SolidColorBrush *b = nullptr;
-        rt->CreateSolidColorBrush(rgb(kBone, 0.92f), &b);
-        const wchar_t *t = S(Str::SponsorText);
-        if (b) rt->DrawText(t, (UINT32)wcslen(t), fmt, {c.left + 26, c.top + 18, c.right - 26, c.bottom - 12}, b), b->Release();
-        fmt->Release();
+        DWRITE_TEXT_METRICS m;
+        if (SUCCEEDED(g.dw->CreateTextLayout(t, (UINT32)wcslen(t), fmt, w - 52, 2000, &layout)) && SUCCEEDED(layout->GetMetrics(&m)))
+            c.bottom = std::max(c.bottom, c.top + 18 + m.height + 14);
     }
+    fill(c, kInk, 0.66f);
+    stroke(c, kInk3);
+    fill({c.left, c.top, c.left + 3, c.bottom}, kGold, 0.8f);
+    ID2D1SolidColorBrush *b = nullptr;
+    rt->CreateSolidColorBrush(rgb(kBone, 0.92f), &b);
+    if (b && layout) rt->DrawTextLayout({c.left + 26, c.top + 18}, layout, b);
+    release(b);
+    release(layout);
+    release(fmt);
     if (!pay) return;
     const float top = c.bottom + 16, bottom = kH - 16, gap = 40;
     float ws[2] = {}, total = gap;

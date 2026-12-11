@@ -160,7 +160,7 @@ enum {
     kHitMode = 200, kHitAspect = 210, kHitAa = 230, kHitSeam = 240, kHitFx = 250, kHitGpu = 260, kHitListClose = 269,
     kHitGain = 270, kHitGamma, kHitWin = 280, kHitVsync = 290, kHitHud = 294, kHitFsRes = 296, kHitBudget = 298, kHitResList = 300, kHitShadow = 320, kHitAniso = 340, kHitSysLang = 350, kHitAudioMode = 360, kHitDigital = 364, kHitShadowSoft = 370, kHitCpuMode = 380, kHitPresent = 384, kHitExcl60 = 386, kHitMoveFlash = 388, kHitFixedClock = 390,
     kHitCtlTab = 600, kHitKey = 620, kHitPadPorts = 680, kHitPadSwap = 684, kHitPadMap = 700, // + input * 2 + slot; + button * 16 (+ 1 + row: its list)
-    kHitWebsite = 490, kHitClearCache = 495, kHitOpenSaves = 500, kHitBackupNow, kHitOpenBackups, kHitPickXrevive, kHitImport, kHitExport, kHitRestore = 510,
+    kHitWebsite = 484, kHitClearCache = 495, kHitOpenSaves = 500, kHitBackupNow, kHitOpenBackups, kHitPickXrevive, kHitImport, kHitExport, kHitRestore = 510,
     kHitOnline = 520, kHitPickEeprom = 530, kHitPickHdd, kHitImportXemu, kHitNewConsole, kHitRegister, kHitDashboard, kHitRebuildConsole, kHitDnsMode = 540, kHitNetCheck = 545, kHitInsignia, kHitDnsAddr, kHitDnsFind, kHitHelpRegister, kHitVoice = 560, kHitUpnp = 562,
     kHitPickDlc = 585, kHitInstallDlc, kHitHelpDlc, kHitExportDlc, kHitPickDlcImage,
     kHitResign = 590, kHitImportFolder,
@@ -184,7 +184,7 @@ constexpr StartToggle kStartToggles[] = {
 };
 constexpr int kDupRowsMax = 60; // same-number rows with a Remove button (30 numbers; more than two a number is rare)
 // Ids in a range must not run into the next fixed id (2.2.8's kHitClearCache once put Export on Open folder's 500).
-static_assert(kHitWebsite + 5 <= kHitClearCache && kHitClearCache < kHitOpenSaves && kHitExport < kHitRestore, "button ids overlap");
+static_assert(kHitClearCache < kHitOpenSaves && kHitExport < kHitRestore, "button ids overlap");
 static_assert(kHitPadMap + 16 * 16 + 16 < kHitDupRemove && kHitDupRemove + kDupRowsMax <= kHitUninstall, "button ids overlap");
 constexpr int kMsaaLevels[3] = {2, 4, 8}; // the anti-aliasing list's MSAA rows (hayabusa.ini msaa)
 // Render resolution: "the window's size" or 1x to 10x the game's 720x480 buffer (the game asks for 720x480 at
@@ -239,9 +239,12 @@ const int kShadowScales[4] = {1, 4, 8, 16};
 const wchar_t kSite[] = L"https://akirahayabusa.github.io/ngb-hurricane-patch/";
 // The author's links on the About page (the user, 2026-10-22): signed "bilibili 哈雅布撒", with the release and source
 // repositories (the source public since 2026-11-11, GPL) and contacts. Clicking one opens it (kHitWebsite + index).
-const wchar_t *const kLinks[5] = {kSite, L"https://github.com/akirahayabusa/ngb-pc-native-port-release",
+const wchar_t *const kLinks[6] = {kSite, L"https://github.com/akirahayabusa/ngb-pc-native-port-release",
                                   L"https://github.com/akirahayabusa/ngb-pc-native-port",
+                                  L"https://github.com/akirahayabusa/DOA123x-xbox-collection-pc-native-port",
                                   L"https://space.bilibili.com/20292587", L"mailto:2682557218@qq.com"};
+constexpr int kLinkCount = (int)(sizeof kLinks / sizeof kLinks[0]);
+static_assert(kHitWebsite + kLinkCount <= kHitClearCache, "the About page's links run into the next button id");
 // Brightness and gamma sliders: the loader's range (settings.cpp clamps gain and gamma to 0.5 - 3.0), 0.05 steps
 constexpr float kSliderMin = 0.5f, kSliderMax = 3.0f, kSliderW = 260;
 constexpr UINT_PTR kTimerInstall = 1;

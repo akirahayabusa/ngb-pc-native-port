@@ -232,7 +232,6 @@ X(Exclusive60, L"全屏时用 60 Hz", L"60 Hz in fullscreen")
 X(SpaceUnknown,
   L"将安装到下方的游戏安装路径 · 需要 %.1f GB · 可用空间未知",
   L"Installs to the game folder below · %.1f GB needed · free space unknown")
-X(AboutSourceLabel, L"源码与下载", L"Source, releases")
 X(FixedClockNote,
   L"固定为主机的 59.94 Hz，不对准屏幕。建议关；开着时 60 Hz 屏约每 17 秒多显示一帧。下次启动生效。",
   L"The console\u2019s fixed 59.94 Hz, not lined up with the screen. Best off; on, a 60 Hz screen repeats a frame every ~17 s. Next start.")

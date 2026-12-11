@@ -45,7 +45,7 @@ void Painter::about_page()
     const float x = kNavW + 56, w = 800, lx = x + 26, vx = x + 150;
     text(S(Str::NavAbout), {x, 46, x + 700, 98}, 32, kBone, 1.0f, DWRITE_FONT_WEIGHT_BOLD);
     fill({x, 102, x + 36, 104}, kBlood);
-    D2D1_RECT_F c = {x, 116, x + w, 116 + 50 + 72 + 8 * 31 + 6}; // the description: four lines of English
+    D2D1_RECT_F c = {x, 116, x + w, 116 + 50 + 72 + 9 * 31 + 6}; // the description: four lines of English
     float y = card(c, S(Str::AboutTitle));
     text(S(Str::AboutDesc), {lx, y, c.right - 20, y + 68}, 13.5f, kBone, 0.92f);
     y += 72;
@@ -65,9 +65,10 @@ void Painter::about_page()
     row(Str::AboutAuthorLabel, L"bilibili \u54C8\u96C5\u5E03\u6492", -1);
     row(Str::AboutSiteLabel, kLinks[0], 0);
     row(Str::AboutSourceLabel, kLinks[1], 1);
-    row(Str::AboutGithubLabel, kLinks[2], 2);
-    row(Str::AboutBilibiliLabel, kLinks[3], 3);
-    row(Str::AboutEmailLabel, L"2682557218@qq.com", 4);
+    row(Str::AboutGithubLabel, kLinks[2], 2); // the two series' sources
+    row(Str::AboutDoaSourceLabel, kLinks[3], 3);
+    row(Str::AboutBilibiliLabel, kLinks[4], 4);
+    row(Str::AboutEmailLabel, L"2682557218@qq.com", 5);
     row(Str::AboutLicenseLabel, S(Str::AboutLicense), -1);
     D2D1_RECT_F c2 = {x, c.bottom + 10, x + w, c.bottom + 10 + 46 + 130}; // five lines of English
     y = card(c2, S(Str::LegalTitle));

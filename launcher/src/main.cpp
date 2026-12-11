@@ -107,7 +107,7 @@ LRESULT CALLBACK wndproc(HWND h, UINT msg, WPARAM wp, LPARAM lp)
         if (g.capture >= 0) {
             uint16_t k = keys::from_message(wp, lp);
             if (k == VK_LMENU || k == VK_RMENU) return 0; // Alt: the game drops every key while it is held; still waiting
-            if (k != VK_ESCAPE) kb_set(g.ctl_tab, g.capture / 2, g.capture % 2, k == VK_DELETE ? 0 : k);
+            if (k != VK_ESCAPE && pad_tab() < 0) kb_set(g.ctl_tab, g.capture / 2, g.capture % 2, k == VK_DELETE ? 0 : k);
             g.capture = -1;
             InvalidateRect(h, nullptr, FALSE);
             return 0;

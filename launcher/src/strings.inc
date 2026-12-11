@@ -407,8 +407,8 @@ X(AboutAuthorLabel, L"作者",
   L"Author")
 X(AboutSourceLabel, L"发布页",
   L"Downloads")
-X(AboutGithubLabel, L"源码",
-  L"Source")
+X(AboutGithubLabel, L"源码（忍龙）", L"Source (NG)")
+X(AboutDoaSourceLabel, L"源码（DOA）", L"Source (DOA)")
 X(AboutBilibiliLabel, L"B 站",
   L"bilibili")
 X(AboutEmailLabel, L"邮箱",

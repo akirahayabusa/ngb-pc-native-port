@@ -164,9 +164,7 @@ struct DataLayout {
     uint32_t dirty_flags;    // g_pdevice + 8
     uint32_t vs_constants;   // vertex shader constant shadow, slots 0-191 = render_state + 166*4 + 8 (D3DRS_DoNotCullUncompressed + 0xC)
 };
-inline constexpr DataLayout kLayoutBlack = {0x0027BFF8, 0x00279B50, 0x0027CEB0, 0x0027C008, 0x00279948, 0x00279758, 0x0027C000, 0x0027C2A8};
-inline constexpr DataLayout kLayoutNgb = {0x003D83C8, 0x003D5F20, 0x003D9588, 0x003D83D8, 0x003D5D10, 0x003D93A8, 0x003D83D0, 0x003D8678};
-extern DataLayout g_layout; // chosen at install_d3d_hooks from the build profile
+extern DataLayout g_layout; // the running program's (its HLE tables' group, d3d/dispatch.h), set by install_d3d_hooks
 
 inline uint32_t *render_state() { return (uint32_t *)(uintptr_t)g_layout.render_state; }
 inline uint32_t *texture_state(int stage) { return (uint32_t *)(uintptr_t)g_layout.texture_state + stage * 32; }

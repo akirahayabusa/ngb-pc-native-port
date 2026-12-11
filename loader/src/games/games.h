@@ -42,6 +42,13 @@ bool game_option(const char *name, std::wstring &value);
 void game_option_set(const char *name, const std::wstring &value);
 
 // BLACK (games/black/): its patches (timing, mouse look, auto-aim, FOV, front end, PC SETTINGS, 60 fps) and hooks
+// The HLE tables (d3d/dispatch.h, docs/35 §5b): every game's groups registered, once (games/hle_tables.cpp)
+void register_game_hle();
+void register_black_hle();            // games/black/hle_tables.cpp
+void register_ngb_hle();              // games/ngb/hle_tables.cpp
+void register_ninja_gaiden_aux_hle(); // games/ninja_gaiden/aux_tables.cpp
+void register_doa_hle();              // games/doa/doa_tables.cpp
+
 void install_black();
 
 // Dead or Alive (games/doa/doa.cpp)

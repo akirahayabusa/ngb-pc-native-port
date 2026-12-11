@@ -1,12 +1,12 @@
 """Game addresses written into the loader's shared code (docs/33 stage 1).
 
-A game's addresses belong in its tables (generated: auxtab/, ngb/; written: the H() / HN() / NATIVE() entries), its
+A game's addresses belong in its tables (games/<game>/: generated or written, d3d/dispatch.h HleGroup), its
 BuildProfile (build_profile.h) or its own feature files, which only run for it (game_features.cpp). Written into code
 every program runs, they read or patch whatever lies there in another game: the 2.3.1.1 load meter (Black's range for
 2004) and the "game code" range of two diagnostics (BLACK's for Ninja Gaiden Black) were that.
 
 This lists every number in the range of an Xbox game's image (0x10000-0xE80000) written as an address (eight digits as
-0x002D12E4, cast to a pointer, or compared with; not a round size or mask) in the code of loader/src, leaving out comments, table entries and games/, where each game's own files are. Exit status 1 when any is found that is not in ALLOWED.
+0x002D12E4, cast to a pointer, or compared with; not a round size or mask) in the code of loader/src, leaving out comments and games/, where each game's own files and tables are. Exit status 1 when any is found that is not in ALLOWED.
 
 Usage: python -I tools/check_addresses.py [--all]   (--all also counts those in games/, by file)
 """
@@ -19,9 +19,8 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'loader', 
 # One game's own code (games/<game>/: docs/33 stage 2), installed only for it (game_features.cpp Patches, main.cpp) or
 # called behind a check of the game
 GAME_DIR = 'games/'
-# Tables and profiles: addresses are what they hold
+# Profiles: addresses are what they hold
 TABLE_FILES = {'build_profile.h', 'game_load.cpp'}
-TABLE_DIRS = ('auxtab/',)
 # Shared code that keeps a game's address on purpose, with the reason (file, number)
 ALLOWED = {
     ('d3d/draw.cpp', '0xc0c0c0'): 'a colour (the --debug-draws text: light or dark blend)',
@@ -30,7 +29,6 @@ ALLOWED = {
 }
 
 NUM = re.compile(r'\b0x([0-9A-Fa-f]{6,8})\b')
-TABLE_LINE = re.compile(r'^\s*(H|HN|NATIVE|HLE|E)\(|^\s*inline constexpr DataLayout k\w+ = \{')  # table entries; a build's device layout (xd3d.h)
 
 
 def strip_comments(text):
@@ -44,12 +42,10 @@ for dirpath, _, files in os.walk(ROOT):
         if not f.endswith(('.cpp', '.h', '.c')):
             continue
         rel = os.path.relpath(os.path.join(dirpath, f), ROOT).replace('\\', '/')
-        if rel in TABLE_FILES or rel.startswith(TABLE_DIRS):
+        if rel in TABLE_FILES:
             continue
         lines = strip_comments(open(os.path.join(dirpath, f), encoding='utf-8', errors='replace').read())
         for n, line in enumerate(lines, 1):
-            if TABLE_LINE.match(line):
-                continue
             for m in NUM.finditer(line):
                 v = int(m.group(1), 16)
                 if not (0x10000 <= v < 0xE80000) or not (v & 0xFFFF):

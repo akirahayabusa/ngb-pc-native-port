@@ -27,14 +27,12 @@ void use_full_hrtf(); // audio/dsound.cpp
 
 namespace xd3d {
 
-// Implemented in d3d/device.cpp, d3d/resources.cpp (same translation unit visibility rules as BLACK's tables).
+// Implemented in d3d/device.cpp, d3d/resources.cpp: the replacements below call them.
 void __stdcall D3DDevice_SetRenderStateNotInline(uint32_t State, uint32_t Value);
 void __stdcall D3DDevice_SetTextureStageStateNotInline(uint32_t Stage, uint32_t Type, uint32_t Value);
 HRESULT __stdcall Direct3D_CreateDevice(uint32_t Adapter, uint32_t DeviceType, uint32_t hFocusWindow, uint32_t BehaviorFlags,
                                         PresentParameters *pp, uint8_t **ppDevice);
 void __stdcall D3DDevice_SetVertexShader(uint32_t Handle);
-uint32_t *__stdcall D3D_WriteViewportTransform(uint32_t *pPush);
-void __stdcall D3D_UpdateFogState();
 Surface *__stdcall D3D_CreateSurface2(uint32_t Width, uint32_t Height, uint32_t Usage, uint32_t Format);
 
 void __stdcall D3DDevice_DrawIndexedVertices(uint32_t PrimitiveType, uint32_t VertexCount, const uint16_t *pIndexData); // d3d/draw.cpp
@@ -388,74 +386,62 @@ int __stdcall XnetWsaStartup(uint16_t wVersionRequested, void *lpWSAData)
 }
 
 #undef RS_SETTER
-#define H(addr, fn, params, ret) {addr, #fn, (void *)&fn, params, ret}
-#define HN(addr, name, fn, params, ret) {addr, name, (void *)&fn, params, ret}
-
-static const Hle kTable[] = {
-    H(0x003c5260, SetRenderState_EdgeAntiAlias, "s", false),
-    H(0x003c52a0, SetRenderState_ShadowFunc, "s", false),
-    H(0x003c52e0, SetRenderState_FogColor, "s", false),
-    H(0x003c5340, SetRenderState_CullMode, "s", false),
-    H(0x003c53c0, SetRenderState_FrontFace, "s", false),
-    H(0x003c5460, SetRenderState_ZEnable, "s", false),
-    H(0x003c56a0, SetRenderState_LineWidth, "s", false),
-    H(0x003c5710, SetRenderState_Dxt1NoiseEnable, "s", false),
-    H(0x003c57a0, SetRenderState_YuvEnable, "s", false),
-    H(0x003c57e0, SetRenderState_OcclusionCullEnable, "s", false),
-    H(0x003c5850, SetRenderState_StencilCullEnable, "s", false),
-    H(0x003c58c0, SetRenderState_RopZCmpAlwaysRead, "s", false),
-    H(0x003c58e0, SetRenderState_RopZRead, "s", false),
-    H(0x003c5900, SetRenderState_DoNotCullUncompressed, "s", false),
-    H(0x003c5920, SetRenderState_ZBias, "s", false),
-    H(0x003c59d0, SetRenderState_MultiSampleMode, "s", false),
-    H(0x003c5a00, SetRenderState_MultiSampleRenderTargetMode, "s", false),
-    H(0x003c5a30, SetRenderState_MultiSampleAntiAlias, "s", false),
-    H(0x003c5a70, SetRenderState_MultiSampleMask, "s", false),
-    H(0x003c5a90, SetRenderState_SampleAlpha, "s", false),
-    H(0x003c5ab0, SetRenderState_LogicOp, "s", false),
-    H(0x003c5b10, SetRenderState_FillMode, "s", false),
-    H(0x003c5b60, SetRenderState_BackFillMode, "s", false),
-    H(0x003c5b80, SetRenderState_TwoSidedLighting, "s", false),
-    H(0x003c5be0, SetRenderState_VertexBlend, "s", false),
-    H(0x003c5c30, SetRenderState_PSTextureModes, "s", false),
-    H(0x003c5c90, SetTextureState_TexCoordIndex, "esi s", false),
-    H(0x003c5da0, SetTextureState_BumpEnv, "eax s s", false),
-    H(0x003c5e10, SetTextureState_BorderColor, "eax ebx", false),
-    H(0x003c5e60, SetTextureState_ColorKeyColor, "eax ebx", false),
-    H(0x003cc310, CreateDevice, "eax s ecx", true),
-    H(0x003c67b0, UpdateProjectionViewportTransform, "", false),
-    H(0x003c6100, D3D_WriteViewportTransform, "eax", true),
-    H(0x003c6300, SetControl0, "s", false),
-    H(0x003c8f10, D3D_UpdateFogState, "", false),
-    H(0x003ca0e0, IsResourceBusy, "ecx", true),
-    H(0x003ca060, GetType, "ecx", true),
-    H(0x003cadf0, BlockOnResource, "eax", false),
-    H(0x003ca1e0, CreateSurface2, "s s edx", true),
-    H(0x003cecf0, ComputeTextureHeader, "eax edx s s s s s s s s", true),
-    H(0x003c88a0, LoadVertexShader, "eax s", false),
-    H(0x003c8930, SelectVertexShader, "eax ebx", false),
-    H(0x003c89f0, SetShaderConstantMode, "eax", false),
-    H(0x003c92b0, CreatePixelShader, "s s", true),
-    H(0x003c6d90, SetGammaRamp, "s s", false),
-    H(0x003c7cb0, BlockUntilVerticalBlank, "", false),
-    H(0x003c8120, PersistDisplay, "", false),
-    H(0x0037a978, DirectSoundUseFullHRTF, "", false),
-    H(0x003cafc0, RunPushBuffer, "s s", false),
-    H(0x003c7c50, EndVisibilityTest, "eax", true),
-    H(0x003afb34, XNetStartup, "s", true),
-    HN(0x00000000, "WSAStartup", XnetWsaStartup, "s s", true), // Ninja Gaiden 2004 only, by name
+// The replacements this file has for the HLE tables (games/<game>/, by name: d3d/dispatch.h)
+static const HleImpl kImpls[] = {
+    HLE_IMPL(SetRenderState_EdgeAntiAlias),
+    HLE_IMPL(SetRenderState_ShadowFunc),
+    HLE_IMPL(SetRenderState_FogColor),
+    HLE_IMPL(SetRenderState_CullMode),
+    HLE_IMPL(SetRenderState_FrontFace),
+    HLE_IMPL(SetRenderState_ZEnable),
+    HLE_IMPL(SetRenderState_LineWidth),
+    HLE_IMPL(SetRenderState_Dxt1NoiseEnable),
+    HLE_IMPL(SetRenderState_YuvEnable),
+    HLE_IMPL(SetRenderState_OcclusionCullEnable),
+    HLE_IMPL(SetRenderState_StencilCullEnable),
+    HLE_IMPL(SetRenderState_RopZCmpAlwaysRead),
+    HLE_IMPL(SetRenderState_RopZRead),
+    HLE_IMPL(SetRenderState_DoNotCullUncompressed),
+    HLE_IMPL(SetRenderState_ZBias),
+    HLE_IMPL(SetRenderState_MultiSampleMode),
+    HLE_IMPL(SetRenderState_MultiSampleRenderTargetMode),
+    HLE_IMPL(SetRenderState_MultiSampleAntiAlias),
+    HLE_IMPL(SetRenderState_MultiSampleMask),
+    HLE_IMPL(SetRenderState_SampleAlpha),
+    HLE_IMPL(SetRenderState_LogicOp),
+    HLE_IMPL(SetRenderState_FillMode),
+    HLE_IMPL(SetRenderState_BackFillMode),
+    HLE_IMPL(SetRenderState_TwoSidedLighting),
+    HLE_IMPL(SetRenderState_VertexBlend),
+    HLE_IMPL(SetRenderState_PSTextureModes),
+    HLE_IMPL(SetTextureState_TexCoordIndex),
+    HLE_IMPL(SetTextureState_BumpEnv),
+    HLE_IMPL(SetTextureState_BorderColor),
+    HLE_IMPL(SetTextureState_ColorKeyColor),
+    HLE_IMPL(CreateDevice),
+    HLE_IMPL(UpdateProjectionViewportTransform),
+    HLE_IMPL(SetControl0),
+    HLE_IMPL(IsResourceBusy),
+    HLE_IMPL(GetType),
+    HLE_IMPL(BlockOnResource),
+    HLE_IMPL(CreateSurface2),
+    HLE_IMPL(ComputeTextureHeader),
+    HLE_IMPL(LoadVertexShader),
+    HLE_IMPL(SelectVertexShader),
+    HLE_IMPL(SetShaderConstantMode),
+    HLE_IMPL(CreatePixelShader),
+    HLE_IMPL(SetGammaRamp),
+    HLE_IMPL(BlockUntilVerticalBlank),
+    HLE_IMPL(PersistDisplay),
+    HLE_IMPL(DirectSoundUseFullHRTF),
+    HLE_IMPL(RunPushBuffer),
+    HLE_IMPL(EndVisibilityTest),
+    HLE_IMPL(XNetStartup),
+    HLE_IMPL(XnetWsaStartup),
 };
-
-#include "auxtab/ngbextra_tables.inc"
 
 } // namespace ngb
 
-const Hle *hle_ngb_extra_table_aux(const char *xbe, size_t *count) { return ngb::hle_ngb_extra_table_aux(xbe, count); }
-
-const Hle *hle_ngb_extra_table(size_t *count)
-{
-    *count = sizeof ngb::kTable / sizeof ngb::kTable[0];
-    return ngb::kTable;
-}
+void hle_impls_ngb() { hle_register_impls(ngb::kImpls, sizeof ngb::kImpls / sizeof ngb::kImpls[0]); }
 
 } // namespace xd3d

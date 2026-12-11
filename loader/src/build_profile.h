@@ -75,8 +75,8 @@ struct BuildProfile {
     const uint32_t *rdtsc_sites;   // rdtsc instructions in game / XAPI code, trapped to a 733.33 MHz counter (hooks.cpp)
     int rdtsc_site_count;
     uint32_t rdtsc_qpc_site;       // the one inside XAPI's QueryPerformanceCounter: full rate; the engine's timer sites get --tsc-divisor
-    const char *tables;            // its HLE tables' name (loader/src/aux, tools/gen_aux_tables.py); nullptr: the main tables
-                                   // (BLACK, Ninja Gaiden Black). Builds of the same code share one (NG2004's SNES: NinjaFCJ / FCU)
+    const char *tables;            // its HLE tables' name (registered by its game: d3d/dispatch.h HleGroup, docs/35 §5b); nullptr:
+                                   // none. Builds of the same code share one (NG2004's SNES: NinjaFCJ / FCU)
     const wchar_t *window_title = nullptr; // the game window's title (nullptr: x2.1's, d3d/host.cpp game_title)
     bool chinese = false;                  // its menus have Chinese text (x2.1's language switch, [0xDB9890] = 0)
     const LoadMeter *load_meter = nullptr; // the engine's load meter (game_load.cpp); nullptr: none
@@ -101,7 +101,7 @@ inline const BuildProfile kProfileBlack = {
     nullptr,
     0,
     0,
-    nullptr,  // the main tables
+    "BLACK",  // its HLE tables (games/black/hle_tables.cpp)
     L"BLACK", // its window title
 };
 
@@ -125,7 +125,7 @@ constexpr BuildProfile ngb_family(const char *name, int fs_patch_count, const wc
     return {name, 0x5443000D, fs_patch_count, Game::NinjaGaidenBlack, Program::Main,
             {{0x4162C0, 0x4162CC}, {0x4162D0, 0x41634C}, {0x416350, 0x416368}},
             {"D3D", "DSOUND", "XPP", nullptr},
-            0x003D9694, 0x0032A293, 0x0045E84C, kNgbRdtscSites, 6, 0x00376E44, nullptr, title, chinese, &kLoadMeterNgb,
+            0x003D9694, 0x0032A293, 0x0045E84C, kNgbRdtscSites, 6, 0x00376E44, "NGB", title, chinese, &kLoadMeterNgb,
             0x00414AF8, &kWide2DNgb, &kPatchSitesNgbUs};
 }
 

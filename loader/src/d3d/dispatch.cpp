@@ -4,6 +4,7 @@
 
 #include "build_profile.h"
 #include "d3d/draw.h"
+#include "games/games.h"
 #include "d3d/hooks_dump.h"
 #include "d3d/state.h"
 #include "d3d/xd3d.h"
@@ -20,48 +21,23 @@
 #include <vector>
 
 bool g_trace_d3d = false;
-xd3d::DataLayout xd3d::g_layout = xd3d::kLayoutBlack;
+xd3d::DataLayout xd3d::g_layout = {};
 
 namespace {
 
-struct LibFunc {
-    uint32_t addr, size;
-    const char *name;
-};
-// Every function in the XBE sections whose library is replaced (D3D, DSOUND, XPP): each one is either
-// replaced by HLE or stops the run on first call, so library code never touches GPU/APU hardware.
-// One set of tables per supported build (build_profile.h); the loader picks the set by the XBE's hash.
-const LibFunc kD3D[] = {
-#include "d3d_functions.inc"
-};
-const LibFunc kDSound[] = {
-#include "dsound_functions.inc"
-};
-const LibFunc kXpp[] = {
-#include "xpp_functions.inc"
-};
-const LibFunc kNgbD3D[] = {
-#include "games/ngb/d3d_functions.inc"
-};
-const LibFunc kNgbDSound[] = {
-#include "games/ngb/dsound_functions.inc"
-};
-const LibFunc kNgbXpp[] = {
-#include "games/ngb/xpp_functions.inc"
-};
-struct AuxFuncs {
-    const char *xbe;
-    const LibFunc *funcs;
-    size_t count;
-};
-#include "auxtab/functions.inc"
-struct AuxLayout {
-    const char *xbe;
-    xd3d::DataLayout layout;
-};
-const AuxLayout kAuxLayouts[] = {
-#include "auxtab/layout.inc"
-};
+using xd3d::LibFunc;
+
+// The registered tables and replacements (d3d/dispatch.h): filled once, before the first install_d3d_hooks
+std::vector<xd3d::HleGroup> &groups()
+{
+    static std::vector<xd3d::HleGroup> g;
+    return g;
+}
+std::vector<xd3d::HleImpl> &impls()
+{
+    static std::vector<xd3d::HleImpl> v;
+    return v;
+}
 
 std::vector<LibFunc> g_funcs; // the build's D3D + DSOUND + XPP tables, sorted by address
 std::vector<bool> g_int3_hook;
@@ -297,20 +273,21 @@ namespace xd3d {
 
 bool install_d3d_hooks(const BuildProfile &profile)
 {
-    // Whose HLE tables: a build naming its own (generated, auxtab/), BLACK's written ones, or Ninja Gaiden Black's
-    // (ngb/, every build of its main program: the addresses the port uses are the same in all, build_profile.h). Any
-    // other program without tables gets none: every library function stops on its first call, the state a new game is
-    // brought up from. (Up to 2.3.1.2 "not BLACK" meant Ninja Gaiden Black here, for any game: docs/33 stage 1.)
-    enum class Tables { Own, Black, Ngb, None };
-    const Tables tables = profile.tables                                                       ? Tables::Own
-                          : profile.game == Game::Black                                        ? Tables::Black
-                          : profile.game == Game::NinjaGaidenBlack && profile.program == Program::Main ? Tables::Ngb
-                                                                                               : Tables::None;
-    // The device object's layout: Ninja Gaiden Black's is XDK 5849's, the default for builds without a layout of their own
-    g_layout = tables == Tables::Black ? kLayoutBlack : kLayoutNgb;
+    // Whose HLE tables: the group of the build's name (BuildProfile::tables; registered by the games, games/games.h). A
+    // program without one gets none: every library function stops on its first call, the state a new game is brought
+    // up from. The replacements are found by name once here (docs/35 §5b).
+    static const bool s_registered = (hle_impls_device(), hle_impls_resources(), hle_impls_draw(), hle_impls_dsound(),
+                                      hle_impls_input(), register_game_hle(), true);
+    (void)s_registered;
+    const HleGroup *group = nullptr;
     if (profile.tables)
-        for (const AuxLayout &l : kAuxLayouts)
-            if (!strcmp(l.xbe, profile.tables)) g_layout = l.layout;
+        for (const HleGroup &g : groups())
+            if (!strcmp(g.name, profile.tables)) group = &g;
+    if (profile.tables && !group) {
+        logf("hooks: %s: no HLE tables named %s", profile.name, profile.tables);
+        return false;
+    }
+    g_layout = group ? group->layout : DataLayout{};
     // Addresses a build does not fix (the bundled programs keep these in their device object): the loader's own memory.
     static float s_vs_constants[192][4];
     static uint32_t s_push_segment;
@@ -318,18 +295,8 @@ bool install_d3d_hooks(const BuildProfile &profile)
     if (!g_layout.push_segment) g_layout.push_segment = (uint32_t)(uintptr_t)&s_push_segment;
     g_st.vs_constants = (float (*)[4])(uintptr_t)g_layout.vs_constants;
     g_funcs.clear();
-    if (tables == Tables::Own) {
-        for (const AuxFuncs &a : kAuxFuncs)
-            if (!strcmp(a.xbe, profile.tables)) g_funcs.assign(a.funcs, a.funcs + a.count);
-    } else if (tables == Tables::Black) {
-        g_funcs.assign(std::begin(kD3D), std::end(kD3D));
-        g_funcs.insert(g_funcs.end(), std::begin(kDSound), std::end(kDSound));
-        g_funcs.insert(g_funcs.end(), std::begin(kXpp), std::end(kXpp));
-    } else if (tables == Tables::Ngb) {
-        g_funcs.assign(std::begin(kNgbD3D), std::end(kNgbD3D));
-        g_funcs.insert(g_funcs.end(), std::begin(kNgbDSound), std::end(kNgbDSound));
-        g_funcs.insert(g_funcs.end(), std::begin(kNgbXpp), std::end(kNgbXpp));
-    }
+    if (group)
+        for (const HleSpan<LibFunc> &f : group->funcs) g_funcs.insert(g_funcs.end(), f.data, f.data + f.count);
     std::sort(g_funcs.begin(), g_funcs.end(), [](const LibFunc &a, const LibFunc &b) { return a.addr < b.addr; });
     g_int3_hook.assign(g_funcs.size(), false);
     // The engine's load meter (Ninja Gaiden Black and 2004): the calls into the D3D library's code that take the time
@@ -352,30 +319,22 @@ bool install_d3d_hooks(const BuildProfile &profile)
         return false;
     };
 
-    // The HLE tables hold BLACK's addresses; for another build nothing matches and every library function stops on
-    // its first call, which is the state the port is brought up from (one function at a time, from the log).
     std::vector<Hle> all;
-    if (tables == Tables::Own) {
-        for (auto table : {hle_device_table_aux, hle_resource_table_aux, hle_draw_table_aux, hle_dsound_table_aux, hle_input_table_aux,
-                           hle_ngb_extra_table_aux}) {
-            size_t n = 0;
-            const Hle *t = table(profile.tables, &n);
-            all.insert(all.end(), t, t + n);
-        }
-        logf("hooks: %s: %zu HLE entries; every other function in the hooked sections stops on first call", profile.name, all.size());
-    } else if (tables == Tables::Black) {
-        for (auto table : {hle_device_table, hle_resource_table, hle_draw_table, hle_dsound_table, hle_input_table}) {
-            size_t n = 0;
-            const Hle *t = table(&n);
-            all.insert(all.end(), t, t + n);
-        }
-    } else if (tables == Tables::Ngb) {
-        for (auto table : {hle_device_table_ngb, hle_resource_table_ngb, hle_draw_table_ngb, hle_dsound_table_ngb, hle_input_table_ngb,
-                           hle_ngb_extra_table}) {
-            size_t n = 0;
-            const Hle *t = table(&n);
-            all.insert(all.end(), t, t + n);
-        }
+    if (group) {
+        for (const HleSpan<HleEntry> &list : group->entries)
+            for (size_t i = 0; i < list.count; i++) {
+                const HleEntry &e = list.data[i];
+                void *fn = nullptr;
+                if (e.impl) {
+                    for (const HleImpl &m : impls())
+                        if (!strcmp(m.name, e.impl)) fn = m.fn;
+                    if (!fn) {
+                        logf("hooks: %s: %s (0x%08x) is to be replaced by %s, which no file registers", profile.name, e.name, e.addr, e.impl);
+                        return false;
+                    }
+                }
+                all.push_back({e.addr, e.name, fn, e.params, e.returns});
+            }
         logf("hooks: %s: %zu HLE entries; every other function in the hooked sections stops on first call", profile.name, all.size());
     } else {
         logf("hooks: %s has no HLE tables: every function in the hooked sections stops on first call", profile.name);
@@ -485,6 +444,39 @@ bool install_d3d_hooks(const BuildProfile &profile)
     game_load::log_installed(n_timed);
     if (dumping) hooks_dump_write(g_cfg.hooks_dump, std::move(dump));
     return true;
+}
+
+void hle_register(HleGroup group)
+{
+    for (const HleGroup &g : groups())
+        if (!strcmp(g.name, group.name)) logf("hooks: HLE tables named %s registered twice: the first kept", group.name);
+    groups().push_back(std::move(group));
+}
+
+void hle_register_impls(const HleImpl *list, size_t count)
+{
+    for (size_t i = 0; i < count; i++) {
+        for (const HleImpl &m : impls())
+            if (!strcmp(m.name, list[i].name) && m.fn != list[i].fn)
+                logf("hooks: two replacements named %s: the first kept", list[i].name);
+        impls().push_back(list[i]);
+    }
+}
+
+void hle_register_generated(HleSpan<AuxFuncs> funcs, HleSpan<AuxLayout> layouts, std::initializer_list<HleSelector> selectors)
+{
+    for (size_t i = 0; i < funcs.count; i++) {
+        const AuxFuncs &a = funcs.data[i];
+        HleGroup g{a.xbe, {}, {{a.funcs, a.count}}, {}};
+        for (size_t j = 0; j < layouts.count; j++)
+            if (!strcmp(layouts.data[j].xbe, a.xbe)) g.layout = layouts.data[j].layout;
+        for (HleSelector sel : selectors) {
+            size_t n = 0;
+            const HleEntry *t = sel(a.xbe, &n);
+            g.entries.push_back({t, n});
+        }
+        hle_register(std::move(g));
+    }
 }
 
 } // namespace xd3d

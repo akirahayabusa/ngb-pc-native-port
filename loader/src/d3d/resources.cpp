@@ -296,57 +296,31 @@ void __stdcall D3DSurface_GetDesc(Surface *pThis, SurfaceDesc *pDesc)
     fill_desc(pThis, 0, pDesc);
 }
 
-// ---- table ----
+// ---- the replacements, by name (the HLE tables: d3d/dispatch.h) ----
 
-#define H(addr, fn, params, ret) {addr, #fn, (void *)&fn, params, ret}
-
-static const Hle kTable[] = {
-    H(0x0026c6d0, D3DDevice_CreateTexture2, "s s s s s s s", true),
-    H(0x00269b30, D3D_CreateSurface2, "s s s s", true),
-    H(0x0026c1e0, D3DDevice_CreateVertexBuffer2, "s", true),
-    H(0x0026c230, D3DVertexBuffer_Lock2, "s s", true),
-    H(0x0026c2c0, D3DPalette_Lock2, "s s", true),
-    H(0x0026c470, D3DResource_AddRef, "s", true),
-    H(0x0026c4b0, D3DResource_Release, "s", true),
-    H(0x0026c360, D3D_DestroyResource, "edi", false),
-    H(0x0026c610, D3DResource_BlockUntilNotBusy, "s", false),
-    H(0x0026c780, D3DTexture_GetSurfaceLevel2, "s s", true),
-    H(0x0026c800, D3DCubeTexture_GetCubeMapSurface2, "s s s", true),
-    H(0x00269ac0, D3D_CreateSurfaceHeader, "eax edi s s", true),
-    H(0x0026d6d0, D3D_GetLevelInfo, "s s s s s s s s", false),
-    H(0x0026c7d0, D3DTexture_LockRect, "s s s s s", true),
-    H(0x0026c850, D3DCubeTexture_LockRect, "s s s s s s", true),
-    H(0x00269be0, D3DSurface_LockRect, "s s s s", true),
-    H(0x0026d630, D3D_Get2DSurfaceDesc, "edi ebx esi", false),
-    H(0x00269bc0, D3DSurface_GetDesc, "s s", false),
+// The replacements this file has for the HLE tables (games/<game>/, by name: d3d/dispatch.h)
+static const HleImpl kImpls[] = {
+    HLE_IMPL(D3DDevice_CreateTexture2),
+    HLE_IMPL(D3D_CreateSurface2),
+    HLE_IMPL(D3DDevice_CreateVertexBuffer2),
+    HLE_IMPL(D3DVertexBuffer_Lock2),
+    HLE_IMPL(D3DPalette_Lock2),
+    HLE_IMPL(D3DResource_AddRef),
+    HLE_IMPL(D3DResource_Release),
+    HLE_IMPL(D3D_DestroyResource),
+    HLE_IMPL(D3DResource_BlockUntilNotBusy),
+    HLE_IMPL(D3DTexture_GetSurfaceLevel2),
+    HLE_IMPL(D3DCubeTexture_GetCubeMapSurface2),
+    HLE_IMPL(D3D_CreateSurfaceHeader),
+    HLE_IMPL(D3D_GetLevelInfo),
+    HLE_IMPL(D3DTexture_LockRect),
+    HLE_IMPL(D3DCubeTexture_LockRect),
+    HLE_IMPL(D3DSurface_LockRect),
+    HLE_IMPL(D3D_Get2DSurfaceDesc),
+    HLE_IMPL(D3DSurface_GetDesc),
 };
 
-const Hle *hle_resource_table(size_t *count)
-{
-    *count = sizeof kTable / sizeof kTable[0];
-    return kTable;
-}
 
-// Ninja Gaiden Black x2.1: the generated entries (tools/gen_ngb_hle.py) plus the functions XbSymbolDatabase does
-// not name there, identified by their neighbours and sizes against BLACK's D3D section (docs/02 §2, docs/04):
-//   0x3CEAB0 (564 bytes, after Get2DSurfaceDesc) = BLACK 0x26D6D0 D3D_GetLevelInfo, 8 stack arguments (ret 0x20);
-//   0x3CA170 (106 bytes) = BLACK 0x269AC0 D3D_CreateSurfaceHeader (eax = data, edi = parent, format, size on the stack);
-//   0x3C8580 (70 bytes, calls the two above) = BLACK 0x26C780 D3DTexture_GetSurfaceLevel2 (eax = texture, level on the stack).
-static const Hle kNgbTable[] = {
-#include "games/ngb/resources_table.inc"
-    {0x003ceab0u, "D3D_GetLevelInfo", (void *)&D3D_GetLevelInfo, "s s s s s s s s", false},
-    {0x003ca170u, "D3D_CreateSurfaceHeader", (void *)&D3D_CreateSurfaceHeader, "eax edi s s", true},
-    {0x003c8580u, "D3DTexture_GetSurfaceLevel2", (void *)&D3DTexture_GetSurfaceLevel2, "eax s", true},
-    // XbSymbolDatabase names it Get2DSurfaceDesc here (edi = pixel container, ebx = level, esi = desc), as in BLACK.
-    {0x003cea10u, "Get2DSurfaceDesc", (void *)&D3D_Get2DSurfaceDesc, "edi ebx esi", false},
-};
-
-const Hle *hle_resource_table_ngb(size_t *count)
-{
-    *count = sizeof kNgbTable / sizeof kNgbTable[0];
-    return kNgbTable;
-}
-
-#include "auxtab/resources_tables.inc"
+void hle_impls_resources() { hle_register_impls(kImpls, sizeof kImpls / sizeof kImpls[0]); }
 
 } // namespace xd3d

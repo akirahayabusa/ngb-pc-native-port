@@ -676,36 +676,22 @@ uint32_t __stdcall XInputSetState(Device *h, uint8_t *pFeedback)
     return ERROR_IO_PENDING;
 }
 
-#define H(addr, fn, params, ret) {addr, #fn, (void *)&fn, params, ret}
-
-// BLACK NTSC-U (addresses from black-pc's notes/functions.csv).
-static const xd3d::Hle kTable[] = {
-    H(0x0027dd24, XInitDevices, "s s", false),
-    H(0x0027dd29, XGetDeviceChanges, "s s s", true),
-    H(0x0027dd96, XInputOpen, "s s s s", true),
-    H(0x0027ddec, XInputClose, "s", false),
-    H(0x0027ddf8, XInputGetState, "s s", true),
-    H(0x0027de6b, XInputSetState, "s s", true),
-    H(0x00000000, XInputPoll, "s", true), // not called by BLACK (bundled programs)
+// The replacements this file has for the HLE tables (games/<game>/, by name: d3d/dispatch.h)
+static const xd3d::HleImpl kImpls[] = {
+    HLE_IMPL(XInitDevices),
+    HLE_IMPL(XGetDeviceChanges),
+    HLE_IMPL(XInputOpen),
+    HLE_IMPL(XInputClose),
+    HLE_IMPL(XInputGetState),
+    HLE_IMPL(XInputSetState),
+    HLE_IMPL(XInputPoll),
+    HLE_IMPL(XGetDevices),
+    HLE_IMPL(XGetDevicesWithMasks),
+    HLE_IMPL(XGetDeviceEnumerationStatus),
+    HLE_IMPL(XInputGetCapabilities),
 };
 
-// NINJA GAIDEN BLACK x2.1: the entry points its code calls (docs/02 §2; 0x3DA5D4 is XAPI's `jmp XInitDevices`
-// thunk, the body 0x3D996F is what XbSymbolDatabase names). All stdcall with stack parameters (XbSymbolDatabase).
-static const xd3d::Hle kNgbTable[] = {
-    H(0x003da5d4, XInitDevices, "s s", false),
-    H(0x003da5d9, XGetDevices, "s", true),
-    H(0x003da598, XGetDevicesWithMasks, "s s s", true),
-    H(0x003da5fb, XGetDeviceChanges, "s s s", true),
-    H(0x003dad86, XGetDeviceEnumerationStatus, "", true),
-    H(0x003db931, XInputOpen, "s s s s", true),
-    H(0x003db987, XInputClose, "s", false),
-    H(0x003db993, XInputGetCapabilities, "s s", true),
-    H(0x003dbb6b, XInputGetState, "s s", true),
-    H(0x003dbbde, XInputSetState, "s s", true),
-};
 
-using Hle = xd3d::Hle;
-#include "auxtab/input_tables.inc"
 // The first pad as an Xbox XINPUT_GAMEPAD (18 bytes: buttons, 8 analog buttons, 4 stick axes): the USB controller
 // model's gamepad reports (usb_ohci.cpp)
 void pad_report(uint8_t out[18])
@@ -723,15 +709,5 @@ void pad_report(uint8_t out[18])
 std::atomic<int64_t> g_input_poll_qpc; // QueryPerformanceCounter at the game's last pad read (XInputGetState)
 
 namespace xd3d {
-const Hle *hle_input_table_aux(const char *xbe, size_t *count) { return xinput::hle_input_table_aux(xbe, count); }
-const Hle *hle_input_table(size_t *count)
-{
-    *count = sizeof xinput::kTable / sizeof xinput::kTable[0];
-    return xinput::kTable;
-}
-const Hle *hle_input_table_ngb(size_t *count)
-{
-    *count = sizeof xinput::kNgbTable / sizeof xinput::kNgbTable[0];
-    return xinput::kNgbTable;
-}
+void hle_impls_input() { hle_register_impls(xinput::kImpls, sizeof xinput::kImpls / sizeof xinput::kImpls[0]); }
 } // namespace xd3d

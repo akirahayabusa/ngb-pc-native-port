@@ -16,6 +16,8 @@ namespace {
 
 std::string symbol_of(const void *p)
 {
+    // an incremental link's jump stub (ILT+n, numbered anew by every build): the function it jumps to
+    if (*(const uint8_t *)p == 0xE9) p = (const uint8_t *)p + 5 + *(const int32_t *)((const uint8_t *)p + 1);
     alignas(SYMBOL_INFO) char buf[sizeof(SYMBOL_INFO) + 512];
     auto *si = (SYMBOL_INFO *)buf;
     si->SizeOfStruct = sizeof(SYMBOL_INFO);

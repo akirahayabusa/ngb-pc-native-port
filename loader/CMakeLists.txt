@@ -40,10 +40,13 @@ add_library(blackrt SHARED
   src/xthread.cpp
   src/hooks.cpp
   src/games/black/black.cpp
+  src/games/black/hle_tables.cpp
   src/games/black/timing.cpp
   src/game_load.cpp
   src/games/black/fov.cpp
   src/games/doa/doa.cpp
+  src/games/doa/doa_tables.cpp
+  src/games/hle_tables.cpp
   src/games/ngb/ngb_aspect.cpp
   src/games/ngb/ngb_music51.cpp
   src/games/ngb/ngb_exitmenu.cpp
@@ -102,6 +105,8 @@ add_library(blackrt SHARED
   src/fiber.cpp
   src/kernel/k_content.cpp
   src/games/ngb/d3d_ngb.cpp
+  src/games/ngb/hle_tables.cpp
+  src/games/ninja_gaiden/aux_tables.cpp
   src/d3d/dispatch.cpp
   src/d3d/hooks_dump.cpp
   src/d3d/device.cpp

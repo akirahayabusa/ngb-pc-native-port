@@ -3657,10 +3657,7 @@ BOOL __stdcall D3DDevice_IsFencePending(uint32_t Fence)
 
 void __stdcall D3D_BlockOnTime(uint32_t Time, BOOL MakeSpace) { DTRACE("%u, %d", Time, MakeSpace); }
 
-// ---- table ----
-
-#define H(addr, fn, params, ret) {addr, #fn, (void *)&fn, params, ret}
-#define NATIVE(addr, name) {addr, name, nullptr, "", false}
+// ---- the replacements, by name (the HLE tables: d3d/dispatch.h) ----
 
 // The vblank / swap callbacks: BLACK and Ninja Gaiden Black write the device fields inline (LTCG); the bundled
 // programs (plain D3D8) call the setters. The vblank thread and Swap call what the fields hold.
@@ -3676,84 +3673,67 @@ void __stdcall D3DDevice_SetSwapCallback(void *cb)
     g_swap_callback_set = true;
 }
 
-static const Hle kTable[] = {
-    H(0x00277580, Direct3D_GetAdapterModeCount, "s", true),
-    H(0x00277640, Direct3D_EnumAdapterModes, "s s s", true),
-    H(0x0026c620, Direct3D_CreateDevice, "s s s s s s", true),
-    H(0x0026b5d0, D3DDevice_Release, "", true),
-    H(0x0026a320, D3DDevice_GetDisplayMode, "s", true),
-    H(0x0026b610, D3DDevice_GetDisplayFieldStatus, "s", false),
-    H(0x0026cdc0, D3D_MakeRequestedSpace, "s eax", true),
-    H(0x0026d110, D3DDevice_BeginPush, "s", true),
-    H(0x0026d170, D3DDevice_EndPush, "s", false),
-    H(0x0026a1f0, D3DDevice_End, "", false),
-    H(0x00268880, D3DDevice_Clear, "s s s s s s", true),
-    H(0x002773a0, D3DDevice_Swap, "s", true),
-    H(0x00000000, D3DDevice_SetVerticalBlankCallback, "s", false), // not called by BLACK (bundled programs)
-    H(0x00000000, D3DDevice_SetSwapCallback, "s", false),         // not called by BLACK (bundled programs)
-    H(0x00000000, D3DDevice_GetBackBuffer2, "s", true),          // not called by BLACK (bundled programs)
-    H(0x0026a420, D3DDevice_SetRenderTarget, "s s", true),
-    H(0x0026aa60, D3DDevice_GetRenderTarget2, "", true),
-    H(0x0026aaa0, D3DDevice_GetDepthStencilSurface2, "", true),
-    H(0x0026aae0, D3DDevice_SetTransform, "s s", false),
-    H(0x00000000, D3DDevice_GetTransform, "s s", false), // not called by BLACK (Ninja Gaiden 2004's update.xbe)
-    H(0x00000000, D3DDevice_AddRef, "", true),           // not called by BLACK (Ninja Gaiden 2004's update.xbe)
-    H(0x0026ac00, D3DDevice_SetViewport, "s", false),
-    H(0x0026e9c0, D3DDevice_GetViewportOffsetAndScale, "s s", false),
-    H(0x0026ba50, D3DDevice_SetScreenSpaceOffset, "s s", false),
-    H(0x0026eaf0, D3D_WriteViewportTransform, "eax", true),
-    H(0x0026ae20, D3DDevice_SetMaterial, "s", false),
-    H(0x0026ae50, D3DDevice_SetLight, "s s", true),
-    H(0x0026b210, D3DDevice_LightEnable, "s s", true),
-    H(0x0026b720, D3DDevice_SetScissors, "s s s", false),
-    H(0x0026b370, D3DDevice_SetTexture, "s s", false),
-    H(0x0026b530, D3DDevice_SetPalette, "s s", false),
-    H(0x00268de0, D3DDevice_SetStreamSource, "s s s", false),
-    H(0x0026e5e0, D3DDevice_SetRenderStateNotInline, "s s", false),
-    H(0x0026e5b0, D3DDevice_SetRenderState_Simple, "ecx edx", false),
-    H(0x0026dd60, D3DDevice_SetRenderState_NormalizeNormals, "s", false),
-    H(0x0026de50, D3DDevice_SetRenderState_StencilEnable, "s", false),
-    H(0x0026df00, D3DDevice_SetRenderState_StencilFail, "s", false),
-    H(0x0026df80, D3DDevice_SetRenderState_TextureFactor, "s", false),
-    H(0x0026e860, D3DDevice_SetTextureStageStateNotInline, "s s s", false),
-    H(0x002709a0, D3D_FlushDirtyState, "", false),
-    H(0x002695f0, D3D_UpdateFogState, "", false),
-    H(0x00269480, D3DDevice_CreateVertexShader, "s s s s", true),
-    H(0x002695d0, D3DDevice_DeleteVertexShader, "s", false),
-    H(0x00269710, D3DDevice_SetVertexShader, "s", false),
-    H(0x002690c0, D3D_SelectVertexShader, "eax", false),
-    H(0x00269880, D3DDevice_SetVertexShaderConstant1, "ecx edx", false),
-    H(0x002698e0, D3DDevice_SetVertexShaderConstant1Fast, "ecx edx", false),
-    H(0x00269930, D3DDevice_SetVertexShaderConstant4, "ecx edx", false),
-    H(0x002699e0, D3DDevice_SetVertexShaderConstantNotInlineFast, "ecx edx s", false),
-    H(0x0026bd00, D3DDevice_SetPixelShader, "s", false),
-    H(0x0026bce0, D3DDevice_DeletePixelShader, "s", false),
-    H(0x0026bf10, D3DDevice_SetPixelShaderConstant, "ecx s eax", false),
-    H(0x0026c920, D3D_SetFence, "s", true),
-    H(0x0026d0f0, D3DDevice_IsFencePending, "s", true),
-    H(0x0026cc10, D3D_BlockOnTime, "s s", false),
-    NATIVE(0x00277570, "FUN_00277570 (returns 1)"),
-    NATIVE(0x00277490, "GetBackBufferScale (reads device +0x96C/+0x970)"),
+// The replacements this file has for the HLE tables (games/<game>/, by name: d3d/dispatch.h)
+static const HleImpl kImpls[] = {
+    HLE_IMPL(Direct3D_GetAdapterModeCount),
+    HLE_IMPL(Direct3D_EnumAdapterModes),
+    HLE_IMPL(Direct3D_CreateDevice),
+    HLE_IMPL(D3DDevice_Release),
+    HLE_IMPL(D3DDevice_GetDisplayMode),
+    HLE_IMPL(D3DDevice_GetDisplayFieldStatus),
+    HLE_IMPL(D3D_MakeRequestedSpace),
+    HLE_IMPL(D3DDevice_BeginPush),
+    HLE_IMPL(D3DDevice_EndPush),
+    HLE_IMPL(D3DDevice_End),
+    HLE_IMPL(D3DDevice_Clear),
+    HLE_IMPL(D3DDevice_Swap),
+    HLE_IMPL(D3DDevice_SetVerticalBlankCallback),
+    HLE_IMPL(D3DDevice_SetSwapCallback),
+    HLE_IMPL(D3DDevice_GetBackBuffer2),
+    HLE_IMPL(D3DDevice_SetRenderTarget),
+    HLE_IMPL(D3DDevice_GetRenderTarget2),
+    HLE_IMPL(D3DDevice_GetDepthStencilSurface2),
+    HLE_IMPL(D3DDevice_SetTransform),
+    HLE_IMPL(D3DDevice_GetTransform),
+    HLE_IMPL(D3DDevice_AddRef),
+    HLE_IMPL(D3DDevice_SetViewport),
+    HLE_IMPL(D3DDevice_GetViewportOffsetAndScale),
+    HLE_IMPL(D3DDevice_SetScreenSpaceOffset),
+    HLE_IMPL(D3D_WriteViewportTransform),
+    HLE_IMPL(D3DDevice_SetMaterial),
+    HLE_IMPL(D3DDevice_SetLight),
+    HLE_IMPL(D3DDevice_LightEnable),
+    HLE_IMPL(D3DDevice_SetScissors),
+    HLE_IMPL(D3DDevice_SetTexture),
+    HLE_IMPL(D3DDevice_SetPalette),
+    HLE_IMPL(D3DDevice_SetStreamSource),
+    HLE_IMPL(D3DDevice_SetRenderStateNotInline),
+    HLE_IMPL(D3DDevice_SetRenderState_Simple),
+    HLE_IMPL(D3DDevice_SetRenderState_NormalizeNormals),
+    HLE_IMPL(D3DDevice_SetRenderState_StencilEnable),
+    HLE_IMPL(D3DDevice_SetRenderState_StencilFail),
+    HLE_IMPL(D3DDevice_SetRenderState_TextureFactor),
+    HLE_IMPL(D3DDevice_SetTextureStageStateNotInline),
+    HLE_IMPL(D3D_FlushDirtyState),
+    HLE_IMPL(D3D_UpdateFogState),
+    HLE_IMPL(D3DDevice_CreateVertexShader),
+    HLE_IMPL(D3DDevice_DeleteVertexShader),
+    HLE_IMPL(D3DDevice_SetVertexShader),
+    HLE_IMPL(D3D_SelectVertexShader),
+    HLE_IMPL(D3DDevice_SetVertexShaderConstant1),
+    HLE_IMPL(D3DDevice_SetVertexShaderConstant1Fast),
+    HLE_IMPL(D3DDevice_SetVertexShaderConstant4),
+    HLE_IMPL(D3DDevice_SetVertexShaderConstantNotInlineFast),
+    HLE_IMPL(D3DDevice_SetPixelShader),
+    HLE_IMPL(D3DDevice_DeletePixelShader),
+    HLE_IMPL(D3DDevice_SetPixelShaderConstant),
+    HLE_IMPL(D3D_SetFence),
+    HLE_IMPL(D3DDevice_IsFencePending),
+    HLE_IMPL(D3D_BlockOnTime),
 };
 
-const Hle *hle_device_table(size_t *count)
-{
-    *count = sizeof kTable / sizeof kTable[0];
-    return kTable;
-}
 
-// Ninja Gaiden Black x2.1: the same functions at the game's addresses and LTCG conventions (tools/gen_ngb_hle.py).
-static const Hle kNgbTable[] = {
-#include "games/ngb/device_table.inc"
-};
-
-const Hle *hle_device_table_ngb(size_t *count)
-{
-    *count = sizeof kNgbTable / sizeof kNgbTable[0];
-    return kNgbTable;
-}
-
-#include "auxtab/device_tables.inc"
+void hle_impls_device() { hle_register_impls(kImpls, sizeof kImpls / sizeof kImpls[0]); }
 
 void request_device_reset(const char *why) { g_presenter.request_reset(why); }
 void request_visibility_test() { g_visquery_requested = true; }

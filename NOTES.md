@@ -12,7 +12,7 @@ Decomp target is functionally equivalent C++, not byte-matching (the XDK compile
 | `loader/` | **Phase 4 loader** (CMake, Win32): `black.exe` stub + `blackrt.dll`. See `loader/README.md`. Build output in `loader/build/` (git-ignored) |
 | `tools/xbeinfo.py` | Own XBE parser (Phase 1 gate). `python tools/xbeinfo.py game/default.xbe [--json]` |
 | `tools/xbe2pe.py` | Wraps the mapped XBE in a PE so MSVC `dumpbin /disasm` can disassemble it (output to `work/`) |
-| `tools/gen_d3d_table.py` | Regenerates `loader/src/d3d_functions.inc` from `notes/functions.csv` |
+| `tools/gen_d3d_table.py` | Regenerates `loader/src/games/black/d3d_functions.inc` from `notes/functions.csv` |
 | `tools/kernel_exports.json` | Kernel ordinal -> name table (from ghidra-xbe) |
 | `tools/bin/` | extract-xiso, XbSymbolDatabaseCLI (built arm64 macOS), ghidra-xbe extension zip (built for Ghidra 12.1.4) |
 | `notes/` | Generated reports: Phase 1 XBE report, raw XbSymbolDatabase output, Ghidra summary, `functions.csv` (all functions), `game-manifest.sha256` |

@@ -3969,31 +3969,17 @@ bool save_surface_png(IDirect3DSurface9 *src, const wchar_t *path, bool alpha_as
     return ok;
 }
 
-// ---- table ----
+// ---- the replacements, by name (the HLE tables: d3d/dispatch.h) ----
 
-#define H(addr, fn, params, ret) {addr, #fn, (void *)&fn, params, ret}
-
-static const Hle kTable[] = {
-    H(0x00269c90, D3DDevice_DrawVerticesUP, "s s s s", false),
-    H(0x00269e40, D3DDevice_DrawVertices, "s s s", false),
-    H(0x00269f10, D3DDevice_DrawIndexedVertices, "s s s", false),
+// The replacements this file has for the HLE tables (games/<game>/, by name: d3d/dispatch.h)
+static const HleImpl kImpls[] = {
+    HLE_IMPL(D3DDevice_DrawVerticesUP),
+    HLE_IMPL(D3DDevice_DrawVertices),
+    HLE_IMPL(D3DDevice_DrawIndexedVertices),
 };
 
-const Hle *hle_draw_table(size_t *count)
-{
-    *count = sizeof kTable / sizeof kTable[0];
-    return kTable;
-}
 
-static const Hle kNgbTable[] = { // Ninja Gaiden Black x2.1 (tools/gen_ngb_hle.py)
-#include "games/ngb/draw_table.inc"
-};
-
-const Hle *hle_draw_table_ngb(size_t *count)
-{
-    *count = sizeof kNgbTable / sizeof kNgbTable[0];
-    return kNgbTable;
-}
+void hle_impls_draw() { hle_register_impls(kImpls, sizeof kImpls / sizeof kImpls[0]); }
 
 void invalidate_render_state(uint32_t state)
 {
@@ -4059,7 +4045,5 @@ void draw_drop_all()
 }
 
 void decl_forget(const VertexShader *vs) { forget_decl(vs); }
-
-#include "auxtab/draw_tables.inc"
 
 } // namespace xd3d

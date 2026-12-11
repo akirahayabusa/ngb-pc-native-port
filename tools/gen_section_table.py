@@ -3,8 +3,8 @@
 
 Input is notes/functions.csv (from the Ghidra analysis). Output holds addresses and symbol names only,
 no game code; it is valid for the one build the loader checks for (SHA-256 in main.cpp).
-Usage: python tools/gen_section_table.py D3D loader/src/d3d_functions.inc
-       python tools/gen_section_table.py DSOUND loader/src/dsound_functions.inc
+Usage: python tools/gen_section_table.py D3D loader/src/games/black/d3d_functions.inc
+       python tools/gen_section_table.py DSOUND loader/src/games/black/dsound_functions.inc
 """
 import csv
 import os

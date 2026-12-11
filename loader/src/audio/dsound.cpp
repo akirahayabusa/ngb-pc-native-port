@@ -1617,71 +1617,6 @@ HRESULT __stdcall IDirectSoundStream_FlushEx(void *p, uint32_t tsLo, uint32_t ts
     return S_OK;
 }
 
-// ---- table ----
-
-#define H(addr, fn, params, ret) {addr, #fn, (void *)&fn, params, ret}
-#define HN(addr, name, fn, params, ret) {addr, name, (void *)&fn, params, ret}
-
-HRESULT __stdcall IDirectSoundBuffer_SetNotificationPositions(void *p, uint32_t count, const uint32_t *notifies);
-static const xd3d::Hle kTable[] = {
-    H(0x0021b4f6, DirectSoundCreate, "s s s", true),
-    H(0x0021b53d, DirectSoundCreateStream, "s s", true),
-    H(0x0021b1ec, IDirectSound_CreateSoundBuffer, "s s s s", true),
-    H(0x0021828a, IDirectSound_Release, "s", true),
-    H(0x002182b6, DirectSoundUseLightHRTF, "", false),
-    H(0x00219877, DirectSoundDoWork, "", false),
-    H(0x002195e3, IDirectSound_GetSpeakerConfig, "s s", true),
-    H(0x002195ff, IDirectSound_DownloadEffectsImage, "s s s s s", true),
-    H(0x00219626, IDirectSound_GetEffectData, "s s s s s", true),
-    H(0x0021964d, IDirectSound_SetEffectData, "s s s s s s", true),
-    HN(0x00219677, "IDirectSound_CommitEffectData", IDirectSound_Simple1, "s", true),
-    HN(0x0021968f, "IDirectSound_EnableHeadphones", IDirectSound_Simple2, "s s", true),
-    HN(0x002196ab, "IDirectSound_SetMixBinHeadroom", IDirectSound_SetMixBinHeadroom, "s s s", true),
-    H(0x002196cb, IDirectSound_GetOutputLevels, "s s s", true),
-    HN(0x002196eb, "IDirectSound_SynchPlayback", IDirectSound_Simple1, "s", true),
-    HN(0x0021acf4, "IDirectSound_CommitDeferredSettings", IDirectSound_Simple1, "s", true),
-    H(0x0021b210, IDirectSound_SetDistanceFactor, "s s s", true),
-    HN(0x0021b234, "IDirectSound_SetDopplerFactor", IDirectSound_Simple3, "s s s", true),
-    H(0x0021b258, IDirectSound_SetOrientation, "s s s s s s s s", true),
-    H(0x0021b2a2, IDirectSound_SetPosition, "s s s s s", true),
-    H(0x0021b2d7, IDirectSound_SetRolloffFactor, "s s s", true),
-    HN(0x0021b2fb, "IDirectSound_SetVelocity", IDirectSound_SetVelocity, "s s s s s", true),
-    H(0x0021b330, IDirectSound_SetI3DL2Listener, "s s s", true),
-    H(0x002182a0, IDirectSoundBuffer_Release, "s", true),
-    HN(0x00219703, "IDirectSoundBuffer_SetVolume", Voice_SetVolume, "s s", true),
-    HN(0x0021971f, "IDirectSoundBuffer_SetFilter", IDirectSoundBuffer_Set1, "s s", true),
-    HN(0x0021973b, "IDirectSoundBuffer_SetHeadroom", Voice_SetHeadroom, "s s", true),
-    HN(0x00219757, "IDirectSoundBuffer_SetMixBinVolumes", Voice_SetMixBinVolumes, "s s", true),
-    H(0x00219773, IDirectSoundBuffer_Play, "s s s s", true),
-    H(0x002197af, IDirectSoundBuffer_StopEx, "s s s s", true),
-    H(0x002197d3, IDirectSoundBuffer_SetLoopRegion, "s s s", true),
-    H(0x002197f3, IDirectSoundBuffer_GetStatus, "s s", true),
-    H(0x0021980f, IDirectSoundBuffer_GetCurrentPosition, "s s s", true),
-    H(0x00000000, IDirectSoundBuffer_SetNotificationPositions, "s s s", true), // not used by BLACK (bundled programs)
-    H(0x00000000, XACTEngineCreate, "s s", true),                        // Ninja Gaiden 2004's downloader (its XACT)
-    H(0x00000000, XACTEngineDoWork, "", false),
-    H(0x00000000, IXACTEngine_RegisterWaveBank, "s s s s", true),
-    H(0x00000000, IXACTEngine_CreateSoundBank, "s s s s", true),
-    H(0x00000000, IXACTSoundBank_GetSoundCueIndexFromFriendlyName, "s s s", true),
-    H(0x00000000, IXACTSoundBank_PlayEx, "s s s", true),
-    H(0x0021982f, IDirectSoundBuffer_SetCurrentPosition, "s s", true),
-    H(0x0021a137, IDirectSoundBuffer_SetFrequency, "s s", true),
-    HN(0x0021a153, "IDirectSoundBuffer_SetOutputBuffer", IDirectSoundBuffer_Set1, "s s", true),
-    HN(0x0021a16f, "IDirectSoundBuffer_SetMixBins", Voice_SetMixBins, "s s", true),
-    H(0x0021a18b, IDirectSoundBuffer_SetAllParameters, "s s s", true),
-    HN(0x0021a1ab, "IDirectSoundBuffer_SetRolloffCurve", IDirectSoundBuffer_Set3, "s s s s", true),
-    HN(0x0021a1cf, "IDirectSoundBuffer_SetI3DL2Source", IDirectSoundBuffer_Set2, "s s s", true),
-    H(0x0021a1ef, IDirectSoundBuffer_SetPlayRegion, "s s s", true),
-    H(0x0021a7e1, IDirectSoundBuffer_SetFormat, "s s", true),
-    H(0x0021a7fd, IDirectSoundBuffer_SetBufferData, "s s s", true),
-    HN(0x0021984b, "IDirectSoundStream_SetVolume", Voice_SetVolume, "s s", true),
-    HN(0x00219850, "IDirectSoundStream_SetHeadroom", Voice_SetHeadroom, "s s", true),
-    HN(0x00219855, "IDirectSoundStream_SetMixBinVolumes", Voice_SetMixBinVolumes, "s s", true),
-    H(0x0021985a, IDirectSoundStream_Pause, "s s", true),
-    H(0x0021985f, IDirectSoundStream_FlushEx, "s s s s", true),
-    HN(0x0021a20f, "IDirectSoundStream_SetMixBins", Voice_SetMixBins, "s s", true),
-};
-
 // ---- Ninja Gaiden Black x2.1: buffer methods BLACK never called (docs/02 §2) ----
 
 // Lock gives pointers into the buffer's own memory (SetBufferData); the Xbox library's Unlock is `xor eax, eax`.
@@ -1771,23 +1706,69 @@ HRESULT __stdcall IDirectSound_Stub3(void *p, uint32_t a, uint32_t b)
     return S_OK;
 }
 
-// Ninja Gaiden Black x2.1 (tools/gen_ngb_hle.py): the same DSOUND 5849 build at the game's addresses, plus the above.
-static const xd3d::Hle kNgbTable[] = {
-#include "games/ngb/dsound_table.inc"
-    H(0x0037b830, IDirectSoundBuffer_Lock, "s s s s s s s s", true),
-    H(0x0037a95d, IDirectSoundBuffer_Unlock, "s s s s s", true),
-    H(0x0037b77c, IDirectSoundBuffer_Stop, "s", true),
-    H(0x0037bff7, IDirectSoundBuffer_SetMaxDistance, "s s s", true),
-    H(0x0037c01b, IDirectSoundBuffer_SetMinDistance, "s s s", true),
-    H(0x0037c03f, IDirectSoundBuffer_SetPosition, "s s s s s", true),
-    H(0x0037c074, IDirectSoundBuffer_SetVelocity, "s s s s s", true),
-    H(0x0037c0a9, IDirectSoundBuffer_SetDistanceFactor, "s s s", true),
-    H(0x0037c0cd, IDirectSoundBuffer_SetRolloffFactor, "s s s", true),
-    H(0x0037a942, IDirectSound_Stub3, "s s s", true),
-};
 
-using Hle = xd3d::Hle;
-#include "auxtab/dsound_tables.inc"
+// The replacements this file has for the HLE tables (games/<game>/, by name: d3d/dispatch.h)
+static const xd3d::HleImpl kImpls[] = {
+    HLE_IMPL(DirectSoundCreate),
+    HLE_IMPL(DirectSoundCreateStream),
+    HLE_IMPL(IDirectSound_CreateSoundBuffer),
+    HLE_IMPL(IDirectSound_Release),
+    HLE_IMPL(DirectSoundUseLightHRTF),
+    HLE_IMPL(DirectSoundDoWork),
+    HLE_IMPL(IDirectSound_GetSpeakerConfig),
+    HLE_IMPL(IDirectSound_DownloadEffectsImage),
+    HLE_IMPL(IDirectSound_GetEffectData),
+    HLE_IMPL(IDirectSound_SetEffectData),
+    HLE_IMPL(IDirectSound_Simple1),
+    HLE_IMPL(IDirectSound_Simple2),
+    HLE_IMPL(IDirectSound_SetMixBinHeadroom),
+    HLE_IMPL(IDirectSound_GetOutputLevels),
+    HLE_IMPL(IDirectSound_SetDistanceFactor),
+    HLE_IMPL(IDirectSound_Simple3),
+    HLE_IMPL(IDirectSound_SetOrientation),
+    HLE_IMPL(IDirectSound_SetPosition),
+    HLE_IMPL(IDirectSound_SetRolloffFactor),
+    HLE_IMPL(IDirectSound_SetVelocity),
+    HLE_IMPL(IDirectSound_SetI3DL2Listener),
+    HLE_IMPL(IDirectSoundBuffer_Release),
+    HLE_IMPL(Voice_SetVolume),
+    HLE_IMPL(IDirectSoundBuffer_Set1),
+    HLE_IMPL(Voice_SetHeadroom),
+    HLE_IMPL(Voice_SetMixBinVolumes),
+    HLE_IMPL(IDirectSoundBuffer_Play),
+    HLE_IMPL(IDirectSoundBuffer_StopEx),
+    HLE_IMPL(IDirectSoundBuffer_SetLoopRegion),
+    HLE_IMPL(IDirectSoundBuffer_GetStatus),
+    HLE_IMPL(IDirectSoundBuffer_GetCurrentPosition),
+    HLE_IMPL(IDirectSoundBuffer_SetNotificationPositions),
+    HLE_IMPL(XACTEngineCreate),
+    HLE_IMPL(XACTEngineDoWork),
+    HLE_IMPL(IXACTEngine_RegisterWaveBank),
+    HLE_IMPL(IXACTEngine_CreateSoundBank),
+    HLE_IMPL(IXACTSoundBank_GetSoundCueIndexFromFriendlyName),
+    HLE_IMPL(IXACTSoundBank_PlayEx),
+    HLE_IMPL(IDirectSoundBuffer_SetCurrentPosition),
+    HLE_IMPL(IDirectSoundBuffer_SetFrequency),
+    HLE_IMPL(Voice_SetMixBins),
+    HLE_IMPL(IDirectSoundBuffer_SetAllParameters),
+    HLE_IMPL(IDirectSoundBuffer_Set3),
+    HLE_IMPL(IDirectSoundBuffer_Set2),
+    HLE_IMPL(IDirectSoundBuffer_SetPlayRegion),
+    HLE_IMPL(IDirectSoundBuffer_SetFormat),
+    HLE_IMPL(IDirectSoundBuffer_SetBufferData),
+    HLE_IMPL(IDirectSoundStream_Pause),
+    HLE_IMPL(IDirectSoundStream_FlushEx),
+    HLE_IMPL(IDirectSoundBuffer_Lock),
+    HLE_IMPL(IDirectSoundBuffer_Unlock),
+    HLE_IMPL(IDirectSoundBuffer_Stop),
+    HLE_IMPL(IDirectSoundBuffer_SetMaxDistance),
+    HLE_IMPL(IDirectSoundBuffer_SetMinDistance),
+    HLE_IMPL(IDirectSoundBuffer_SetPosition),
+    HLE_IMPL(IDirectSoundBuffer_SetVelocity),
+    HLE_IMPL(IDirectSoundBuffer_SetDistanceFactor),
+    HLE_IMPL(IDirectSoundBuffer_SetRolloffFactor),
+    HLE_IMPL(IDirectSound_Stub3),
+};
 
 // DirectSoundUseFullHRTF (d3d_ngb.cpp): 3D voices through the library's HRTF from now on (voice_3d)
 void use_full_hrtf()
@@ -1798,17 +1779,7 @@ void use_full_hrtf()
 } // namespace xdsound
 
 namespace xd3d {
-const Hle *hle_dsound_table_aux(const char *xbe, size_t *count) { return xdsound::hle_dsound_table_aux(xbe, count); }
-const Hle *hle_dsound_table(size_t *count)
-{
-    *count = sizeof xdsound::kTable / sizeof xdsound::kTable[0];
-    return xdsound::kTable;
-}
-const Hle *hle_dsound_table_ngb(size_t *count)
-{
-    *count = sizeof xdsound::kNgbTable / sizeof xdsound::kNgbTable[0];
-    return xdsound::kNgbTable;
-}
+void hle_impls_dsound() { hle_register_impls(xdsound::kImpls, sizeof xdsound::kImpls / sizeof xdsound::kImpls[0]); }
 size_t dsound_native_code(const uint32_t *addr, const uint32_t *size, size_t n, uint32_t *keep, size_t max)
 {
     // The library's I3DL2 conversion (x2.1 FUN_0037B4E5, called by CDirectSound's commit FUN_0037E5CC): found by its

@@ -5,8 +5,8 @@ instruction x2.1's (addresses aside): 740 functions pair one to one, and the D3D
 (2026-10-31, work/ng04/map_data.py). So every entry the loader has for x2.1, with the register conventions verified there,
 holds at the matching function of the other build.
 
-- x21_entries(src): x2.1's entries per translation unit, read from the loader's sources (the kNgbTable blocks with their
-  #include'd ngb/*_table.inc, and d3d_ngb.cpp's kTable): (address, name, implementation, parameter sources, returns).
+- x21_entries(src): x2.1's entries per core file of their replacements, read from games/ngb/hle_tables.cpp (its arrays
+  with their #include'd games/ngb/*_table.inc): (address, name, replacement, parameter sources, returns).
 - CodeMap(x21 xbe, x21 functions.csv, other xbe, other functions.csv): function pairs whose instructions are equal with
   the addresses masked and unique on both sides within a section; `func(a)` maps an address inside a paired function,
   `data(a)` an address the paired functions refer to (majority vote over every operand pair).
@@ -25,14 +25,14 @@ _NUM = re.compile(r'0x[0-9a-f]{5,8}\b')
 
 # translation unit -> (source file, the array holding x2.1's entries)
 X21_TABLES = {
-    'device': ('d3d/device.cpp', 'kNgbTable'),
-    'draw': ('d3d/draw.cpp', 'kNgbTable'),
-    'resources': ('d3d/resources.cpp', 'kNgbTable'),
-    'dsound': ('audio/dsound.cpp', 'kNgbTable'),
-    'input': ('input/xinput.cpp', 'kNgbTable'),
-    'ngbextra': ('games/ngb/d3d_ngb.cpp', 'kTable'),
+    'device': ('games/ngb/hle_tables.cpp', 'kNgbDevice'),
+    'draw': ('games/ngb/hle_tables.cpp', 'kNgbDraw'),
+    'resources': ('games/ngb/hle_tables.cpp', 'kNgbResources'),
+    'dsound': ('games/ngb/hle_tables.cpp', 'kNgbDsound'),
+    'input': ('games/ngb/hle_tables.cpp', 'kNgbInput'),
+    'ngbextra': ('games/ngb/hle_tables.cpp', 'kNgbExtra'),
 }
-_BRACE = re.compile(r'^\s*\{0x([0-9a-fA-F]+)u,\s*"([^"]+)",\s*\(void \*\)&(\w+),\s*"([^"]*)",\s*(true|false)\}')
+_BRACE = re.compile(r'^\s*\{0x([0-9a-fA-F]+)u,\s*"([^"]+)",\s*"(\w+)",\s*"([^"]*)",\s*(true|false)\}')
 _MACRO = re.compile(r'^\s*(H|HN)\(0x([0-9a-fA-F]+),\s*(?:"([^"]+)",\s*)?(\w+),\s*"([^"]*)",\s*(true|false)\)')
 
 
@@ -53,7 +53,7 @@ def x21_entries(src):
     result = {}
     for tu, (rel, array) in X21_TABLES.items():
         text = open(os.path.join(src, rel), encoding='utf-8').read()
-        start = re.search(r'static const (?:xd3d::)?Hle %s\[\] = \{' % array, text)
+        start = re.search(r'const HleEntry %s\[\] = \{' % array, text)
         assert start, (rel, array)
         body = text[start.end():text.index('\n};', start.end())]
         lines = []

@@ -25,20 +25,8 @@ INCLUDE = re.compile(r'^\s*#\s*include\s+"([^"]+)"')
 DISC_FILE = re.compile(r'"[^"\n]*\.(?:xmv|sfd|afs|xpr|wmv|bik|xwb|xsb|rws|txd)"', re.I)
 
 STEP2 = 'docs/35 step 2: to a BuildProfile field or a registered feature'
-TABLES = 'docs/35 step 3: the HLE tables by XDK / game, registered, not included here'
 ALLOWED = {
-    # BLACK's features called from the shared code
-    # Ninja Gaiden's generated tables
-    ('audio/dsound.cpp', 'games/ngb/dsound_table.inc'): TABLES,
-    ('d3d/device.cpp', 'games/ngb/device_table.inc'): TABLES,
-    ('d3d/dispatch.cpp', 'games/ngb/d3d_functions.inc'): TABLES,
-    ('d3d/dispatch.cpp', 'games/ngb/dsound_functions.inc'): TABLES,
-    ('d3d/dispatch.cpp', 'games/ngb/xpp_functions.inc'): TABLES,
-    ('d3d/draw.cpp', 'games/ngb/draw_table.inc'): TABLES,
-    ('d3d/resources.cpp', 'games/ngb/resources_table.inc'): TABLES,
     # the game asked (file, what is asked)
-    ('d3d/dispatch.cpp', 'Game::Black'): TABLES,
-    ('d3d/dispatch.cpp', 'Game::NinjaGaidenBlack'): TABLES,
     ('main.cpp', 'title_id=='): STEP2 + ' (the Ninja Gaiden Black <-> 2004 switch; kTitleBlack is Ninja Gaiden Black, not BLACK)',
     ('main.cpp', 'kTitleBlack'): STEP2,
     ('main.cpp', 'kTitleNg04'): STEP2,

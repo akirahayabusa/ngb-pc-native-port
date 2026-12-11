@@ -52,7 +52,7 @@ powershell -File ngb-recomp-native\tools\make_release.ps1 -Bin build\ngb2\RelWit
 - 产物：`black`（`stub/stub.c`，极小的 exe，在链接时预留 XBE 的地址范围）+ `blackrt.dll`（全部运行时）+ `launcher`（`../launcher/src/`，Win32 启动器：安装、存档重签、设置）。
 - `src/main.cpp`、`image.cpp`、`game_load.cpp`：按 SHA-256 识别 XBE（`build_profile.h` 列出支持的构建），把各段映射回原地址，接内核导入后跳到入口；`XLaunchNewImage` 时以同参数重启载入附带程序。
 - `src/hooks.cpp` + `*_functions.inc`：静态链接的 XDK 库（D3D8LTCG、DSOUND、XPP）按函数地址打跳转钩子换成 HLE。表由脚本生成，不要手改：
-  `python -I ngb-recomp-native/tools/gen_ngb_tables.py work/functions_x21.csv ngb-recomp-native/loader/src/ngb`（附带程序用 `gen_aux_tables.py` → `src/auxtab/`）。
+  `python -I ngb-recomp-native/tools/gen_ngb_tables.py work/functions_x21.csv ngb-recomp-native/loader/src/games/ngb`（附带程序用 `gen_aux_tables.py` → `src/auxtab/`）。
 - `src/kernel/`：xboxkrnl HLE（`ktable.cpp` 导出表，`k_ngb.cpp` 忍龙专用）；`src/d3d/`：D3D8→D3D9，NV2A 顶点程序 / 寄存器合成器译为 HLSL（`nv2a_vsh`、`nv2a_psh`），`pushbuf.cpp`、`shader_cache.cpp`；
   `src/audio/`：软件 DirectSound 混音 → XAudio2；`src/input/`：XInput + SDL3；`src/net/`：Insignia 联网；`src/fe/`：游戏菜单里的 PC SETTINGS。
 - 忍龙专用的补丁与地址：`src/ngb/`、`ngb_*.cpp`（宽屏、退出菜单、仪表盘）、`ng04_*.cpp`（2004 版）。各修正都有 `cfg:` 开关可切回原样，新修正照此做。

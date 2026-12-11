@@ -3,6 +3,10 @@
 #pragma once
 
 #include "common.h"
+#include "d3d/xd3d.h"
+
+#include <initializer_list>
+#include <vector>
 
 struct BuildProfile; // build_profile.h
 
@@ -20,28 +24,71 @@ struct Hle {
     bool returns;
 };
 
-// Implemented in the d3d/*.cpp files; each returns its table. An entry with impl == nullptr means
-// "leave the original code in place" (pure functions that only read fields the HLE keeps valid).
-const Hle *hle_device_table(size_t *count);
-const Hle *hle_resource_table(size_t *count);
-const Hle *hle_draw_table(size_t *count);
-const Hle *hle_dsound_table(size_t *count); // audio/dsound.cpp
-const Hle *hle_input_table(size_t *count);  // input/xinput.cpp
-// Ninja Gaiden Black x2.1 tables (same implementations where the semantics match, the game's own addresses;
-// the generated ones come from tools/gen_ngb_hle.py, the extra table from ngb/d3d_ngb.cpp).
-const Hle *hle_input_table_ngb(size_t *count);
-const Hle *hle_device_table_ngb(size_t *count);
-const Hle *hle_draw_table_ngb(size_t *count);
-const Hle *hle_resource_table_ngb(size_t *count);
-const Hle *hle_dsound_table_ngb(size_t *count);
-const Hle *hle_ngb_extra_table(size_t *count);
-// The bundled programs (loader/src/aux, tools/gen_aux_tables.py): the same implementations, by XBE name.
-const Hle *hle_device_table_aux(const char *xbe, size_t *count);
-const Hle *hle_draw_table_aux(const char *xbe, size_t *count);
-const Hle *hle_resource_table_aux(const char *xbe, size_t *count);
-const Hle *hle_dsound_table_aux(const char *xbe, size_t *count);
-const Hle *hle_input_table_aux(const char *xbe, size_t *count);
-const Hle *hle_ngb_extra_table_aux(const char *xbe, size_t *count);
+// The HLE tables are data (docs/35 §5b): a program's are registered by its game (games/<game>/, tools/gen_*.py),
+// under the name its BuildProfile::tables gives; each entry names its replacement, which the core files register by
+// that name. install_d3d_hooks resolves the running program's entries once; a name nobody registered stops the start.
+
+// One entry: a library function at addr (name: the library's, for the log), replaced by the function registered as impl
+// with params and returns as in Hle above; impl nullptr leaves the library's own code in place (pure functions that
+// only read fields the HLE keeps valid).
+struct HleEntry {
+    uint32_t addr;
+    const char *name;
+    const char *impl;
+    const char *params;
+    bool returns;
+};
+
+// A function of a hooked library section: replaced, kept or stopped on its first call
+struct LibFunc {
+    uint32_t addr, size;
+    const char *name;
+};
+
+// A replacement by name: the function's own name in the source (HLE_IMPL)
+struct HleImpl {
+    const char *name;
+    void *fn;
+};
+#define HLE_IMPL(fn) {#fn, (void *)&fn}
+
+template <class T> struct HleSpan {
+    const T *data;
+    size_t count;
+};
+template <class T, size_t N> constexpr HleSpan<T> hle_span(const T (&a)[N]) { return {a, N}; }
+
+// One program's tables: its library functions, its entries (at one address the later list wins), its D3D data layout
+struct HleGroup {
+    const char *name;
+    DataLayout layout;
+    std::vector<HleSpan<LibFunc>> funcs;
+    std::vector<HleSpan<HleEntry>> entries;
+};
+void hle_register(HleGroup group);
+void hle_register_impls(const HleImpl *impls, size_t count);
+
+// Generated groups (tools/gen_aux_tables.py): per XBE name its functions, its layout, and one selector per core file's
+// entries, in the order the group lists them
+struct AuxFuncs {
+    const char *xbe;
+    const LibFunc *funcs;
+    size_t count;
+};
+struct AuxLayout {
+    const char *xbe;
+    DataLayout layout;
+};
+using HleSelector = const HleEntry *(*)(const char *xbe, size_t *count);
+void hle_register_generated(HleSpan<AuxFuncs> funcs, HleSpan<AuxLayout> layouts, std::initializer_list<HleSelector> selectors);
+
+// The core files' replacements (each at the end of its file)
+void hle_impls_device();    // d3d/device.cpp
+void hle_impls_resources(); // d3d/resources.cpp
+void hle_impls_draw();      // d3d/draw.cpp
+void hle_impls_dsound();    // audio/dsound.cpp
+void hle_impls_input();     // input/xinput.cpp
+
 // Library functions DirectSound itself calls that are kept as the game has them (audio/dsound.cpp): the I3DL2
 // conversion. addr / size: the library functions of the hooked sections, before any is patched; returns how many
 // of them it put in keep (at most max).

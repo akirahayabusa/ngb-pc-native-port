@@ -37,8 +37,8 @@ LIMITS = {
 # Pictures and sound are judged on the earliest EARLY of their stable part (in the first baseline run's order): where
 # runs part (the attract demo) varies from run to run, and what a run misses lies after it (8 programs' baselines,
 # 2026-12-11: none missed in the first 40 %); a change to the drawing or the mixing shows from the start. The rest is
-# listed ("later"), not judged. A part the baseline holds too little of is reported NOT CHECKED, not failed: 2004 has
-# no attract demo (its CG plays, then the title), 8 shaders and 3 draw states in 150 s.
+# listed ("later"), not judged. A part the baseline holds too little of is reported NOT CHECKED, not failed (2004 left
+# at its title: 8 shaders and 3 draw states; the checks drive it into chapter 1, tools/ngb_checks.ps1).
 ORDERED = ('pictures', 'sound')
 EARLY = 0.4
 

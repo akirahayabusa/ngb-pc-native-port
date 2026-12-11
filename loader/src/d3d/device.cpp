@@ -3350,6 +3350,10 @@ void __stdcall D3DDevice_SetMaterial(const D3DMATERIAL9 *pMaterial)
         logf("[rt] SetMaterial: diffuse %g %g %g %g ambient %g %g %g emissive %g %g %g power %g", pMaterial->Diffuse.r, pMaterial->Diffuse.g,
              pMaterial->Diffuse.b, pMaterial->Diffuse.a, pMaterial->Ambient.r, pMaterial->Ambient.g, pMaterial->Ambient.b, pMaterial->Emissive.r,
              pMaterial->Emissive.g, pMaterial->Emissive.b, pMaterial->Power);
+    // The library's SetMaterial is this copy into the device (Dead or Alive 2's 0x3443A0), where the draws take the
+    // material from (sync_material_from_device): without it each draw put the device's old one back (Dead or Alive 2's
+    // fighters, whose alpha is the material's, failed the alpha test; 2004's update.xbe and the Live dashboard call it too)
+    if (g_dev) memcpy(g_dev + DEV_MATERIAL, pMaterial, sizeof(D3DMATERIAL9));
     g_material = *pMaterial;
     g_material_set = true;
     g_ffp_light_gen++;

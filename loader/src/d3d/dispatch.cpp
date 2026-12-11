@@ -399,9 +399,18 @@ bool install_d3d_hooks(const BuildProfile &profile)
         keep.resize(dsound_native_code(addr.data(), size.data(), addr.size(), keep.data(), keep.size()));
     }
     int replaced = 0, stopped = 0, traps = 0, native = 0, n_timed = 0;
+    // A function replaced by an HLE gets its jump whatever the disassembler found after its start: none of its own code
+    // runs, so a "function" starting in those 5 bytes is a wrong split (Dead or Alive 3 Japan: one 4 bytes into
+    // D3DDevice_SetShaderConstantMode, which its European disc's same library has as one function). It is left to the jump.
+    uint32_t jump_end = 0;
+    const char *jump_of = nullptr;
     for (size_t i = 0; i < g_funcs.size(); i++) {
         const LibFunc &f = g_funcs[i];
         uint8_t *fn = (uint8_t *)(uintptr_t)f.addr;
+        if (f.addr < jump_end) {
+            logf("hooks: %s (0x%08x) starts inside %s's jump: a wrong split, left to it", f.name, f.addr, jump_of);
+            continue;
+        }
         const Hle *h = nullptr;
         for (const Hle &r : all)
             if (r.addr == f.addr) h = &r;
@@ -414,7 +423,7 @@ bool install_d3d_hooks(const BuildProfile &profile)
             continue;
         }
         uint32_t room = f.size;
-        if (i + 1 < g_funcs.size() && g_funcs[i + 1].addr - f.addr < room) room = g_funcs[i + 1].addr - f.addr;
+        if (!h && i + 1 < g_funcs.size() && g_funcs[i + 1].addr - f.addr < room) room = g_funcs[i + 1].addr - f.addr;
         if (h && !h->impl) {
             native++;
             continue;
@@ -440,6 +449,7 @@ bool install_d3d_hooks(const BuildProfile &profile)
         }
         if (room >= 5) {
             write_jmp(fn, target);
+            if (h) jump_end = f.addr + 5, jump_of = f.name;
         } else if (!h) {
             fn[0] = 0xCC;
             g_int3_hook[i] = true;

@@ -354,8 +354,10 @@ static bool relaunch(const std::wstring &xbe, bool with_data = true, const XLAUN
 
     std::vector<std::wstring> args = g_cfg.args;
     for (size_t i = 0; i < args.size(); i++) {
-        // the scripted presses belong to the program they were written for
-        if ((args[i] == L"--log" || args[i] == L"--launch-data" || args[i] == L"--press" || args[i] == L"--return-xbe") &&
+        // the scripted presses belong to the program they were written for (a boot program, Dead or Alive Ultimate's
+        // default.xbe, only starts the game: they are the game's)
+        const bool presses = args[i] == L"--press" && !running_program(Program::Boot);
+        if ((args[i] == L"--log" || args[i] == L"--launch-data" || presses || args[i] == L"--return-xbe") &&
             i + 1 < args.size()) {
             args.erase(args.begin() + i, args.begin() + i + 2);
             if ((int)i < g_cfg.xbe_arg) g_cfg.xbe_arg -= 2;
@@ -519,7 +521,9 @@ void __stdcall HalReturnToFirmware(uint32_t Routine)
         // There is no dashboard here; coming back from it starts the game afresh, so start default.xbe without data.
         std::wstring main_xbe = g_cfg.game_dir + L"\\default.xbe";
         logf("    no title to launch (the dashboard): starting %s afresh", narrow(main_xbe).c_str());
-        if (GetFileAttributesW(main_xbe.c_str()) != INVALID_FILE_ATTRIBUTES && relaunch(main_xbe, false)) {
+        // (a boot program, Dead or Alive Ultimate's default.xbe, only starts the game: started again by itself it would go
+        // on for ever)
+        if (!running_program(Program::Boot) && GetFileAttributesW(main_xbe.c_str()) != INVALID_FILE_ATTRIBUTES && relaunch(main_xbe, false)) {
             request_exit(0, "back from the dashboard");
             Sleep(INFINITE);
         }

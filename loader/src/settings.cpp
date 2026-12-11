@@ -333,8 +333,7 @@ void settings_save()
     std::lock_guard<std::mutex> g(g_lock);
     hini::File file; // hayabusa.ini now: this game's keys go into its section, the global keys into the head
     if (!hini::load(ini_file(), &file) || (file.head.empty() && file.sections.empty()))
-        file.head = {"# Hayabusa OG Xbox Collection settings (written by the launcher, the games' menus and on exit).",
-                     "# The lines before the first [section] are every game's; each [game] holds that game's own."};
+        file.head = hini::new_head();
     std::set<std::string> have; // the keys this game reads from the file now
     for (const std::string &l : hini::lines_for(file, g_section.c_str())) have.insert(hini::key_of(l));
     // The base follows what this run last wrote: a setting changed and changed back within one run (Alt+Enter to

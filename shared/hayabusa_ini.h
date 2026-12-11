@@ -37,6 +37,9 @@ bool applies(const char *section, const std::string &key, const std::string &val
 std::string key_of(const std::string &line);   // "" for a comment, a section header or a blank line
 std::string value_of(const std::string &line); // after '=', spaces and the line end trimmed
 
+// A new file's first lines (comments saying how it is laid out)
+std::vector<std::string> new_head();
+
 File parse(const std::vector<std::string> &lines);
 std::vector<std::string> lines(const File &f); // the whole file again, one line each
 bool load(const std::wstring &path, File *f);  // false: no file (f left empty)

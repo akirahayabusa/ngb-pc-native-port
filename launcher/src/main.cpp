@@ -4,6 +4,7 @@
 //
 // --snap OUT.png [PAGE]: draw the window at 1180x700 into OUT.png and exit (screenshots for review).
 // --extract IMAGE DEST: install from IMAGE into DEST without the window (tests); the result on the console.
+#include "hayabusa_ini.h"
 #include "install.h"
 #include "keys.h"
 #include "port_files.h"
@@ -371,12 +372,20 @@ std::wstring save_hdd(); // the Xbox hard disk (below)
 
 bool exists(const std::wstring &p) { return GetFileAttributesW(p.c_str()) != INVALID_FILE_ATTRIBUTES; }
 
-// hayabusa.ini next to the game program: one "key = value" per line
+// hayabusa.ini next to the game programs: the shown game's section and the keys every game shares (shared/hayabusa_ini.h)
 // The settings pages change these, not the files: hayabusa.ini and the graphics card preference are written only when
 // the player saves (the user, 2026-10-22). game_ini / gpu_preference give the page's value (changed or saved).
-std::map<std::string, std::string> g_pending; // hayabusa.ini key -> value not saved yet
-int g_pending_gpu = -1;                       // a graphics card preference not saved yet
-bool unsaved() { return !g_pending.empty() || g_pending_gpu >= 0; }
+const char *ini_section() { return ng04() ? "ng04" : "black"; } // the shown game's section
+// A key's changes are kept by section, so switching the game shown keeps each game's own (the global keys under "")
+std::string pending_section(const char *key) { return hini::is_global(key) ? "" : ini_section(); }
+std::map<std::string, std::map<std::string, std::string>> g_pending; // section -> hayabusa.ini key -> value not saved yet
+int g_pending_gpu = -1;                                                // a graphics card preference not saved yet
+bool unsaved()
+{
+    for (const auto &s : g_pending)
+        if (!s.second.empty()) return true;
+    return g_pending_gpu >= 0;
+}
 
 // The gold line under an installed game: which supported build the check found
 Str checked_text(install::Edition e)
@@ -394,69 +403,46 @@ Str checked_text(install::Edition e)
     return Str::GameChecked;
 }
 
-// hayabusa.ini as saved
+std::wstring settings_path() { return g.dir + L"\\" + kSettingsFile; }
+
+// hayabusa.ini as saved, for the shown game
 std::string game_ini_saved(const char *key)
 {
-    FILE *f = _wfopen((g.dir + L"\\" + kSettingsFile).c_str(), L"r");
-    if (!f) return "";
-    char line[1024];
-    std::string v;
-    size_t n = strlen(key);
-    while (fgets(line, sizeof line, f)) {
-        if (!strncmp(line, key, n) && (line[n] == ' ' || line[n] == '=')) {
-            const char *eq = strchr(line, '=');
-            if (eq) {
-                v = eq + 1;
-                v.erase(0, v.find_first_not_of(" \t"));
-                v.erase(v.find_last_not_of(" \t\r\n") + 1);
-            }
-        }
-    }
-    fclose(f);
-    return v;
+    hini::File f;
+    hini::load(settings_path(), &f);
+    return hini::get(f, ini_section(), key);
 }
 
 std::string game_ini(const char *key)
 {
-    auto it = g_pending.find(key);
-    return it != g_pending.end() ? it->second : game_ini_saved(key);
+    const auto s = g_pending.find(pending_section(key));
+    if (s != g_pending.end()) {
+        const auto it = s->second.find(key);
+        if (it != s->second.end()) return it->second;
+    }
+    return game_ini_saved(key);
 }
 
-// Sets key = value in hayabusa.ini, keeping every other line (the game writes the file on exit too)
-void game_ini_write(const char *key, const std::string &value)
+// Sets key = value in hayabusa.ini for a game (its section; a global key in the head), keeping every other line (the
+// game writes the file on exit too)
+void game_ini_write_in(const char *section, const char *key, const std::string &value)
 {
-    std::wstring path = g.dir + L"\\" + kSettingsFile;
-    std::vector<std::string> lines;
-    FILE *f = _wfopen(path.c_str(), L"r");
-    if (f) {
-        char line[1024];
-        while (fgets(line, sizeof line, f)) {
-            std::string l = line;
-            l.erase(l.find_last_not_of("\r\n") + 1);
-            lines.push_back(l);
-        }
-        fclose(f);
-    }
-    size_t n = strlen(key);
-    bool done = false;
-    for (std::string &l : lines)
-        if (!l.compare(0, n, key) && l.size() > n && (l[n] == ' ' || l[n] == '=')) {
-            l = std::string(key) + " = " + value;
-            done = true;
-        }
-    if (!done) lines.push_back(std::string(key) + " = " + value);
-    f = _wfopen(path.c_str(), L"w");
-    if (!f) return;
-    for (const std::string &l : lines) fprintf(f, "%s\n", l.c_str());
-    fclose(f);
+    hini::File f;
+    if (!hini::load(settings_path(), &f)) f.head = hini::new_head();
+    hini::set_line(f, section, key, std::string(key) + " = " + value);
+    hini::save(settings_path(), f);
 }
+void game_ini_write(const char *key, const std::string &value) { game_ini_write_in(ini_section(), key, value); }
 
 // A change on a settings page: kept until saved (no change when it is the saved value)
 void game_ini_set(const char *key, const std::string &value)
 {
-    if (value == game_ini_saved(key)) g_pending.erase(key);
-    else g_pending[key] = value;
+    auto &pending = g_pending[pending_section(key)];
+    if (value == game_ini_saved(key)) pending.erase(key);
+    else pending[key] = value;
 }
+// A setting written at once (the Start page's): no change of it left to save
+void forget_pending(const char *key) { g_pending[pending_section(key)].erase(key); }
 
 void write_gpu_preference(int v) // 2 high performance, 1 power saving, 0 let Windows decide
 {
@@ -518,7 +504,8 @@ void set_gpu_preference(int v) { g_pending_gpu = v == gpu_preference_saved() ? -
 // Save: the settings pages' changes into hayabusa.ini and Windows' preference; discard: forget them
 void save_settings()
 {
-    for (auto &kv : g_pending) game_ini_write(kv.first.c_str(), kv.second);
+    for (const auto &s : g_pending) // every game's changes (a global key's section is "": set_line puts it in the head)
+        for (const auto &kv : s.second) game_ini_write_in(s.first.empty() ? ini_section() : s.first.c_str(), kv.first.c_str(), kv.second);
     g_pending.clear();
     if (g_pending_gpu >= 0) write_gpu_preference(g_pending_gpu);
     g_pending_gpu = -1;
@@ -1804,7 +1791,7 @@ struct Painter {
         text(S(t.note), {f.left + 180, row, f.right - 132, row + 30}, 10, kAsh, 0.82f);
         segmented(t.base, f.right - 122, row, {S(Str::On), S(Str::Off)}, on ? 0 : 1, [key = t.key](int i) {
             game_ini_write(key, i == 0 ? "1" : "0"); // written at once (like CPU cores), not kept in g_pending: closing the
-            g_pending.erase(key);                      // launcher without starting the game keeps it; the game reads it at start
+            forget_pending(key);                       // launcher without starting the game keeps it; the game reads it at start
         }, 50);
     }
 
@@ -1873,7 +1860,7 @@ struct Painter {
         float cy = c.bottom + 22;
         text(S(Str::CpuMode), {x, cy, x + 130, cy + 30}, 13.5f, kAsh);
         segmented(kHitCpuMode, x + 130, cy, {S(Str::CpuSingle), S(Str::CpuAuto)}, game_ini("multicore") == "1" ? 1 : 0, [](int i) {
-            g_pending.erase("multicore");
+            forget_pending("multicore");
             game_ini_write("multicore", i == 0 ? "0" : "1"); // written at once: the Start page has no Save button
         }, 170);
         text(S(Str::CpuNote), {x + 130, cy + 38, x + 760, cy + 94}, 12, kAsh, 0.8f); // three lines (the footer is below at kH - 44)

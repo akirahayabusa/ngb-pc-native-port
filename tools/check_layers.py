@@ -36,7 +36,7 @@ ALLOWED = {
     # the game asked (file, what is asked)
     ('d3d/dispatch.cpp', 'Game::Black'): TABLES,
     ('d3d/dispatch.cpp', 'Game::NinjaGaidenBlack'): TABLES,
-    ('main.cpp', 'title_id=='): STEP2 + ' (Black <-> 2004 switch)',
+    ('main.cpp', 'title_id=='): STEP2 + ' (the Ninja Gaiden Black <-> 2004 switch; kTitleBlack is Ninja Gaiden Black, not BLACK)',
     ('main.cpp', 'kTitleBlack'): STEP2,
     ('main.cpp', 'kTitleNg04'): STEP2,
 }

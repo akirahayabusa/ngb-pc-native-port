@@ -8,9 +8,9 @@ leaves in its folder:
   cache/draw_states.bin every host draw state it used (drawwarm.cpp)
 
 Two runs of the same program do not show the same frames at the same frame numbers: where a scene starts follows the
-disc's load times, and the attract demo after the title plays out differently each time. Measured on Black (x2.1, four
-runs of 150 s, 2026-12-11): the start, warnings and title (about 2,800 different pictures) come back but for ~20
-in-between frames of fades; the sound from its first sample on comes back exactly; the shaders 81 of 81 (0-3 missing);
+disc's load times, and the attract demo after the title plays out differently each time. Measured on Ninja Gaiden
+Black (x2.1, four runs of 150 s, 2026-12-11): the start, warnings and title (about 2,800 different pictures) come back
+but for ~20 in-between frames of fades; the sound from its first sample on comes back exactly; the shaders 81 of 81 (0-3 missing);
 the draw states 87-98 % (how far the demo went). So a baseline is several runs, and what every one of them shows (the
 stable part) must come back in the new run, within the limits below; what no baseline run showed is listed.
 

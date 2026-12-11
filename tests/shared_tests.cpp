@@ -45,6 +45,12 @@ int main()
     if (keynames::ini_name(0) != "none") fail("no key", keynames::ini_name(0));
     for (const char *s : {"none", "NONE", "", "NotAKey", "F25", "Num10"})
         if (keynames::from_ini(s)) fail("read as a key", s);
+    // the mouse buttons and the wheel have words for names: players edit hayabusa.ini by hand, and "0x04" does not say
+    // middle button (the loop above cannot tell: a hex name reads back too). From doa-native's keynames_test.
+    for (unsigned k : {(unsigned)VK_LBUTTON, (unsigned)VK_RBUTTON, (unsigned)VK_MBUTTON, (unsigned)VK_XBUTTON1,
+                       (unsigned)VK_XBUTTON2, (unsigned)keynames::KEY_WHEEL_UP, (unsigned)keynames::KEY_WHEEL_DOWN})
+        if (keynames::ini_name((uint16_t)k).rfind("0x", 0) == 0)
+            fail("a mouse button or the wheel without a word", keynames::ini_name((uint16_t)k));
 
     // the layout
     std::set<std::string> names;

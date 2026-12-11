@@ -1,8 +1,7 @@
 // HLE replacement for the Xbox input library (XPP section: USB host controller + XID gamepads).
 // Xbox port 0 is fed by every PC XInput controller and the pads SDL3 reads (input/sdlpad.cpp), merged with keyboard
-// and mouse while the game window has focus: the mouse rotates the view directly (input/mouselook.cpp; a click in
-// the window captures the mouse),
-// keys and mouse buttons are bound to the game's actions (input/bindings.cpp, PC SETTINGS > CONTROLS > KEY BINDINGS).
+// and mouse while the game window has focus: keys pressed into the pad (input/padkeys.cpp), or the game's own PC input
+// where it has one (games.h GameHooks::pc_input: BLACK's mouse look and key bindings).
 #include "audio/output.h"
 #include "game_features.h"
 #include "build_profile.h"
@@ -14,11 +13,9 @@
 #include "d3d/draw.h"
 #include "d3d/host.h"
 #include "d3d/perfhud.h"
-#include "games/black/input/bindings.h"
+#include "games/games.h"
 #include "input/padkeys.h"
 #include "input/mouse.h"
-#include "games/black/input/mouselook.h"
-#include "games/black/input/movies.h"
 #include "input/sdlpad.h"
 
 #include <algorithm>
@@ -198,35 +195,6 @@ void parse_presses()
         pos = comma + 1;
     }
     if (!g_presses.empty()) logf("[input] %zu scripted presses", g_presses.size());
-}
-
-// Tests: show in-game hint N as BLACK does (FUN_0012B3C0: eax = N, arguments the HUD (*0x2D12E4 + 0xC) and a
-// 16-byte vector it keeps at +0x22B0; FUN_0012C110 is the game's own caller). Hints 12, 13, 23, 87 and 24 stop the game
-// until A (PRESS A TO CONTINUE). BLACK's addresses: refused for any other program (they would read and call into
-// whatever lies there; docs/33 stage 1).
-void show_hint(int id)
-{
-    if (!running_game(Game::Black)) {
-        logf("[input] tests: hint %d is BLACK's test, not for this program", id);
-        return;
-    }
-    uint32_t root = *(const uint32_t *)(uintptr_t)0x002D12E4;
-    uint32_t hud = root ? *(const uint32_t *)(uintptr_t)(root + 0xC) : 0;
-    if (!hud) {
-        logf("[input] tests: no HUD for hint %d", id);
-        return;
-    }
-    alignas(16) float vec[4];
-    memcpy(vec, (const void *)(uintptr_t)(hud + 0x22B0), sizeof vec);
-    float *v = vec;
-    uint32_t fn = 0x0012B3C0;
-    logf("[input] tests: showing hint %d", id);
-    __asm {
-        push v
-        push hud
-        mov eax, id
-        call fn
-    }
 }
 
 // --press-file: a test driver appends lines while the game runs: a press as in --press without the time ("k:Enter",
@@ -414,8 +382,9 @@ void read_press_file(uint32_t now_ms)
                     audio_out::simulate_lost();
                     continue;
                 }
-                if (line.rfind("hint:", 0) == 0) {
-                    show_hint(atoi(line.c_str() + 5));
+                if (line.rfind("hint:", 0) == 0) { // the game shows hint N (BLACK's test: games/black/black.cpp)
+                    if (g_game_hooks.test_hint) g_game_hooks.test_hint(atoi(line.c_str() + 5));
+                    else logf("[input] tests: '%s' is not a test this program has", line.c_str());
                     continue;
                 }
                 uint32_t hold = 150;
@@ -452,7 +421,7 @@ void apply_presses(XGamepad &g)
         }
         if (b.size() > 3 && b[0] == 'm' && (b[1] == 'x' || b[1] == 'y') && (b[2] == '+' || b[2] == '-'))
             (b[1] == 'x' ? g_script_mx : g_script_my) += atoi(b.c_str() + 2);
-        if (b.size() > 2 && b[0] == 'k' && b[1] == ':') bindings::script_hold(b.substr(2)); // a bound key
+        if (b.size() > 2 && b[0] == 'k' && b[1] == ':' && g_game_hooks.script_key) g_game_hooks.script_key(b.substr(2)); // a bound key
         if (b == "up") g.wButtons |= 0x01;
         else if (b == "down") g.wButtons |= 0x02;
         else if (b == "left") g.wButtons |= 0x04;
@@ -486,23 +455,6 @@ void merge_stick(int16_t &x, int16_t &y, int16_t px, int16_t py)
         x = px;
         y = py;
     }
-}
-
-// Mouse: movement since the previous poll (the game polls once per frame) becomes this frame's rotation
-// (input/mouselook.cpp); buttons and the wheel are bindable keys (input/bindings.cpp). Returns the wheel notches.
-int mouse_look(bool live, int *raw_wheel)
-{
-    int dx, dy, wheel;
-    mouse::take(&dx, &dy, &wheel);
-    *raw_wheel = wheel; // the key bindings page takes the wheel with the mouse let go too
-    if (!live) dx = dy = wheel = 0;
-    dx += g_script_mx; // scripted moves work without focus
-    dy += g_script_my;
-    float k = 0.022f * g_cfg.mouse_sens; // degrees per count
-    // The game's yaw rate is positive to the left and its pitch rate positive downwards (mouse dy > 0 = towards
-    // the user = look down).
-    mouselook_set_frame(-dx * k, (g_cfg.mouse_invert ? -dy : dy) * k);
-    return wheel;
 }
 
 // The game plays on Xbox port 0; every connected PC controller (any XInput user index) feeds it, so a
@@ -555,13 +507,14 @@ void read_pad(uint32_t port, XGamepad &g)
         merge_stick(g.sThumbRX, g.sThumbRY, s.rx, s.ry);
     }
     apply_presses(g);
-    // Mouse look, the key bindings and the movie skip read BLACK's game objects (binding table 0x2F3BD4, the
-    // movie player at *0x2D45F0): BLACK only. Ninja Gaiden Black and its bundled programs: keys pressed into the pad
-    // and the PC pad's buttons remapped (input/padkeys.cpp).
-    if (!running_game(Game::Black)) {
-        padkeys::Pad p = {g.wButtons, {}, g.sThumbLX, g.sThumbLY, g.sThumbRX, g.sThumbRY};
-        memcpy(p.analog, g.bAnalogButtons, 8);
-        const bool front = GetForegroundWindow() == host3d::window();
+    // The keyboard and mouse: the game's own way where it has one (BLACK's mouse look, key bindings and movie skip:
+    // games/black/black.cpp); otherwise keys pressed into the pad and the PC pad's buttons remapped (input/padkeys.cpp)
+    padkeys::Pad p = {g.wButtons, {}, g.sThumbLX, g.sThumbLY, g.sThumbRX, g.sThumbRY};
+    memcpy(p.analog, g.bAnalogButtons, 8);
+    const bool front = GetForegroundWindow() == host3d::window();
+    if (g_game_hooks.pc_input) {
+        g_game_hooks.pc_input(p, front, g_script_mx, g_script_my);
+    } else {
         padkeys::apply(p, front);
         // Esc lets go of the mouse here too (a click in the window takes it back; input/mouse.h)
         static bool esc_was;
@@ -570,19 +523,10 @@ void read_pad(uint32_t port, XGamepad &g)
         esc_was = esc;
         int dx, dy, wheel; // the mouse is not these programs' input: drop its counts (they only added up before)
         mouse::take(&dx, &dy, &wheel);
-        g.wButtons = p.buttons;
-        memcpy(g.bAnalogButtons, p.analog, 8);
-        g.sThumbLX = p.lx, g.sThumbLY = p.ly, g.sThumbRX = p.rx, g.sThumbRY = p.ry;
-        note_input();
-        return;
     }
-    bool focus = GetForegroundWindow() == host3d::window();
-    bool live = focus && mouse::held();
-    int raw_wheel;
-    int wheel = mouse_look(live, &raw_wheel);
-    if (!bindings::capture_poll(focus, raw_wheel)) // while the key bindings page waits for a key, keys bind instead
-        bindings::apply(g.wButtons, g.bAnalogButtons, g.sThumbLX, g.sThumbLY, g.sThumbRX, g.sThumbRY, focus, live, wheel);
-    movies_poll(g.wButtons, g.bAnalogButtons, bindings::menu_select_held());
+    g.wButtons = p.buttons;
+    memcpy(g.bAnalogButtons, p.analog, 8);
+    g.sThumbLX = p.lx, g.sThumbLY = p.ly, g.sThumbRX = p.rx, g.sThumbRY = p.ry;
     note_input();
 }
 

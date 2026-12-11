@@ -77,7 +77,7 @@ struct BuildProfile {
     uint32_t rdtsc_qpc_site;       // the one inside XAPI's QueryPerformanceCounter: full rate; the engine's timer sites get --tsc-divisor
     const char *tables;            // its HLE tables' name (loader/src/aux, tools/gen_aux_tables.py); nullptr: the main tables
                                    // (BLACK, Ninja Gaiden Black). Builds of the same code share one (NG2004's SNES: NinjaFCJ / FCU)
-    const wchar_t *window_title = nullptr; // Ninja Gaiden Black builds: the game window's title (nullptr: BLACK)
+    const wchar_t *window_title = nullptr; // the game window's title (nullptr: x2.1's, d3d/host.cpp game_title)
     bool chinese = false;                  // its menus have Chinese text (x2.1's language switch, [0xDB9890] = 0)
     const LoadMeter *load_meter = nullptr; // the engine's load meter (game_load.cpp); nullptr: none
     uint32_t aspect_const = 0;             // the game's 16/9 float (ngb_aspect.cpp: other widescreen shapes); 0: 16:9 only
@@ -101,6 +101,8 @@ inline const BuildProfile kProfileBlack = {
     nullptr,
     0,
     0,
+    nullptr,  // the main tables
+    L"BLACK", // its window title
 };
 
 // NINJA GAIDEN BLACK vb-zh-x2.1 (title 5443000D, XDK 5849): numbers from docs/02_静态分析.md of the port project.

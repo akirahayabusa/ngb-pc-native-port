@@ -16,7 +16,7 @@
 #include "d3d/pushbuf.h"
 #include "d3d/state.h"
 #include "d3d/vshader.h"
-#include "games/black/fov.h"
+#include "games/games.h"
 #include "image.h"
 #include "kernel/xboxkrnl.h"
 #include "perf.h"
@@ -1247,7 +1247,7 @@ void upload_vs_constants(IDirect3DDevice9 *d)
     case D3DFOG_EXP2: k[24] = 1.5f, k[25] = fd * -0.21233002841472626f, k[30] = 1.0f; break;
     default: k[24] = k[25] = 1.0f, k[28] = 1.0f; break;
     }
-    k[32] = k[33] = fov_viewmodel_scale(); // c200: the first-person gun keeps the game's FOV
+    k[32] = k[33] = g_game_hooks.viewmodel_scale ? g_game_hooks.viewmodel_scale() : 1.0f; // c200: the first-person gun keeps the game's FOV
     k[34] = g_cfg.vs_snap ? 1.0f : 0.0f; // c200.z: the 1/8-pixel snap (cfg:vsnap)
     k[35] = 1.0f;
     d->SetVertexShaderConstantF(192, k, 9);

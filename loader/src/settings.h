@@ -3,7 +3,16 @@
 // write it.
 #pragma once
 
+#include <cstdio>
 #include <string>
+
+// black.ini lines a game's own code keeps (BLACK's key bindings): read with the file, written back with it. Registered
+// by that code at static initialisation (settings_add_lines), so the file keeps them whichever program runs.
+struct IniLines {
+    bool (*read)(const char *key, const char *value); // false: not one of its lines
+    void (*write)(FILE *f);
+};
+bool settings_add_lines(const IniLines &lines); // returns true, for a static initialiser
 
 void settings_mark_cli(const char *key); // a command-line flag set this setting: the file must not override it
 void settings_cli_set(const std::string &key_value); // --set key=value: a black.ini line from the command line (tests)

@@ -11,15 +11,9 @@
 #include "game_features.h"
 #include "d3d/dispatch.h"
 #include "d3d/host.h"
-#include "games/black/fe/calls.h"
-#include "games/black/fe/pages.h"
-#include "games/black/fov.h"
 #include "hooks.h"
 #include "image.h"
-#include "games/black/timing.h"
 #include "settings.h"
-#include "games/black/input/autoaim.h"
-#include "games/black/input/mouselook.h"
 #include "kernel/ktable.h"
 #include "kernel/xboxkrnl.h"
 #include "net/nvnet.h"
@@ -833,19 +827,7 @@ int run(void *reserve, unsigned reserve_size)
     // The 1/8-pixel vertex snap (d3d/nv2a_vsh.cpp) came with BLACK's port for its destructible walls (163c55e); in
     // Ninja Gaiden it moved only the vertex-program path, and the shadow pass over fixed-function ground flickered
     g_cfg.vs_snap = pt.black;
-    if (pt.black) {
-        install_timing_patches();
-        install_mouselook_patches();
-        install_autoaim_patch();
-        install_fov_patch();
-        install_fe_calls();
-        if (g_cfg.pc_menus) { // the in-game PC SETTINGS pages, from the user's own front-end file
-            std::wstring cache = g_cfg.port_dir + L"\\cache\\menus";
-            if (fe_build_pages(host_full_path(g_cfg.game_dir), cache)) g_cfg.menu_cache = cache;
-        }
-        // BLACK runs at 30 fps and needs patches for 60; Ninja Gaiden Black is a 60 fps game as it is.
-        if (g_cfg.fps == 60 && !install_60fps_patches()) g_cfg.fps = 30;
-    }
+    if (pt.black) install_black(); // BLACK's own patches and hooks (games/black/black.cpp)
     // A widescreen shape other than 16:9 where the build's 16/9 constant is known; the others keep 16:9
     if (pt.aspect) install_ngb_aspect();
     else g_cfg.aspect_w = 16, g_cfg.aspect_h = 9;

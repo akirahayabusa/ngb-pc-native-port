@@ -250,6 +250,9 @@ bool load_ini(const char *k, const char *value)
     return true; // a key_ line for an action this build does not have
 }
 
+// key_<action> lines kept in black.ini whichever program runs (settings.h)
+static const bool g_ini_lines = settings_add_lines({load_ini, save_ini});
+
 void save_ini(FILE *f)
 {
     ensure_defaults();

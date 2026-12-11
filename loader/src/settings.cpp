@@ -1,7 +1,6 @@
 #include "settings.h"
 
 #include "common.h"
-#include "games/black/input/bindings.h"
 #include "input/padkeys.h"
 
 #include <algorithm>
@@ -233,7 +232,21 @@ const Setting *setting_named(const std::string &k)
     return nullptr;
 }
 
+// The lines games' own code keeps (settings_add_lines); made on first use, so registering at static initialisation
+// works whatever order the files' initialisers run in
+std::vector<IniLines> &game_lines()
+{
+    static std::vector<IniLines> lines;
+    return lines;
+}
+
 } // namespace
+
+bool settings_add_lines(const IniLines &lines)
+{
+    game_lines().push_back(lines);
+    return true;
+}
 
 // One black.ini line. from_cli: a --set or a command-line setting, which wins over the file and is marked so settings_save
 // keeps the file's value
@@ -246,7 +259,9 @@ bool apply_line(const char *line, bool from_cli)
     else if (cli(k.c_str())) return true; // the command line wins for this run; the file keeps its value (settings_save)
     if (const Setting *s = setting_named(k)) s->read(val, line);
     else if (padkeys::load_ini(k.c_str(), val)) {} // kb_<input> = Key[,Key], padmap_<input> = <input> (Ninja Gaiden Black)
-    else bindings::load_ini(k.c_str(), val);       // key_<action> = Key[,Key] (BLACK)
+    else
+        for (const IniLines &l : game_lines())
+            if (l.read(k.c_str(), val)) break; // a game's own (BLACK: key_<action> = Key[,Key])
     return true;
 }
 
@@ -319,7 +334,7 @@ void write_all(FILE *f)
     for (const Setting &st : kSettings)
         if (st.write) st.write(f, st.key);
     padkeys::save_ini(f);
-    bindings::save_ini(f);
+    for (const IniLines &l : game_lines()) l.write(f);
 }
 
 void settings_dump(const std::wstring &path)

@@ -27,8 +27,6 @@ ALLOWED = {
     ('d3d/draw.cpp', '0xc0c0c0'): 'a colour (the --debug-draws text: light or dark blend)',
     ('kernel/k_misc.cpp', '0x00400100'): 'an EEPROM value (video flags), not an address',
     ('net/online.cpp', '0x00400100'): 'the same EEPROM value',
-    ('input/xinput.cpp', '0x002d12e4'): "BLACK's hint test (show_hint), refused for any other program",
-    ('input/xinput.cpp', '0x0012b3c0'): 'the same',
 }
 
 NUM = re.compile(r'\b0x([0-9A-Fa-f]{6,8})\b')

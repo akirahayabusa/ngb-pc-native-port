@@ -5,7 +5,9 @@
   and asks no program which game it is (Game::, running_game, a title ID
   compared) outside game_features.cpp, where a game's features are chosen, and build_profile.h, where its builds are
   described: what a game needs is a field of its BuildProfile or a feature game_features.cpp turns on;
-- xdk/ includes nothing from games/ and asks no program which game it is either: it is chosen by the XDK version.
+- xdk/ includes nothing from games/ and asks no program which game it is either: it is chosen by the XDK version;
+- neither names a game's own disc files (videos, archives, sound banks): which file a game opens is its own code's
+  business (games.h GameHooks; BLACK's --skip-videos once sat in kernel/k_file.cpp).
 
 ALLOWED lists what is still so, with why; docs/35 step 2 empties it. Anything else found: exit status 1.
 
@@ -20,6 +22,7 @@ INCLUDE_OK = {'games/games.h', 'games/patch_sites.h'}
 ASK_OK = {'game_features.cpp', 'game_features.h', 'build_profile.h'}  # where games are told apart on purpose
 ASK = re.compile(r'\bGame::\w+|\brunning_game\s*\(|\btitle_id\s*==|\bkTitle\w+\b')
 INCLUDE = re.compile(r'^\s*#\s*include\s+"([^"]+)"')
+DISC_FILE = re.compile(r'"[^"\n]*\.(?:xmv|sfd|afs|xpr|wmv|bik|xwb|xsb|rws|txd)"', re.I)
 
 STEP2 = 'docs/35 step 2: to a BuildProfile field or a registered feature'
 TABLES = 'docs/35 step 3: the HLE tables by XDK / game, registered, not included here'
@@ -36,7 +39,7 @@ ALLOWED = {
     # the game asked (file, what is asked)
     ('d3d/dispatch.cpp', 'Game::Black'): TABLES,
     ('d3d/dispatch.cpp', 'Game::NinjaGaidenBlack'): TABLES,
-    ('main.cpp', 'title_id=='): STEP2 + ' (Black <-> 2004 switch)',
+    ('main.cpp', 'title_id=='): STEP2 + ' (the Ninja Gaiden Black <-> 2004 switch; kTitleBlack is Ninja Gaiden Black, not BLACK)',
     ('main.cpp', 'kTitleBlack'): STEP2,
     ('main.cpp', 'kTitleNg04'): STEP2,
 }
@@ -79,6 +82,8 @@ def main():
                         used.add(key)
                     else:
                         found.append('%s:%d: asks which game it is: %s' % (rel, n, line.strip()))
+                for d in DISC_FILE.finditer(line):
+                    found.append('%s:%d: names a game\'s disc file: %s' % (rel, n, d.group()))
     stale = sorted(set(ALLOWED) - used)
     print('layer rules broken: %d (still allowed, docs/35 step 2-3: %d)' % (len(found), len(used)))
     for l in found:

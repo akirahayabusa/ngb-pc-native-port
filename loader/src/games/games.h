@@ -10,6 +10,13 @@
 
 namespace padkeys { struct Pad; }
 
+// What a game's disc file is to it (GameHooks::disc_file)
+enum class DiscFile {
+    Same,    // the folder's file of that name
+    Other,   // another file of the same folder
+    Missing, // none: the disc in the drive has no such file
+};
+
 // Where a running game's own code takes the shared code's place, and the shared code's ways it changes: filled by the
 // game's install function, read by the shared code; an entry left as it is: the shared code's own way. One game runs
 // at a time.
@@ -20,6 +27,9 @@ struct GameHooks {
     void (*script_key)(const std::string &key) = nullptr; // tests: --press "k:<key>", a key the game binds
     void (*test_hint)(int id) = nullptr;                  // tests: --press-file "hint:N", the game shows hint N
     float (*viewmodel_scale)() = nullptr;                 // the first-person view model's FOV scale (draw.cpp c200.xy; none: 1)
+    // A disc file as the game sees it (kernel/k_file.cpp: opened, its attributes, a directory query for it). name: lower
+    // case, without folders; folder: the host folder holding it. DiscFile::Other: `other` is the file's name instead.
+    DiscFile (*disc_file)(const std::string &name, const std::wstring &folder, std::wstring &other) = nullptr;
     // The shared code's ways a game changes
     bool interval_two_every_vblank = false; // the presentation interval TWO shown at every vblank (d3d/device.cpp)
     float screen_offset_base = 0.53125f;    // the library's screen-space offset under the game's own (d3d/device.cpp)

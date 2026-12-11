@@ -18,10 +18,12 @@
 #      The bundled programs found beside them (shared/known_xbes.inc, need Bundled: Black's arcade game, the SNES trilogy)
 #      run too, for -BundledSeconds, started as their game starts them (a launch data page); no load meter needed there.
 #   4. with -SaveFingerprints <folder> or -FingerprintBaseline <folder>, each main program (and title update) runs again
-#      -FingerprintRuns times for -FingerprintSeconds: fixed game clock, videos skipped, no seed files, every frame's
+#      -FingerprintRuns times for -FingerprintSeconds: fixed game clock, videos played, no seed files, every frame's
 #      picture hashed, the sound recorded (tools/fingerprint.py: what a run shows, and whether a new run shows what all
 #      the baseline's runs show; docs/35 step 1). -SaveFingerprints adds the runs to <folder>\<game>\run<n>.json (a
 #      baseline is at least 2 runs, better 3: run it again to add more); -FingerprintBaseline compares each with them.
+#      Ninja Gaiden (2004) has no attract demo (its CG plays, then the title waits), so its runs are driven from the empty
+#      hard disk into chapter 1 ($Ng04Chapter1) and last 400 s at least.
 #      -Only <names> keeps the games whose folder names are given (e.g. x21,ng04).
 # The games run on the integrated GPU (-Gpu 1, Windows' per-program preference, removed afterwards; 2 = the dedicated one).
 #   tools\ngb_checks.ps1 -Bin <folder of the programs> -Games <folder> [-Ng04UpdateHdd <hdd>] [-NoGames] [-Seconds 40] [-BundledSeconds 20]
@@ -38,6 +40,13 @@ $Bin = (Resolve-Path -LiteralPath $Bin).Path
 if ($Games) { $Games = (Resolve-Path -LiteralPath $Games).Path }
 $Ng04UpdateHdd = @($Ng04UpdateHdd | Where-Object { $_ } | ForEach-Object { (Resolve-Path -LiteralPath $_).Path })
 . "$PSScriptRoot\ng04_updates.ps1"
+# 2004 from an empty hard disk into chapter 1, timed in frames (the fixed game clock): at the title START (the pad used
+# once), START, NEW GAME, NORMAL; the opening CG plays (a first game cannot skip it), then A turns the Book of the
+# Fiends' pages (left alone it starts over) and leaves the chapter card; play from frame 12120 (US, its title update;
+# two runs side by side alike), 12480 (EU, its title update), 11040 (Japanese demo), 2026-12-11. Presses after that
+# jump, at the same frames every run.
+$Ng04Chapter1 = '4220:start*1200,4460:a*600,4700:start*80,4940:a,5180:a,' + ((0..14 | ForEach-Object { "$(9480 + $_ * 360):a" }) -join ',')
+$Ng04Chapter1Seconds = 400
 if ($LauncherBaseline) { $LauncherBaseline = (Resolve-Path -LiteralPath $LauncherBaseline).Path }
 if ($GameBaseline) { $GameBaseline = (Resolve-Path -LiteralPath $GameBaseline).Path }
 if ($SaveGames) { $SaveGames = [IO.Path]::GetFullPath((Join-Path (Get-Location).Path $SaveGames)) }
@@ -154,11 +163,11 @@ try {
             $b = [IO.File]::ReadAllBytes($x)
             $ng04 = Test-Ng04Xbe $b
             $exe = if ($ng04) { 'Ninja Gaiden.exe' } else { 'Ninja Gaiden Black.exe' }
-            $runs += @{ exe = $exe; xbe = "$($dir.Name)\default.xbe"; name = $dir.Name; hdd = '' }
+            $runs += @{ exe = $exe; xbe = "$($dir.Name)\default.xbe"; name = $dir.Name; hdd = ''; ng04 = $ng04 }
             # with each title update it takes (tools\ng04_updates.ps1, the loader's rule)
             if ($ng04) {
                 foreach ($uh in Get-Ng04UpdateHdds $b $Ng04UpdateHdd) {
-                    $runs += @{ exe = $exe; xbe = "$($dir.Name)\default.xbe"; name = "$($dir.Name) title update"; hdd = $uh }
+                    $runs += @{ exe = $exe; xbe = "$($dir.Name)\default.xbe"; name = "$($dir.Name) title update"; hdd = $uh; ng04 = $true }
                 }
             }
             foreach ($f in Get-ChildItem -LiteralPath $dir.FullName -File -Filter *.xbe | Sort-Object Name) {
@@ -236,9 +245,11 @@ try {
 
             # 4: the fingerprint runs (main programs only: a bundled program's picture follows its own timer)
             if ($r.page -or -not ($SaveFingerprints -or $FingerprintBaseline)) { continue }
+            $fpSecs, $fpExtra = $FingerprintSeconds, @()
+            if ($r.ng04) { $fpSecs, $fpExtra = [Math]::Max($FingerprintSeconds, $Ng04Chapter1Seconds), @('--press', $Ng04Chapter1) }
             for ($k = 0; $k -lt $FingerprintRuns; $k++) {
-                $exit = Start-Game $r $FingerprintSeconds @('--timer-vblank', '--skip-videos', '--frame-hashes', "`"$d\hashes.txt`"",
-                                                             '--wav', "`"$d\out.wav`"") $false
+                $exit = Start-Game $r $fpSecs (@('--timer-vblank', '--frame-hashes', "`"$d\hashes.txt`"",
+                                                 '--wav', "`"$d\out.wav`"") + $fpExtra) $false
                 if (-not (Test-Path -LiteralPath "$d\hashes.txt")) { throw "$($r.name): the fingerprint run wrote no frame hashes (exit $exit)" }
                 $json = "$work\fingerprint.json"
                 & python -I "$root\tools\fingerprint.py" summarize $d $json | Out-Null

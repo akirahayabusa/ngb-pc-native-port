@@ -1,6 +1,6 @@
 """A game run's fingerprint, and whether a new run matches its baseline (docs/35 step 1, docs/34).
 
-A run (tools/ngb_checks.ps1 -SaveFingerprints / -FingerprintBaseline: fixed game clock, videos skipped, no seed files)
+A run (tools/ngb_checks.ps1 -SaveFingerprints / -FingerprintBaseline: fixed game clock, videos played, no seed files)
 leaves in its folder:
   hashes.txt            --frame-hashes: "<frame> <hash>" of the shown picture at every frame
   out.wav               --wav: the mixer's output
@@ -8,9 +8,9 @@ leaves in its folder:
   cache/draw_states.bin every host draw state it used (drawwarm.cpp)
 
 Two runs of the same program do not show the same frames at the same frame numbers: where a scene starts follows the
-disc's load times, and the attract demo after the title plays out differently each time. Measured on Black (x2.1, four
-runs of 150 s, 2026-12-11): the start, warnings and title (about 2,800 different pictures) come back but for ~20
-in-between frames of fades; the sound from its first sample on comes back exactly; the shaders 81 of 81 (0-3 missing);
+disc's load times, and the attract demo after the title plays out differently each time. Measured on Ninja Gaiden
+Black (x2.1, four runs of 150 s, 2026-12-11): the start, warnings and title (about 2,800 different pictures) come back
+but for ~20 in-between frames of fades; the sound from its first sample on comes back exactly; the shaders 81 of 81 (0-3 missing);
 the draw states 87-98 % (how far the demo went). So a baseline is several runs, and what every one of them shows (the
 stable part) must come back in the new run, within the limits below; what no baseline run showed is listed.
 
@@ -34,6 +34,13 @@ LIMITS = {
     'shaders': (0.06, 10),     # noise 0-3 of 81
     'states': (0.20, 100),     # noise 2-13 %: only a large change shows here
 }
+# Pictures and sound are judged on the earliest EARLY of their stable part (in the first baseline run's order): where
+# runs part (the attract demo) varies from run to run, and what a run misses lies after it (8 programs' baselines,
+# 2026-12-11: none missed in the first 40 %); a change to the drawing or the mixing shows from the start. The rest is
+# listed ("later"), not judged. A part the baseline holds too little of is reported NOT CHECKED, not failed (2004 left
+# at its title: 8 shaders and 3 draw states; the checks drive it into chapter 1, tools/ngb_checks.ps1).
+ORDERED = ('pictures', 'sound')
+EARLY = 0.4
 
 
 def summarize(run, out):
@@ -83,17 +90,24 @@ def compare(new_path, base_paths):
         else:
             sets = [set(b[key]) for b in base]
         stable, union, got = set.intersection(*sets), set.union(*sets), set(new[key])
-        missing, unseen = len(stable - got), len(got - union)
+        unseen = len(got - union)
+        judged = stable
+        if key in ORDERED:
+            # the earliest part of what every baseline run shows, in the first run's order
+            order = list(dict.fromkeys(h for h in base[0][key] if h in stable))
+            judged = set(order[:int(len(order) * EARLY)])
+        missing = len(judged - got)
+        later = len(stable - judged - got)
         if len(stable) < least:
-            verdict = 'baseline too small (%d < %d)' % (len(stable), least)
-            ok = False
-        elif missing > most * len(stable):
+            verdict = 'NOT CHECKED: the baseline holds too little (%d < %d)' % (len(stable), least)
+        elif missing > most * len(judged):
             verdict = 'DIFFERENT (more than %.0f %% missing)' % (most * 100)
             ok = False
         else:
             verdict = 'ok'
-        print('  %-8s stable %5d, missing %4d (%4.1f %%), not in any baseline run %4d: %s' % (
-            key, len(stable), missing, 100.0 * missing / max(len(stable), 1), unseen, verdict))
+        print('  %-8s judged %5d of %5d stable, missing %4d (%4.1f %%)%s, not in any baseline run %4d: %s' % (
+            key, len(judged), len(stable), missing, 100.0 * missing / max(len(judged), 1),
+            ', later %d' % later if key in ORDERED else '', unseen, verdict))
     return ok
 
 

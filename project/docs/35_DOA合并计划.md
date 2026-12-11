@@ -135,6 +135,39 @@ tools/
 
 预计 2–3 周，主要在第 2 步（一个主题一个提交，每个都跑全套）。
 
+## 5b. 第 3 步的设计（2026-12-11）
+
+**现状**：HLE 表是"代码里的数组"：每个 core 源文件（device / resources / draw / dsound / input / ngb_extra）自己 include
+BLACK、忍龙 x2.1、各附带程序的表（`{地址, 库函数名, &实现, 参数, 有无返回}`），因为表里要取实现函数的地址；dispatch.cpp
+按 `Game::Black` / `Game::NinjaGaidenBlack` / `profile.tables` 三选一。分层检查剩下的 12 处"暂时允许"，有 10 处是这个。
+
+**改成"表是数据，实现按名字找"**：
+1. **游戏的表只有数据**：`{地址, 库函数名, 实现名, 参数, 有无返回}`，实现名是字符串（同一个实现可以服务多个库函数名，
+   例如 `D3DDevice_SetPalette_4__LTCG_eax1` → `D3DDevice_SetPalette`；空 = 原样运行库自己的代码）。每组表（一个程序的
+   函数清单 + 表项 + 设备布局）由 `games/<游戏>/` 登记：`hle_register({"NGB", ...})`，名字就是 BuildProfile::tables。
+   BLACK 和忍龙 x2.1 也各有名字（`BLACK`、`NGB`），dispatch.cpp 不再认游戏。生成器 `gen_aux_tables.py` 输出数据，写进
+   `games/ngb/`、`games/ng04/`、`games/doa/`（按组分目录），core 不再 include 任何表。
+2. **core 的实现按名字公开**：每个源文件末尾一张"实现名 → 函数"清单（`HLE_IMPL(D3DDevice_SetMaterial)`…），
+   dispatch 安装时按名字查。表里有、清单里没有的名字：启动失败并写出名字（检查会抓到），不会悄悄漏装。
+3. **xdk 层**：`xdk/<版本>/` 一个层 = 自己的实现清单 + 安装函数，按 XBE 库版本表里 D3D8 / DSOUND 的版本号选
+   （`xbe_library_version("D3D8")`，从 XBE 读，不认游戏）。5849（忍龙、BLACK、DOA Ultimate）是基准，没有层；
+   3925 / 4134（DOA3）、4928（DOAX）各一个层。层的实现名只在层启用时能被查到。
+   - DOA 会话提醒：旧 XDK 的 SetIndices 由层自己写 `g_dev + DEV_BASEVERTEX`（doa-native d3d_oldxdk.cpp:267），DOA3 的基准顶点靠它。
+   - DOA docs/14 的 4.5（XBE 没有 XNET 段就不开联网）随库版本读取一起做（同一个读 XBE 库 / 段表的函数）。
+   - 第 7 节第 3 条：保留区大小检查（已知版本里最大的程序末尾 + 余量不超过 stub 的保留区），加载时写日志。
+4. **性能**：查名字只在安装时做一次，运行时和现在一样是直接跳转，没有额外开销。
+
+**准确性怎么证明**（先于重构）：
+- A. 先单独提交一行日志：安装完成后对最终结果（按地址排序的 `{地址, 实现函数地址相对 blackrt 的偏移, 参数, 返回}`）算一个摘要，
+  写成 `hooks: digest XXXXXXXX`。用 A 之前的代码不能算，所以 A 本身不改任何行为，只加这一行；用 A 的程序重建
+  12 个主程序 + 附带程序的 setup 基线（这一行进 setup）。
+- B 之后每一步：setup 基线逐行相同（摘要相同 = 每个地址装的是同一个实现、同样的参数），加指纹对照。
+- 实现名拼错、清单漏项：启动即失败，检查第一步就会报。
+
+**顺序**：A 摘要 → B 实现清单 + BLACK / NGB 改成数据表（生成器改输出格式）→ C 附带程序 / 2004 / XOD 的表组移进
+`games/` → D xdk 层（DOA 的 oldxdk / 4928 搬进来，DOA 会话核对）→ E 清掉 check_layers 的 ALLOWED，加"core 不 include 表"规则。
+每步一个提交，每步跑第 4 节全套。
+
 ## 6. 两个会话怎么分工
 
 - 同一个仓库，**各自的分支**：忍龙会话在 `doa-merge` 上做 0–3、5 的前半、6；DOA 会话在 `doa-merge-games` 上做 4、5 的后半，

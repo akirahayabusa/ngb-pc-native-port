@@ -241,6 +241,15 @@ target_include_directories(ports_test PRIVATE src)
 target_compile_options(ports_test PRIVATE /W3 /utf-8 /EHsc)
 add_custom_command(TARGET ports_test POST_BUILD COMMAND ports_test COMMENT "ports test")
 add_dependencies(hayabusa ports_test)
+# The keyboard's two players and the players' pad remapping (input/padkeys.cpp), alone, with a keyboard of its own
+# (tests/padkeys_test.cpp, from doa-native: DOA's release ran it)
+add_executable(padkeys_test ../tests/padkeys_test.cpp src/input/padkeys.cpp ../shared/keynames.cpp)
+target_include_directories(padkeys_test PRIVATE src ../shared)
+target_compile_definitions(padkeys_test PRIVATE _USER32_ GetAsyncKeyState=test_key _CRT_SECURE_NO_WARNINGS) # the test presses the keys itself
+                                                                                   # (_USER32_: declared without dllimport)
+target_compile_options(padkeys_test PRIVATE /W3 /utf-8 /EHsc)
+add_custom_command(TARGET padkeys_test POST_BUILD COMMAND padkeys_test COMMENT "padkeys test")
+add_dependencies(hayabusa padkeys_test)
 set_target_properties(launcher PROPERTIES OUTPUT_NAME "Ninja Gaiden Black&2004 PC Launcher") # the user's name, 2026-11-18
 ngb_version_info(launcher VFT_APP "Ninja Gaiden Black & 2004 PC Launcher" "Ninja Gaiden Black&2004 PC Launcher.exe")
 target_compile_definitions(launcher PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX _CRT_SECURE_NO_WARNINGS _WIN32_WINNT=0x0A00 WINVER=0x0A00

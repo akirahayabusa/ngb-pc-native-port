@@ -18,7 +18,7 @@
 #      The bundled programs found beside them (shared/known_xbes.inc, need Bundled: Black's arcade game, the SNES trilogy)
 #      run too, for -BundledSeconds, started as their game starts them (a launch data page); no load meter needed there.
 #   4. with -SaveFingerprints <folder> or -FingerprintBaseline <folder>, each main program (and title update) runs again
-#      -FingerprintRuns times for -FingerprintSeconds: fixed game clock, videos skipped, no seed files, every frame's
+#      -FingerprintRuns times for -FingerprintSeconds: fixed game clock, videos played, no seed files, every frame's
 #      picture hashed, the sound recorded (tools/fingerprint.py: what a run shows, and whether a new run shows what all
 #      the baseline's runs show; docs/35 step 1). -SaveFingerprints adds the runs to <folder>\<game>\run<n>.json (a
 #      baseline is at least 2 runs, better 3: run it again to add more); -FingerprintBaseline compares each with them.
@@ -237,7 +237,7 @@ try {
             # 4: the fingerprint runs (main programs only: a bundled program's picture follows its own timer)
             if ($r.page -or -not ($SaveFingerprints -or $FingerprintBaseline)) { continue }
             for ($k = 0; $k -lt $FingerprintRuns; $k++) {
-                $exit = Start-Game $r $FingerprintSeconds @('--timer-vblank', '--skip-videos', '--frame-hashes', "`"$d\hashes.txt`"",
+                $exit = Start-Game $r $FingerprintSeconds @('--timer-vblank', '--frame-hashes', "`"$d\hashes.txt`"",
                                                              '--wav', "`"$d\out.wav`"") $false
                 if (-not (Test-Path -LiteralPath "$d\hashes.txt")) { throw "$($r.name): the fingerprint run wrote no frame hashes (exit $exit)" }
                 $json = "$work\fingerprint.json"

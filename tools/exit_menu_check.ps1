@@ -3,7 +3,7 @@
 # closes), Ⓐ, Ⓐ: the log must show the box asked twice, closed once and the exit, and the program end with code 0.
 # A build without the row (its log says so) is listed as such, not failed. -Shots keeps the pictures of each run.
 #   tools\exit_menu_check.ps1 -Bin <folder of the programs> -Games <folder> [-Ng04UpdateHdd <hdd>[,<hdd>]] [-Shots <folder>]
-# Timing (2026-12-09, --skip-videos): Black's title takes presses from about 60 s; 2004's title from about 100 s and
+# Timing (2026-12-09): Black's title takes presses from about 60 s; 2004's title from about 100 s and
 # only after the pad was used once (a press before START), and it goes back to its movie if left alone for long.
 param([Parameter(Mandatory = $true)][string]$Bin, [Parameter(Mandatory = $true)][string]$Games, [string[]]$Ng04UpdateHdd,
       [string]$Shots)
@@ -38,7 +38,7 @@ foreach ($r in $runs) {
     New-Item -ItemType Directory -Force $work | Out-Null
     if ($r.hdd) { Copy-Item -Recurse -LiteralPath $r.hdd "$work\hdd" } else { New-Item -ItemType Directory -Force "$work\hdd" | Out-Null }
     $s = $r.s
-    $opts = @("`"$($r.xbe)`"", '--background', '--offline', '--skip-videos', '--timeout', $s.timeout, '--window', '1280x720',
+    $opts = @("`"$($r.xbe)`"", '--background', '--offline', '--timeout', $s.timeout, '--window', '1280x720',
               '--hdd', "`"$work\hdd`"", '--log', "`"$work\game.log`"", '--press', $s.press)
     $tag = $r.name -replace '[^\w]', '_'
     if ($Shots) { $opts += @('--screenshot', "`"$Shots\$tag`"", '--shot-every', '30', '--shot-start', $s.shot) }

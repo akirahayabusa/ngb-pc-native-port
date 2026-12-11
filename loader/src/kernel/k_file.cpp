@@ -7,6 +7,7 @@
 // File handles are real Windows handles opened through ntdll, so read/write/APC/event semantics carry over.
 #include "kernel/kexports.h"
 #include "game_features.h"
+#include "games/games.h"
 #include "image.h"
 #include "kernel/nt.h"
 #include "net/online.h"
@@ -288,16 +289,14 @@ NTSTATUS open_common(const char *what, HANDLE *FileHandle, ACCESS_MASK access, X
         complete(iosb, s, 0, nullptr);
         return s;
     }
-    // --skip-videos: a missing video is a fatal disc error, so serve the 9-second logo video instead of
-    // every other one (the title background AK_N stays).
-    if (g_cfg.skip_videos && r.mount->readonly) {
+    // A disc file the running game opens another one of the same folder for (games.h disc_file_for)
+    if (g_game_hooks.disc_file_for && r.mount->readonly) {
         std::string lp = lower(r.rest);
         size_t slash = lp.rfind('\\');
-        std::string file = slash == std::string::npos ? lp : lp.substr(slash + 1);
-        if (lp.size() > 4 && lp.substr(lp.size() - 4) == ".xmv" && file != "lo_n_us.xmv" && file != "ak_n.xmv") {
-            size_t hslash = r.host_nt.rfind(L'\\');
-            r.host_nt = r.host_nt.substr(0, hslash + 1) + L"LO_n_US.xmv";
-            logf("[k] %s('%s') -> LO_n_US.xmv (--skip-videos)", what, req.c_str());
+        std::wstring other = g_game_hooks.disc_file_for(slash == std::string::npos ? lp : lp.substr(slash + 1));
+        if (!other.empty()) {
+            r.host_nt = r.host_nt.substr(0, r.host_nt.rfind(L'\\') + 1) + other;
+            logf("[k] %s('%s') -> %ls (the game's own choice)", what, req.c_str(), other.c_str());
         }
     }
     ACCESS_MASK a = access;
@@ -474,16 +473,6 @@ NTSTATUS __stdcall NtReadFile(HANDLE FileHandle, HANDLE Event, void *ApcRoutine,
         if (ApcRoutine) KNOTE_ONCE("raw-disk NtReadFile with an APC routine: completed synchronously, APC not queued");
         complete(IoStatusBlock, s, NT_OK(s) ? Length : 0, Event);
         return s;
-    }
-    // How the CRI Sofdec player reads its movies (docs/04: groundwork for --skip-videos): the first reads of each .sfd
-    if (g_cfg.skip_videos && handle_info(FileHandle, hi) && hi.xbox_path.size() > 4) {
-        std::string lp = lower(hi.xbox_path);
-        if (lp.compare(lp.size() - 4, 4, ".sfd") == 0) {
-            static std::atomic<int> noted{0};
-            if (noted++ < 12)
-                logf("[k] NtReadFile('%s', len 0x%x, off %lld, event %p, apc %p, buffer %p)", hi.xbox_path.c_str(), Length,
-                     ByteOffset ? ByteOffset->QuadPart : -1LL, Event, ApcRoutine, Buffer);
-        }
     }
     xd3d::texture_note_write(Buffer, Length); // the texture cache re-checks textures in this memory (d3d/texture.cpp)
     xd3d::flash_note_read(Length);

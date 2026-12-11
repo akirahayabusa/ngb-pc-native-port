@@ -84,7 +84,7 @@ void usage()
            "  --original-load   the engine measures its load with the port's Direct3D time in it (it then sheds\n"
            "                    the shadow and HUD on a slower PC; comparing)\n"
            "  --game-cpu N      run the game threads on logical CPU N (default: the last physical core)\n"
-           "  --skip-videos     play the 9-second logo video instead of the others (dev: unskippable intro/briefings)\n"
+           "  --skip-videos     BLACK only: its 9-second logo video instead of the others (dev: unskippable intro/briefings)\n"
            "  --shot-every N    with --screenshot: every N frames (default 60)\n"
            "  --shot-start S    with --screenshot: start the cadence S seconds after the first frame\n"
            "  --gamma G         extra output gamma after the game's ramp (default 1.0; >1 brighter; F7/F8 adjust live)\n"

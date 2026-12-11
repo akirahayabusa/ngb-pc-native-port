@@ -20,6 +20,9 @@ struct GameHooks {
     void (*script_key)(const std::string &key) = nullptr; // tests: --press "k:<key>", a key the game binds
     void (*test_hint)(int id) = nullptr;                  // tests: --press-file "hint:N", the game shows hint N
     float (*viewmodel_scale)() = nullptr;                 // the first-person view model's FOV scale (draw.cpp c200.xy; none: 1)
+    // The disc file (its name, lower case, without folders) to open instead of this one from the same folder; empty:
+    // this one (kernel/k_file.cpp)
+    std::wstring (*disc_file_for)(const std::string &file) = nullptr;
     // The shared code's ways a game changes
     bool interval_two_every_vblank = false; // the presentation interval TWO shown at every vblank (d3d/device.cpp)
     float screen_offset_base = 0.53125f;    // the library's screen-space offset under the game's own (d3d/device.cpp)

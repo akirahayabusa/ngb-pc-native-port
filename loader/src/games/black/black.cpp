@@ -71,6 +71,14 @@ void show_hint(int id)
     }
 }
 
+// --skip-videos: a missing video is a fatal disc error, so the 9-second logo video plays instead of every other one
+// (the title background AK_N stays)
+std::wstring disc_file_for(const std::string &file)
+{
+    bool xmv = file.size() > 4 && file.compare(file.size() - 4, 4, ".xmv") == 0;
+    return xmv && file != "lo_n_us.xmv" && file != "ak_n.xmv" ? L"LO_n_US.xmv" : L"";
+}
+
 } // namespace
 
 void install_black()
@@ -92,4 +100,5 @@ void install_black()
     g_game_hooks.script_key = bindings::script_hold;
     g_game_hooks.test_hint = show_hint;
     g_game_hooks.viewmodel_scale = fov_viewmodel_scale;
+    if (g_cfg.skip_videos) g_game_hooks.disc_file_for = disc_file_for;
 }

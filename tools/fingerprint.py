@@ -1,6 +1,6 @@
 """A game run's fingerprint, and whether a new run matches its baseline (docs/35 step 1, docs/34).
 
-A run (tools/ngb_checks.ps1 -SaveFingerprints / -FingerprintBaseline: fixed game clock, videos skipped, no seed files)
+A run (tools/ngb_checks.ps1 -SaveFingerprints / -FingerprintBaseline: fixed game clock, videos played, no seed files)
 leaves in its folder:
   hashes.txt            --frame-hashes: "<frame> <hash>" of the shown picture at every frame
   out.wav               --wav: the mixer's output
@@ -37,8 +37,8 @@ LIMITS = {
 # Pictures and sound are judged on the earliest EARLY of their stable part (in the first baseline run's order): where
 # runs part (the attract demo) varies from run to run, and what a run misses lies after it (8 programs' baselines,
 # 2026-12-11: none missed in the first 40 %); a change to the drawing or the mixing shows from the start. The rest is
-# listed ("later"), not judged. A part the baseline holds too little of is reported NOT CHECKED, not failed: 2004 with
-# its videos skipped stays on 2D menus, 8 shaders and 3 draw states in 150 s.
+# listed ("later"), not judged. A part the baseline holds too little of is reported NOT CHECKED, not failed: 2004 has
+# no attract demo (its CG plays, then the title), 8 shaders and 3 draw states in 150 s.
 ORDERED = ('pictures', 'sound')
 EARLY = 0.4
 

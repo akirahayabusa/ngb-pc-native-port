@@ -204,14 +204,21 @@ X4928_ROWS = [
     ('D3DDevice_GetVisibilityTestResult', 'GetVisibilityTestResult', 's s s', 'true'),
     ('D3DDevice_SetIndices', 'SetIndices', 's s', 'true'),
 ]
-XDK_LAYERS = {x: ('oldxdk', OLDXDK_ROWS) for x in OLD_XDK}
-XDK_LAYERS['DOAX'] = ('x4928', X4928_ROWS)
+# DSOUND 3936 (Dead or Alive 3's American disc): SetMixBinVolumes takes a bit mask and a list of volumes (12 bytes of
+# parameters, not 8); the replacement is the shared code's (audio/dsound.cpp, where the mask form is: xdk_hooks.h)
+DSOUND_MASK_ROWS = [
+    ('IDirectSoundBuffer_SetMixBinVolumes_12', 'Voice_SetMixBinVolumes_12', 's s s', 'true'),
+]
+# a program's layers: (prefix of the replacements' names, '' for the shared code's; rows)
+XDK_LAYERS = {x: [('oldxdk', OLDXDK_ROWS)] for x in OLD_XDK}
+XDK_LAYERS['DOAX'] = [('x4928', X4928_ROWS)]
+XDK_LAYERS['DOA3'].append(('', DSOUND_MASK_ROWS))
 
 
 def layer_entries(x):
     """A program's xdk layer rows in ENTRY's form (kind, address, name, replacement, parameters, returns)"""
-    prefix, rows = XDK_LAYERS.get(x, ('', []))
-    return [('HN', '0x00000000', api, '%s.%s' % (prefix, impl), params, ret) for api, impl, params, ret in rows]
+    return [('HN', '0x00000000', api, '%s.%s' % (prefix, impl) if prefix else impl, params, ret)
+            for prefix, rows in XDK_LAYERS.get(x, []) for api, impl, params, ret in rows]
 
 
 ENTRY = re.compile(r'^\s*(H|HN)\((0x[0-9a-fA-F]+),\s*(?:"([^"]+)",\s*)?(\w+),\s*"([^"]*)",\s*(true|false)\)')

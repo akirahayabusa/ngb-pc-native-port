@@ -1477,6 +1477,17 @@ HRESULT __stdcall Voice_SetMixBinVolumes(void *p, const MixBins *mb)
     return S_OK;
 }
 
+// DSOUND 3936's (Dead or Alive 3's American disc; 0x1C6E7F): a bit mask and one volume for each bit set, from the lowest
+// (xdk_hooks.h; from the DOA port, doa-v1.1.0-final audio/dsound.cpp)
+HRESULT __stdcall Voice_SetMixBinVolumes_12(void *p, uint32_t dwMixBinMask, const int32_t *alVolumes)
+{
+    STRACE("%p, 0x%x, %p", p, dwMixBinMask, alVolumes);
+    std::lock_guard<VoiceLock> g(g_mutex);
+    const MaskBins mask(dwMixBinMask, alVolumes);
+    if (Voice *v = as_voice(p)) set_bins(*v, &mask.bins, true);
+    return S_OK;
+}
+
 HRESULT __stdcall IDirectSoundBuffer_SetAllParameters(void *p, const Ds3dBuffer *params, uint32_t apply)
 {
     STRACE("%p, %p, %u", p, params, apply);
@@ -1764,6 +1775,7 @@ static const xd3d::HleImpl kImpls[] = {
     HLE_IMPL(IDirectSoundBuffer_Set1),
     HLE_IMPL(Voice_SetHeadroom),
     HLE_IMPL(Voice_SetMixBinVolumes),
+    HLE_IMPL(Voice_SetMixBinVolumes_12),
     HLE_IMPL(IDirectSoundBuffer_Play),
     HLE_IMPL(IDirectSoundBuffer_StopEx),
     HLE_IMPL(IDirectSoundBuffer_SetLoopRegion),

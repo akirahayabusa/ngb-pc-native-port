@@ -29,6 +29,7 @@ static const HleEntry kAuxXdkDOA3[] = {
     {0x001bebc0u, "D3DDevice_CaptureStateBlock", "oldxdk.CaptureStateBlock", "s", true},
     {0x001bea38u, "D3DDevice_ApplyStateBlock", "oldxdk.ApplyStateBlock", "s", true},
     {0x001bee6du, "D3DDevice_DeleteStateBlock", "oldxdk.DeleteStateBlock", "s", true},
+    {0x001c7493u, "IDirectSoundBuffer_SetMixBinVolumes_12", "Voice_SetMixBinVolumes_12", "s s s", true},
     {0, nullptr, nullptr, "", false},
 };
 static const HleEntry kAuxXdkDOA3EU[] = {

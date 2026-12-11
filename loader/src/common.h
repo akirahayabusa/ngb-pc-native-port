@@ -134,6 +134,13 @@ struct Config {
     // captures public DNS: the launcher's 联网 page); the console's settings are not used
     bool online_dns_pc = false;
     std::wstring online_insigniadns;
+    // The Xbox's network address (net/vnet.cpp choose_guest_address): online_lan = 1 gives it this PC's LAN address, so
+    // consoles behind one router reach each other (peer-to-peer play); 0 keeps it at 10.0.2.15 behind the virtual
+    // gateway. online_lan_ip names that address when the choice is wrong. online_upnp asks the home router to forward UDP
+    // 3074 to this PC (net/upnp.cpp). Both off for Ninja Gaiden (docs/35 §7b); a product's defaults are its own.
+    bool online_lan = false;
+    std::wstring online_lan_ip;
+    bool online_upnp = false;
     std::wstring online_check; // --online-check FILE: check the online files, write the result there and exit (the launcher)
     std::wstring online_import; // --online-import FILE: import from xemu's files into the hard disk folder, report there, exit
     std::wstring online_new_console; // --online-new-console FILE: a console of the port's own, report there, exit

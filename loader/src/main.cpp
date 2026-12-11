@@ -21,6 +21,7 @@
 #include "dashboard.h"
 #include "usb_ohci.h"
 #include "net/online.h"
+#include "net/upnp.h"
 #include "net/dashfonts.h"
 #include "perf.h"
 #include "xbe.h"
@@ -162,6 +163,7 @@ const CliSetting kCliSettings[] = {
     {L"--offline", "online", "0"},
     {L"--online-dns-mode", "online_dns_mode", nullptr}, // insignia / insigniadns / console
     {L"--online-insigniadns", "online_insigniadns", nullptr},
+    {L"--online-lan-ip", "online_lan_ip", nullptr},
     {L"--multicore", "multicore", "1"},
     {L"--msaa", "msaa", nullptr},
     {L"--normal-aspect", "widescreen", "0"},
@@ -876,6 +878,7 @@ int run(void *reserve, unsigned reserve_size)
         request_exit(5, "timeout");
         dump_threads();
     }
+    upnp_close(1500); // the router's forwarding of this run taken away (net/upnp.cpp); the watchdog ends us at 3 s
     return g_exit_code.load();
 }
 

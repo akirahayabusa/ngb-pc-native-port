@@ -192,6 +192,12 @@ const Setting kSettings[] = {
      [](FILE *f, const char *k) {
          if (!g_cfg.online_insigniadns.empty()) fprintf(f, "%s = %s\n", k, narrow(g_cfg.online_insigniadns).c_str());
      }},
+    BOOL_SETTING("online_lan", online_lan),
+    {"online_lan_ip", [](const char *v, const char *) { g_cfg.online_lan_ip = widen(v); },
+     [](FILE *f, const char *k) {
+         if (!g_cfg.online_lan_ip.empty()) fprintf(f, "%s = %s\n", k, narrow(g_cfg.online_lan_ip).c_str());
+     }},
+    BOOL_SETTING("online_upnp", online_upnp),
     BOOL_SETTING("seamfill", seam_fill),
     BOOL_SETTING("effectsnative", effects_native),
     // soft shadow edges (d3d/nv2a_psh.cpp; 1: over the host map, 2.2.18)

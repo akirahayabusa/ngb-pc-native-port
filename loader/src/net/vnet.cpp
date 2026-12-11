@@ -14,11 +14,13 @@
 #include "d3d/perfhud.h"
 #include "kernel/xboxkrnl.h"
 #include "net/nvnet.h"
+#include "net/upnp.h"
 
 #include <algorithm>
 #include <cctype>
 #include <cstring>
 #include <map>
+#include <set>
 #include <mutex>
 #include <string>
 #include <vector>
@@ -27,8 +29,51 @@ void note_frame(const char *dir, const uint8_t *f, size_t len);
 
 namespace {
 
-constexpr uint32_t NET = 0x0A000200;               // 10.0.2.0/24
-constexpr uint32_t GUEST_IP = NET | 15, GW_IP = NET | 2, DNS_IP = NET | 3;
+// A Kerberos answer that is an error (KRB-ERROR, [APPLICATION 30]): its error-code ([6] INTEGER) logged, the one
+// number that says why a sign-in was refused (an account or console Insignia does not take, a clock too far off). The
+// rest of the answer is not looked at or logged.
+void krb_error_log(const uint8_t *p, int n)
+{
+    // DER: a tag, a length (short, or 0x81 / 0x82 long form), then the contents
+    auto item = [&](int at, int end, uint8_t *tag, int *body, int *len) {
+        if (at + 2 > end) return false;
+        *tag = p[at];
+        int l = p[at + 1], h = 2;
+        if (l == 0x81 && at + 3 <= end) l = p[at + 2], h = 3;
+        else if (l == 0x82 && at + 4 <= end) l = p[at + 2] << 8 | p[at + 3], h = 4;
+        else if (l & 0x80) return false;
+        *body = at + h;
+        *len = l;
+        return *body + l <= end;
+    };
+    uint8_t tag;
+    int body, len;
+    if (!item(0, n, &tag, &body, &len) || tag != 0x7E) return; // not an error
+    if (!item(body, n, &tag, &body, &len) || tag != 0x30) return;
+    const int end = body + len;
+    for (int at = body; item(at, end, &tag, &body, &len); at = body + len) {
+        if (tag != 0xA6) continue; // error-code
+        uint8_t t2;
+        int b2, l2;
+        if (!item(body, body + len, &t2, &b2, &l2) || t2 != 0x02 || l2 < 1 || l2 > 4) return;
+        int32_t code = (int8_t)p[b2];
+        for (int i = 1; i < l2; i++) code = code << 8 | p[b2 + i];
+        const char *name = code == 6 ? "client unknown" : code == 7 ? "server unknown" : code == 12 ? "KDC policy rejects the request" : code == 18 ? "client revoked"
+                         : code == 23 ? "key expired" : code == 24 ? "pre-authentication failed (wrong key)"
+                         : code == 25 ? "pre-authentication required" : code == 37 ? "clock skew too great"
+                         : code == 41 ? "message modified" : code == 60 ? "generic" : "";
+        logf("[net] Kerberos error %d%s%s", code, *name ? ": " : "", name);
+        return;
+    }
+}
+
+constexpr uint32_t NET = 0x0A000200;               // 10.0.2.0/24: the virtual gateway and DNS relay
+constexpr uint32_t GW_IP = NET | 2, DNS_IP = NET | 3;
+// The Xbox's address, its network and router (choose_guest_address): this PC's LAN address, else 10.0.2.15 in the
+// virtual network. Xbox Live sends to a peer's LAN address when the two share one public address (one router): with
+// every port at 10.0.2.15 a peer looked like the console itself and joining it never left the game (docs/09, r209).
+uint32_t g_guest_ip = NET | 15, g_lan = NET, g_lan_mask = 0xFFFFFF00, g_lan_gw = GW_IP;
+uint32_t g_pc_ip = 0; // this PC's LAN address (0: none found), where UPnP sends the router's port
 const uint8_t kGwMac[6] = {0x52, 0x55, 0x0A, 0x00, 0x02, 0x02};
 constexpr int MTU = 1500;
 
@@ -164,7 +209,9 @@ void arp(const uint8_t *a, size_t len)
     if (len < 28 || rd16(a + 6) != 1) return; // requests only
     uint32_t target = rd32(a + 24), sender = rd32(a + 14);
     memcpy(g_guest_mac, a + 8, 6);
-    if ((target & 0xFFFFFF00) != NET || target == GUEST_IP || target == sender) return; // a gratuitous / probe ARP
+    // the virtual services, and every other address of the Xbox's network (its router and the LAN's PCs: their
+    // datagrams go through this PC's sockets); not the Xbox's own (a gratuitous / probe ARP)
+    if (((target & 0xFFFFFF00) != NET && (target & g_lan_mask) != g_lan) || target == g_guest_ip || target == sender) return;
     uint8_t r[28];
     memcpy(r, a, 6);  // htype, ptype, hlen, plen
     wr16(r + 6, 2);   // reply
@@ -194,7 +241,7 @@ void dhcp(const uint8_t *b, size_t len)
     r[2] = 6;
     memcpy(&r[4], b + 4, 4);    // xid
     memcpy(&r[10], b + 10, 2);  // flags
-    wr32(&r[16], GUEST_IP);     // yiaddr
+    wr32(&r[16], g_guest_ip);   // yiaddr
     wr32(&r[20], GW_IP);        // siaddr
     memcpy(&r[28], b + 28, 16); // chaddr
     wr32(&r[236], 0x63825363);
@@ -206,15 +253,15 @@ void dhcp(const uint8_t *b, size_t len)
     opt(53, {(uint8_t)(type == 1 ? 2 : 5)}); // OFFER / ACK
     opt(54, {10, 0, 2, 2});
     opt(51, {0, 1, 0x51, 0x80}); // 86400 s
-    opt(1, {255, 255, 255, 0});
-    opt(3, {10, 0, 2, 2});
+    opt(1, {(uint8_t)(g_lan_mask >> 24), (uint8_t)(g_lan_mask >> 16), (uint8_t)(g_lan_mask >> 8), (uint8_t)g_lan_mask});
+    opt(3, {(uint8_t)(g_lan_gw >> 24), (uint8_t)(g_lan_gw >> 16), (uint8_t)(g_lan_gw >> 8), (uint8_t)g_lan_gw});
     opt(6, {10, 0, 2, 3});
     r.push_back(255);
     r.resize(std::max<size_t>(r.size(), 300), 0);
     static const uint8_t bcast[6] = {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF};
     send_udp(GW_IP, 67, 0xFFFFFFFF, 68, r.data(), r.size(), bcast);
-    logf("[net] DHCP %s: Xbox 10.0.2.15, gateway 10.0.2.2, DNS 10.0.2.3 (relayed to %s)", type == 1 ? "offer" : "ack",
-         ip_str(g_dns_server).c_str());
+    logf("[net] DHCP %s: Xbox %s, gateway %s, DNS 10.0.2.3 (relayed to %s)", type == 1 ? "offer" : "ack",
+         ip_str(g_guest_ip).c_str(), ip_str(g_lan_gw).c_str(), ip_str(g_dns_server).c_str());
 }
 
 // --- UDP NAT ---
@@ -241,6 +288,8 @@ Flow *flow_for(uint16_t guest_port, bool dns)
     int ll = sizeof local;
     getsockname(f.s, (sockaddr *)&local, &ll);
     logf("[net] UDP %s port %u -> host port %u", dns ? "DNS relay for Xbox" : "Xbox", guest_port, ntohs(local.sin_port));
+    // Xbox Live's port (peers and the security gateway): the home router asked to let peers elsewhere in (net/upnp.cpp)
+    if (!dns && guest_port == 3074) upnp_forward(3074, g_pc_ip, ntohs(local.sin_port));
     return &(table[guest_port] = f);
 }
 
@@ -271,7 +320,14 @@ void udp(uint32_t src, uint32_t dst, const uint8_t *u, size_t len)
     // online_dns_mode = console it goes where they send it (manual DNS, e.g. the PC running InsigniaDNS) and only the
     // DHCP-given 10.0.2.3 is relayed
     bool dns = dport == 53 && (dst == DNS_IP || !g_cfg.online_dns_console);
-    if ((dst & 0xFFFFFF00) == NET && !dns) return;
+    // Each destination a guest port first sends to, logged once (addresses only): a peer the game tries to reach shows
+    // here, also on a port already open (3074 carries Xbox Live and the peers)
+    static std::set<uint64_t> seen;
+    const bool first_to = !dns && seen.insert((uint64_t)sport << 48 | (uint64_t)dport << 32 | dst).second;
+    if ((dst & 0xFFFFFF00) == NET && !dns) {
+        if (first_to) logf("[net] UDP Xbox:%u -> %s:%u dropped: an address inside the virtual network", sport, ip_str(dst).c_str(), dport);
+        return;
+    }
     Flow *f = flow_for(sport, dns);
     if (!f) return;
     std::string name;
@@ -293,50 +349,12 @@ void udp(uint32_t src, uint32_t dst, const uint8_t *u, size_t len)
     to.sin_port = htons(dport);
     if (dns) {
         logf("[net] DNS query %s to %s", name.c_str(), ip_str(server).c_str());
-    } else if (!f->sent) {
-        logf("[net] UDP Xbox:%u -> %s:%u (first datagram, %zu bytes)", sport, ip_str(dst).c_str(), dport, n);
+    } else if (first_to) {
+        logf("[net] UDP Xbox:%u -> %s:%u (%s, %zu bytes)", sport, ip_str(dst).c_str(), dport, f->sent ? "new destination" : "first datagram", n);
     }
     sendto(f->s, (const char *)data, (int)n, 0, (sockaddr *)&to, sizeof to);
     f->sent++;
     f->last_use = kclock_ms();
-}
-
-// A Kerberos answer that is an error (KRB-ERROR, [APPLICATION 30]): its error-code ([6] INTEGER) logged, the one
-// number that says why a sign-in was refused (an account or console Insignia does not take, a clock too far off). The
-// rest of the answer is not looked at or logged. From the Dead or Alive port (6f45e30).
-void krb_error_log(const uint8_t *p, int n)
-{
-    // DER: a tag, a length (short, or 0x81 / 0x82 long form), then the contents
-    auto item = [&](int at, int end, uint8_t *tag, int *body, int *len) {
-        if (at + 2 > end) return false;
-        *tag = p[at];
-        int l = p[at + 1], h = 2;
-        if (l == 0x81 && at + 3 <= end) l = p[at + 2], h = 3;
-        else if (l == 0x82 && at + 4 <= end) l = p[at + 2] << 8 | p[at + 3], h = 4;
-        else if (l & 0x80) return false;
-        *body = at + h;
-        *len = l;
-        return *body + l <= end;
-    };
-    uint8_t tag;
-    int body, len;
-    if (!item(0, n, &tag, &body, &len) || tag != 0x7E) return; // not an error
-    if (!item(body, n, &tag, &body, &len) || tag != 0x30) return;
-    const int end = body + len;
-    for (int at = body; item(at, end, &tag, &body, &len); at = body + len) {
-        if (tag != 0xA6) continue; // error-code
-        uint8_t t2;
-        int b2, l2;
-        if (!item(body, body + len, &t2, &b2, &l2) || t2 != 0x02 || l2 < 1 || l2 > 4) return;
-        int32_t code = (int8_t)p[b2];
-        for (int i = 1; i < l2; i++) code = code << 8 | p[b2 + i];
-        const char *name = code == 6 ? "client unknown" : code == 7 ? "server unknown" : code == 12 ? "KDC policy rejects the request"
-                         : code == 18 ? "client revoked" : code == 23 ? "key expired" : code == 24 ? "pre-authentication failed (wrong key)"
-                         : code == 25 ? "pre-authentication required" : code == 37 ? "clock skew too great"
-                         : code == 41 ? "message modified" : code == 60 ? "generic" : "";
-        logf("[net] Kerberos error %d%s%s", code, *name ? ": " : "", name);
-        return;
-    }
 }
 
 void dns_answer_log(const uint8_t *d, size_t len)
@@ -382,13 +400,15 @@ void drain(std::map<uint16_t, Flow> &table)
             if (f.dns) {
                 f.asked = 0;
                 dns_answer_log((const uint8_t *)buf.data(), n);
-                send_udp(f.dns_server, 53, GUEST_IP, f.guest_port, (const uint8_t *)buf.data(), n);
+                send_udp(f.dns_server, 53, g_guest_ip, f.guest_port, (const uint8_t *)buf.data(), n);
             } else {
-                if (!f.received)
-                    logf("[net] UDP %s:%u -> Xbox:%u (first reply, %d bytes)", ip_str(ip).c_str(), port, f.guest_port, n);
+                static std::set<uint64_t> heard; // each source a guest port first hears from, once (a peer answering)
+                if (heard.insert((uint64_t)f.guest_port << 48 | (uint64_t)port << 32 | ip).second)
+                    logf("[net] UDP %s:%u -> Xbox:%u (%s, %d bytes)", ip_str(ip).c_str(), port, f.guest_port,
+                         f.received ? "new source" : "first reply", n);
                 if (port == 88) krb_error_log((const uint8_t *)buf.data(), n); // why Insignia refused a sign-in
                 if (port == 3074) tell(TELL_CONNECTED, L"联网：已连接 Insignia"); // the security gateway answered
-                send_udp(ip, port, GUEST_IP, f.guest_port, (const uint8_t *)buf.data(), n);
+                send_udp(ip, port, g_guest_ip, f.guest_port, (const uint8_t *)buf.data(), n);
             }
             f.received++;
             f.last_use = kclock_ms();
@@ -483,12 +503,12 @@ void send_tcp(uint32_t src, uint16_t sport, uint16_t dport, uint32_t seq, uint32
     if (len) memcpy(&t[hl], data, len);
     uint8_t pseudo[12];
     wr32(pseudo, src);
-    wr32(pseudo + 4, GUEST_IP);
+    wr32(pseudo + 4, g_guest_ip);
     pseudo[8] = 0;
     pseudo[9] = 6;
     wr16(pseudo + 10, (uint16_t)t.size());
     wr16(&t[16], csum_fold(csum_add(csum_add(0, pseudo, 12), t.data(), t.size())));
-    send_ip(src, GUEST_IP, 6, t.data(), t.size());
+    send_ip(src, g_guest_ip, 6, t.data(), t.size());
 }
 
 void tcp_to_guest(Tcp &c, uint32_t seq, uint8_t flags, const uint8_t *data, size_t len, bool mss_option = false)
@@ -811,6 +831,70 @@ std::vector<uint32_t> system_dns_servers()
     return {0x08080808}; // not read yet (the first notification is a few ms after start)
 }
 
+// This PC's LAN address (g_pc_ip), its network and router: online_lan_ip when given, else the IPv4 address of the
+// adapter with a default gateway (Ethernet or Wi-Fi, up: not a proxy's TUN or a VPN). The Xbox takes it (g_guest_ip) so
+// consoles behind one router reach each other; else 10.0.2.15 behind the virtual gateway as before. UPnP forwards the
+// router's port to g_pc_ip whichever the Xbox has. Read once at start (GetAdaptersAddresses, about 11 ms). Each is a
+// setting (online_lan, online_upnp), off for Ninja Gaiden, whose online play is scores and downloads, no console to
+// console (docs/35 §7b): with both off nothing is looked up and the Xbox is 10.0.2.15 as before.
+void choose_guest_address()
+{
+    if (!g_cfg.online_lan && !g_cfg.online_upnp) return;
+    const std::string wanted = narrow(g_cfg.online_lan_ip);
+    in_addr w = {};
+    const bool named = !wanted.empty() && inet_pton(AF_INET, wanted.c_str(), &w) == 1;
+    uint32_t mask = 0, gw_ip = 0;
+    int bits = 0;
+    const ULONG flags = GAA_FLAG_INCLUDE_GATEWAYS | GAA_FLAG_SKIP_ANYCAST | GAA_FLAG_SKIP_MULTICAST | GAA_FLAG_SKIP_DNS_SERVER;
+    ULONG size = 0;
+    GetAdaptersAddresses(AF_INET, flags, nullptr, nullptr, &size);
+    std::vector<uint64_t> buf(size / 8 + 1);
+    size = (ULONG)(buf.size() * 8);
+    auto *aa = (IP_ADAPTER_ADDRESSES *)buf.data();
+    if (size && GetAdaptersAddresses(AF_INET, flags, nullptr, aa, &size) == NO_ERROR)
+        for (IP_ADAPTER_ADDRESSES *a = aa; a && !g_pc_ip; a = a->Next) {
+            if (a->OperStatus != IfOperStatusUp || !a->FirstGatewayAddress) continue;
+            if (!named && a->IfType != IF_TYPE_ETHERNET_CSMACD && a->IfType != IF_TYPE_IEEE80211) continue;
+            const auto *gw = (const sockaddr_in *)a->FirstGatewayAddress->Address.lpSockaddr;
+            if (gw->sin_family != AF_INET) continue;
+            for (IP_ADAPTER_UNICAST_ADDRESS *u = a->FirstUnicastAddress; u && !g_pc_ip; u = u->Next) {
+                const auto *sin = (const sockaddr_in *)u->Address.lpSockaddr;
+                const uint32_t ip = ntohl(sin->sin_addr.s_addr);
+                if (sin->sin_family != AF_INET || (ip >> 16) == 0xA9FE || (named && ip != ntohl(w.s_addr))) continue;
+                // a PC inside 10.0.2.0/24 itself (a VirtualBox / QEMU guest): its address could be the virtual gateway or
+                // DNS, and udp() drops that network as the virtual one; the Xbox stays at 10.0.2.15 (Ninja Gaiden's review)
+                if ((ip & 0xFFFFFF00) == NET) continue;
+                bits = std::min<int>(std::max<int>(u->OnLinkPrefixLength, 8), 30);
+                mask = 0xFFFFFFFFu << (32 - bits);
+                gw_ip = ntohl(gw->sin_addr.s_addr);
+                g_pc_ip = ip;
+            }
+        }
+    if (!g_pc_ip) {
+        logf("[net] %s: the Xbox is 10.0.2.15 behind the virtual gateway (peers behind this PC's router cannot reach it)",
+             named ? "online_lan_ip names no address of this PC's adapters with a gateway" : "no LAN adapter with a gateway");
+        return;
+    }
+    if (!g_cfg.online_lan) {
+        logf("[net] online_lan = 0: the Xbox is 10.0.2.15 behind the virtual gateway (this PC %s for UPnP)", ip_str(g_pc_ip).c_str());
+        return;
+    }
+    // online_dns_mode = console: the console's own DNS setting is often this PC's InsigniaDNS, at this PC's address;
+    // an Xbox at that address would take its DNS server for itself and never send a query (the Ninja Gaiden port's
+    // review, 2026-12-07). Kept at 10.0.2.15 then, unless online_lan_ip names an address.
+    if (g_cfg.online_dns_console && !named) {
+        logf("[net] online_dns_mode = console: the Xbox stays at 10.0.2.15 (its DNS may be this PC's own address %s)",
+             ip_str(g_pc_ip).c_str());
+        return;
+    }
+    g_guest_ip = g_pc_ip;
+    g_lan_mask = mask;
+    g_lan = g_pc_ip & mask;
+    g_lan_gw = gw_ip;
+    logf("[net] the Xbox takes this PC's LAN address %s/%d (router %s%s): consoles behind one router reach each other",
+         ip_str(g_guest_ip).c_str(), bits, ip_str(g_lan_gw).c_str(), named ? ", online_lan_ip" : "");
+}
+
 // Xbox Live names Insignia's public DNS is for. insignia.live (registration) is deliberately not one of them.
 bool xbox_dns_name(const std::string &name)
 {
@@ -851,6 +935,7 @@ void vnet_start()
     WSADATA wd;
     WSAStartup(MAKEWORD(2, 2), &wd);
     g_sock_event = WSACreateEvent();
+    choose_guest_address();
     std::string dns = g_cfg.online_dns_pc ? narrow(g_cfg.online_insigniadns)
                     : g_cfg.online_dns.empty() ? "46.101.64.175" : narrow(g_cfg.online_dns);
     in_addr a;
@@ -868,7 +953,7 @@ void vnet_start()
         DWORD rc = NotifyIpInterfaceChange(AF_INET, interface_changed, nullptr, FALSE, &g_ifc_notify);
         if (rc != NO_ERROR) logf("[net] NotifyIpInterfaceChange failed (%lu): the system DNS list is read at start only", rc);
     }
-    logf("[net] virtual network up: Xbox 10.0.2.15, gateway 10.0.2.2, DNS relay to %s (%s)", ip_str(g_dns_server).c_str(),
+    logf("[net] virtual network up: Xbox %s, gateway %s, DNS relay to %s (%s)", ip_str(g_guest_ip).c_str(), ip_str(g_lan_gw).c_str(), ip_str(g_dns_server).c_str(),
          g_cfg.online_dns_console ? "10.0.2.3 only; other servers as the console's settings name them"
          : g_dns_pc              ? "every DNS query, to InsigniaDNS"
                                  : "Xbox Live names to Insignia, others to the system DNS");

@@ -417,12 +417,17 @@ bool parse_args()
         g_game_from_default = true;
         std::wstring ini = g_cfg.port_dir + L"\\launcher.ini";
         wchar_t v[MAX_PATH] = L"";
+        const auto absolute = [](const std::wstring &p) {
+            return (p.size() > 1 && (p[1] == L':' || p[0] == L'\\')) ? p : g_cfg.port_dir + L"\\" + p;
+        };
         GetPrivateProfileStringW(L"launcher", g_stub->ini_key, L"", v, MAX_PATH, ini.c_str());
-        if (v[0] && GetFileAttributesW(v) != INVALID_FILE_ATTRIBUTES) target = v;
+        // the program's path, or (Dead or Alive) its game's folder, the program's file in it
+        const std::wstring installed = v[0] && g_stub->xbe ? absolute(v) + L"\\" + g_stub->xbe : std::wstring(v);
+        if (!installed.empty() && GetFileAttributesW(installed.c_str()) != INVALID_FILE_ATTRIBUTES) target = installed;
         if (g_cfg.hdd_dir.empty()) {
             v[0] = 0;
-            GetPrivateProfileStringW(L"launcher", L"hdd", L"", v, MAX_PATH, ini.c_str());
-            if (v[0]) g_cfg.hdd_dir = (v[1] == L':' || v[0] == L'\\') ? std::wstring(v) : g_cfg.port_dir + L"\\" + v;
+            GetPrivateProfileStringW(L"launcher", L"hdd", g_stub->hdd_default ? g_stub->hdd_default : L"", v, MAX_PATH, ini.c_str());
+            if (v[0]) g_cfg.hdd_dir = absolute(v);
         }
         for (size_t i = 0; i < g_stub->path_count && target.empty(); i++)
             if (GetFileAttributesW((g_cfg.port_dir + L"\\" + g_stub->paths[i]).c_str()) != INVALID_FILE_ATTRIBUTES)

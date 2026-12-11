@@ -108,6 +108,7 @@ add_library(blackrt SHARED
   src/games/ngb/hle_tables.cpp
   src/games/ninja_gaiden/aux_tables.cpp
   src/games/ninja_gaiden/programs.cpp
+  src/games/programs.cpp
   src/d3d/dispatch.cpp
   src/d3d/hooks_dump.cpp
   src/xdk/oldxdk.cpp

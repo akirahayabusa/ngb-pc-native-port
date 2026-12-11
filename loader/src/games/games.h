@@ -53,9 +53,18 @@ struct StubProgram {
     size_t path_count;
     std::string (*not_found)(const std::string &path, const std::string &err);
     std::string (*wrong_game)(const std::string &path); // found: another program's game
+    // Dead or Alive's: launcher.ini's value is the game's folder and this its program's file in it (Dead or Alive 1 and 2
+    // share one disc, game_dou: Doa1.xbe, DOA2.xbe); nullptr: the value is the program's own path (Ninja Gaiden's)
+    const wchar_t *xbe = nullptr;
+    const wchar_t *hdd_default = nullptr; // the saves' folder when launcher.ini has no hdd (beside the program if relative)
 };
-const StubProgram *stub_program(int id); // nullptr: no such program
+const StubProgram *stub_program(int id); // nullptr: no such program (games/programs.cpp: every game's)
 const StubProgram *stub_program_for_title(uint32_t title_id);
+struct StubPrograms {
+    const StubProgram *data;
+    size_t count;
+};
+StubPrograms ninja_gaiden_programs(); // games/ninja_gaiden/programs.cpp
 
 // The HLE tables (d3d/dispatch.h, docs/35 §5b): every game's groups registered, once (games/hle_tables.cpp)
 void register_game_hle();

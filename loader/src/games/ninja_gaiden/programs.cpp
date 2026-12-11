@@ -66,16 +66,4 @@ const StubProgram kPrograms[] = {
 
 } // namespace
 
-const StubProgram *stub_program(int id)
-{
-    for (const StubProgram &p : kPrograms)
-        if (p.id == id) return &p;
-    return nullptr;
-}
-
-const StubProgram *stub_program_for_title(uint32_t title_id)
-{
-    for (const StubProgram &p : kPrograms)
-        if (p.title_id && p.title_id == title_id) return &p;
-    return nullptr;
-}
+StubPrograms ninja_gaiden_programs() { return {kPrograms, std::size(kPrograms)}; }

@@ -224,7 +224,11 @@ ngb_game_program(doax 7 "Dead or Alive Xtreme Beach Volleyball" "Dead or Alive X
 add_custom_target(doa DEPENDS doa1 doa2 doa3 doax)
 
 # The launcher (project/docs/08): installs and starts the game, display / graphics card / controls / saves.
-add_executable(launcher WIN32 ../launcher/src/main.cpp ../launcher/src/strings.cpp ../launcher/src/install.cpp
+add_executable(launcher WIN32 ../launcher/src/main.cpp ../launcher/src/ui.cpp ../launcher/src/prefs.cpp ../launcher/src/game.cpp
+  ../launcher/src/online.cpp ../launcher/src/save_actions.cpp ../launcher/src/page_start.cpp ../launcher/src/page_install.cpp
+  ../launcher/src/page_display.cpp ../launcher/src/page_graphics.cpp ../launcher/src/page_controls.cpp
+  ../launcher/src/page_saves.cpp ../launcher/src/page_online.cpp ../launcher/src/page_about.cpp
+  ../launcher/src/strings.cpp ../launcher/src/install.cpp
   ../launcher/src/saves.cpp ../launcher/src/keys.cpp ../shared/keynames.cpp ../shared/sha256.cpp ../shared/hayabusa_ini.cpp
   ../launcher/src/launcher.rc)
 target_include_directories(launcher PRIVATE ../shared) # known_xbes.inc, padlayout.h, keynames: what the loader reads too

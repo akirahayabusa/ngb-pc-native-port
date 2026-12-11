@@ -1,0 +1,85 @@
+#include "app.h"
+
+namespace launcher {
+
+
+// --- the Saves page -----------------------------------------------------------------------------------------------
+
+// The Xbox hard disk the game uses (launcher.ini hdd, relative to the launcher's folder; default savedata beside it)
+std::wstring save_hdd()
+{
+    std::wstring h = ini_get(L"hdd", (g.dir + L"\\savedata").c_str());
+    if (h.size() < 2 || (h[1] != L':' && h[0] != L'\\')) h = g.dir + L"\\" + h;
+    return h;
+}
+std::wstring backup_root() { return g.dir + (ng04() ? L"\\savedata_backups_ng2004" : L"\\savedata_backups"); }
+bool game_running() { return FindWindowW(L"BlackLoaderWindow", nullptr) != nullptr; } // the game's window class (d3d/host.cpp)
+void open_folder(const std::wstring &dir) { ShellExecuteW(g.hwnd, L"open", dir.c_str(), nullptr, nullptr, SW_SHOWNORMAL); }
+
+void refresh_saves()
+{
+    g.slots = saves::slots(saves::our_root(save_hdd()));
+    g.same_number.clear(); // 2004 names its saves "SAVE GAME NO01": how it files them is not checked here
+    if (!ng04()) g.same_number = saves::same_number(g.slots);
+    g.dup_rows.clear();
+    for (auto &grp : g.same_number)
+        for (saves::Slot &sl : grp) {
+            sl.here = saves::signed_here(saves::our_root(save_hdd()), sl.folder); // a hint which one was copied in
+            if ((int)g.dup_rows.size() < kDupRowsMax) g.dup_rows.push_back(sl);
+        }
+    g.dup_pick = -1; // rows may have moved: a confirmation open for one is closed
+    if (g.ask == kAskRemoveDup) g.ask = 0;
+    g.backups = saves::backups(backup_root());
+    g.saves_read = true;
+}
+
+void saves_result(bool ok, const std::wstring &msg)
+{
+    g.save_status = msg;
+    g.save_status_bad = !ok;
+}
+
+// 0 back up now; kAskRestore / kAskImport / kAskExport once confirmed. What gets replaced is moved into a backup first.
+void saves_action(int what)
+{
+    if (game_running()) return saves_result(false, S(Str::GameRunning));
+    std::wstring ours = saves::our_root(save_hdd()), xr = saves::xrevive_root(ini_get(L"xrevive")), made, err;
+    bool ok = false;
+    Str done = Str::BackupDone;
+    if (what == 0) ok = saves::backup(ours, backup_root(), L"", &made, &err);
+    if (what == kAskRestore && g.restore_index >= 0 && g.restore_index < (int)g.backups.size())
+        ok = saves::replace(g.backups[g.restore_index].dir, ours, backup_root(), L"before-restore", &made, &err), done = Str::RestoreDone;
+    if (what == kAskImport) ok = saves::replace(xr, ours, backup_root(), L"before-import", &made, &err), done = Str::ImportDone;
+    if (what == kAskExport) ok = saves::replace(ours, xr, backup_root(), L"xrevive-before-export", &made, &err), done = Str::ExportDone;
+    if (what == kAskRemoveDup) { // one of the saves claiming a slot number: checked again on the disk, to the Recycle Bin
+        if (g.dup_pick < 0 || g.dup_pick >= (int)g.dup_rows.size()) return refresh_saves();
+        const saves::Slot rm = g.dup_rows[g.dup_pick];
+        bool changed = false;
+        ok = saves::remove_duplicate(ours, rm.folder, rm.name, &err, &changed);
+        wchar_t r[1024];
+        if (ok) swprintf(r, 1024, S(Str::RemoveDupDone), rm.name.c_str(), rm.folder.c_str());
+        else if (changed) swprintf(r, 1024, S(Str::RemoveDupChanged), err.c_str());
+        else swprintf(r, 1024, S(Str::SavesFailed), err.c_str());
+        saves_result(ok, r);
+        refresh_saves();
+        return;
+    }
+    if (what == kAskResign) {
+        int n = 0;
+        ok = saves::resign(ours, backup_root(), &n, &made, &err);
+        wchar_t r[1024];
+        if (ok && n) swprintf(r, 1024, S(Str::ResignDone), n, made.c_str());
+        else if (ok) wcscpy_s(r, S(Str::ResignNone));
+        else swprintf(r, 1024, S(Str::SavesFailed), err.c_str());
+        saves_result(ok, r);
+        refresh_saves();
+        return;
+    }
+    wchar_t b[1024];
+    swprintf(b, 1024, S(ok ? (made.empty() && done != Str::BackupDone ? Str::SavesDoneNoneMoved : done) : Str::SavesFailed),
+             ok ? made.c_str() : err.c_str());
+    saves_result(ok, b);
+    refresh_saves();
+}
+
+} // namespace launcher

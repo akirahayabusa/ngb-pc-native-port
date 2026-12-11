@@ -1,0 +1,393 @@
+#include "app.h"
+
+namespace launcher {
+
+// The picture shapes (hayabusa.ini widescreen + aspect): 16:9, 16:10, 21:9 (the game program widens its projection and
+// keeps the HUD and menus 16:9: loader ngb_aspect.cpp, d3d/draw.cpp scale_rhw), 4:3 (widescreen = 0), and the
+// monitor's own shape (init_monitor_aspect): an ultrawide is seldom exactly 21:9 (5120x2160 and 2560x1080 are 64:27,
+// 3440x1440 43:18, 3840x1600 12:5), and at 21:9 one showed thin black bars at its sides (the user, 2026-10-24)
+// 5-7: the common ultrawides by name, whatever this PC's monitor (a player at 5120x2160 saw only 64:27 under "Match
+// the monitor" and took 3440x1440 and 3840x1600 for unsupported, 2026-10-24)
+int kAspects[8][2] = {{16, 9}, {16, 10}, {21, 9}, {4, 3}, {16, 9}, {64, 27}, {43, 18}, {12, 5}};
+bool g_monitor_aspect_ok; // within the shapes the game program takes (loader settings.cpp: 1.5:1 to 2.5:1)
+int g_monitor_w, g_monitor_h;
+// The window sizes offered (client area) for each shape; 0 x 0 = auto (the largest that fits the screen). The
+// monitor's shape: half, two thirds, three quarters and all of the monitor's height (init_monitor_aspect).
+// 21:9 had 2560x1080 and 3440x1440, which are 64:27 and 43:18: the picture had bars inside such a window.
+int kWins[kAspectCount][5][2] = {{{0, 0}, {1280, 720}, {1600, 900}, {1920, 1080}, {2560, 1440}},
+                                 {{0, 0}, {1280, 800}, {1440, 900}, {1680, 1050}, {1920, 1200}},
+                                 {{0, 0}, {1680, 720}, {2240, 960}, {2520, 1080}, {3360, 1440}},
+                                 {{0, 0}, {960, 720}, {1280, 960}, {1440, 1080}, {1920, 1440}},
+                                 {{0, 0}, {1280, 720}, {1600, 900}, {1920, 1080}, {2560, 1440}},
+                                 {{0, 0}, {1280, 540}, {1920, 810}, {2560, 1080}, {5120, 2160}},
+                                 {{0, 0}, {1290, 540}, {1720, 720}, {2580, 1080}, {3440, 1440}},
+                                 {{0, 0}, {1920, 800}, {2400, 1000}, {2880, 1200}, {3840, 1600}}};
+int g_pending_gpu = -1;                                                // a graphics card preference not saved yet
+std::wstring render_size(double scale, int aspect)
+{
+    // the 720x480 buffer widened to the shape: x 0.75 x aw / ah (16:9: 4/3, 4:3: 1; loader setup_render_scale)
+    double k = 0.75 * kAspects[aspect][0] / kAspects[aspect][1];
+    int w = (int)std::lround(std::min(720.0 * scale * k, 8192.0)), h = (int)std::lround(480.0 * scale);
+    return std::to_wstring(w) + L"\u00D7" + std::to_wstring(h);
+}
+std::wstring aspect_name(int aspect) { return std::to_wstring(kAspects[aspect][0]) + L":" + std::to_wstring(kAspects[aspect][1]); }
+int help_id(Str label)
+{
+    for (int i = 0; i < kSettingHelpCount; i++)
+        if (kSettingHelp[i].label == label) return kHitHelpSet + i;
+    return 0;
+}
+
+// The primary monitor's shape in pixels (not scaled by DPI), as the nearest W:H with H up to 64: the game program
+// steps the window in whole multiples of H (loader d3d/host.cpp open_window), so 1366x768 is 16:9, not 683:384
+// (8:5 is named 16:10, as the list's own row)
+void init_monitor_aspect(int test_w, int test_h) // test_w x test_h: --monitor (with --snap)
+{
+    DEVMODEW dm = {};
+    dm.dmSize = sizeof dm;
+    if (test_w > 0 && test_h > 0) dm.dmPelsWidth = test_w, dm.dmPelsHeight = test_h;
+    else if (!EnumDisplaySettingsW(nullptr, ENUM_CURRENT_SETTINGS, &dm)) return;
+    if (!dm.dmPelsWidth || !dm.dmPelsHeight) return;
+    g_monitor_w = (int)dm.dmPelsWidth;
+    g_monitor_h = (int)dm.dmPelsHeight;
+    double r = (double)g_monitor_w / g_monitor_h, best = 1e9;
+    for (int h = 1; h <= 64; h++) {
+        int w = (int)std::lround(r * h);
+        if (fabs((double)w / h - r) < best - 1e-9) best = fabs((double)w / h - r), kAspects[kAspectMonitor][0] = w, kAspects[kAspectMonitor][1] = h;
+    }
+    if (kAspects[kAspectMonitor][0] == 8 && kAspects[kAspectMonitor][1] == 5) kAspects[kAspectMonitor][0] = 16, kAspects[kAspectMonitor][1] = 10;
+    int aw = kAspects[kAspectMonitor][0], ah = kAspects[kAspectMonitor][1];
+    g_monitor_aspect_ok = aw * 10 >= ah * 15 && aw * 10 <= ah * 25;
+    const int parts[4][2] = {{1, 2}, {2, 3}, {3, 4}, {1, 1}};
+    for (int i = 0; i < 4; i++) {
+        int h = std::max(1, (int)std::lround((double)g_monitor_h * parts[i][0] / parts[i][1] / ah)) * ah;
+        kWins[kAspectMonitor][i + 1][0] = h / ah * aw;
+        kWins[kAspectMonitor][i + 1][1] = h;
+    }
+}
+float slider_value(int id)
+{
+    if (g.drag == id) return g.drag_value;
+    std::string v = game_ini(id == kHitGain ? "gain" : "gamma");
+    return v.empty() ? 1.0f : (float)atof(v.c_str());
+}
+
+std::wstring ini_get(const wchar_t *key, const wchar_t *def)
+{
+    wchar_t buf[1024];
+    GetPrivateProfileStringW(L"launcher", key, def, buf, 1024, g.ini.c_str());
+    return buf;
+}
+
+void ini_set(const wchar_t *key, const std::wstring &v) { WritePrivateProfileStringW(L"launcher", key, v.c_str(), g.ini.c_str()); }
+
+bool ng04() { return g.module == 1; } // the Ninja Gaiden 2004 module
+std::wstring game_exe_of(int module) { return g.dir + L"\\" + kGameExeNames[module ? 1 : 0]; }
+std::wstring game_exe() { return game_exe_of(ng04() ? 1 : 0); } // the selected game's
+
+// The default game folder: game next to the launcher (the release layout; the game program looks there too when
+// double-clicked). 0.1.0 used game\x21: a launcher.ini from then keeps its path.
+// launcher.ini's key for the game's default.xbe, and its default folder: each game its own (2004: game_ng04)
+const wchar_t *game_key() { return ng04() ? L"game_ng04" : L"game"; }
+std::wstring default_game_folder() { return g.dir + (ng04() ? L"\\game_ng04" : L"\\game"); }
+
+bool exists(const std::wstring &p) { return GetFileAttributesW(p.c_str()) != INVALID_FILE_ATTRIBUTES; }
+
+// hayabusa.ini next to the game programs: the shown game's section and the keys every game shares (shared/hayabusa_ini.h)
+// The settings pages change these, not the files: hayabusa.ini and the graphics card preference are written only when
+// the player saves (the user, 2026-10-22). game_ini / gpu_preference give the page's value (changed or saved).
+const char *ini_section() { return ng04() ? "ng04" : "black"; } // the shown game's section
+// A key's changes are kept by section, so switching the game shown keeps each game's own (the global keys under "")
+std::string pending_section(const char *key) { return hini::is_global(key) ? "" : ini_section(); }
+bool unsaved()
+{
+    for (const auto &s : g_pending)
+        if (!s.second.empty()) return true;
+    return g_pending_gpu >= 0;
+}
+
+// The gold line under an installed game: which supported build the check found
+Str checked_text(install::Edition e)
+{
+    static const struct {
+        install::Edition edition;
+        Str text;
+    } kChecked[] = {{install::Edition::X21, Str::GameChecked},           {install::Edition::X21Jp, Str::GameCheckedJp},
+                    {install::Edition::BasicX2, Str::GameCheckedBasic},  {install::Edition::Us, Str::GameCheckedUs},
+                    {install::Edition::JapanKorea, Str::GameCheckedJk}, {install::Edition::Europe, Str::GameCheckedEu},
+                    {install::Edition::Ng04, Str::GameCheckedNg04},     {install::Edition::Ng04Europe, Str::GameCheckedNg04Eu},
+                    {install::Edition::Ng04JpDemo, Str::GameCheckedNg04JpDemo}};
+    for (const auto &c : kChecked)
+        if (c.edition == e) return c.text;
+    return Str::GameChecked;
+}
+
+std::wstring settings_path() { return g.dir + L"\\" + kSettingsFile; }
+
+// hayabusa.ini as saved, for the shown game
+std::string game_ini_saved(const char *key)
+{
+    hini::File f;
+    hini::load(settings_path(), &f);
+    return hini::get(f, ini_section(), key);
+}
+
+std::string game_ini(const char *key)
+{
+    const auto s = g_pending.find(pending_section(key));
+    if (s != g_pending.end()) {
+        const auto it = s->second.find(key);
+        if (it != s->second.end()) return it->second;
+    }
+    return game_ini_saved(key);
+}
+
+// Sets key = value in hayabusa.ini for a game (its section; a global key in the head), keeping every other line (the
+// game writes the file on exit too)
+void game_ini_write_in(const char *section, const char *key, const std::string &value)
+{
+    hini::File f;
+    if (!hini::load(settings_path(), &f)) f.head = hini::new_head();
+    hini::set_line(f, section, key, std::string(key) + " = " + value);
+    hini::save(settings_path(), f);
+}
+void game_ini_write(const char *key, const std::string &value) { game_ini_write_in(ini_section(), key, value); }
+
+// A change on a settings page: kept until saved (no change when it is the saved value)
+void game_ini_set(const char *key, const std::string &value)
+{
+    auto &pending = g_pending[pending_section(key)];
+    if (value == game_ini_saved(key)) pending.erase(key);
+    else pending[key] = value;
+}
+// A setting written at once (the Start page's): no change of it left to save
+void forget_pending(const char *key) { g_pending[pending_section(key)].erase(key); }
+
+void write_gpu_preference(int v) // 2 high performance, 1 power saving, 0 let Windows decide
+{
+    HKEY k;
+    if (RegCreateKeyExW(HKEY_CURRENT_USER, L"Software\\Microsoft\\DirectX\\UserGpuPreferences", 0, nullptr, 0, KEY_SET_VALUE,
+                        nullptr, &k, nullptr))
+        return;
+    wchar_t s[32];
+    swprintf(s, 32, L"GpuPreference=%d;", v);
+    for (int m = 0; m < 2; m++) // one setting for both games' programs
+        RegSetValueExW(k, game_exe_of(m).c_str(), 0, REG_SZ, (const BYTE *)s, (DWORD)((wcslen(s) + 1) * sizeof(wchar_t)));
+    RegCloseKey(k);
+}
+
+// Updating from a release with the one "Ninja Gaiden Black Any.exe": a graphics preference set for it (in this
+// folder) is copied to the new programs that have none, so the player's choice is kept (else the game's first run
+// would set "high performance"). Run at each start; it only writes where a new program has nothing.
+void carry_over_gpu_preference()
+{
+    HKEY k;
+    if (RegOpenKeyExW(HKEY_CURRENT_USER, L"Software\\Microsoft\\DirectX\\UserGpuPreferences", 0, KEY_QUERY_VALUE | KEY_SET_VALUE, &k))
+        return;
+    wchar_t old[64] = L"";
+    DWORD size = sizeof old - sizeof(wchar_t), type;
+    if (!RegQueryValueExW(k, (g.dir + L"\\Ninja Gaiden Black Any.exe").c_str(), nullptr, &type, (BYTE *)old, &size) && type == REG_SZ)
+        for (int m = 0; m < 2; m++) {
+            wchar_t cur[64];
+            DWORD n = sizeof cur;
+            if (RegQueryValueExW(k, game_exe_of(m).c_str(), nullptr, nullptr, (BYTE *)cur, &n) == ERROR_FILE_NOT_FOUND)
+                RegSetValueExW(k, game_exe_of(m).c_str(), 0, REG_SZ, (const BYTE *)old, (DWORD)((wcslen(old) + 1) * sizeof(wchar_t)));
+        }
+    RegCloseKey(k);
+}
+
+// Windows' per-program graphics preference for the game (the game sets "high performance" on its first run): the
+// selected game's program, else the other's (set when only that one has run)
+int gpu_preference_saved()
+{
+    HKEY k;
+    if (RegOpenKeyExW(HKEY_CURRENT_USER, L"Software\\Microsoft\\DirectX\\UserGpuPreferences", 0, KEY_QUERY_VALUE, &k)) return -1;
+    int pref = -1;
+    for (int m : {ng04() ? 1 : 0, ng04() ? 0 : 1}) {
+        wchar_t v[64] = L"";
+        DWORD size = sizeof v - sizeof(wchar_t), type;
+        if (RegQueryValueExW(k, game_exe_of(m).c_str(), nullptr, &type, (BYTE *)v, &size)) continue;
+        const wchar_t *p = wcsstr(v, L"GpuPreference=");
+        if (p) {
+            pref = _wtoi(p + 14);
+            break;
+        }
+    }
+    RegCloseKey(k);
+    return pref;
+}
+
+int gpu_preference() { return g_pending_gpu >= 0 ? g_pending_gpu : gpu_preference_saved(); }
+void set_gpu_preference(int v) { g_pending_gpu = v == gpu_preference_saved() ? -1 : v; }
+
+// Save: the settings pages' changes into hayabusa.ini and Windows' preference; discard: forget them
+void save_settings()
+{
+    for (const auto &s : g_pending) // every game's changes (a global key's section is "": set_line puts it in the head)
+        for (const auto &kv : s.second) game_ini_write_in(s.first.empty() ? ini_section() : s.first.c_str(), kv.first.c_str(), kv.second);
+    g_pending.clear();
+    if (g_pending_gpu >= 0) write_gpu_preference(g_pending_gpu);
+    g_pending_gpu = -1;
+}
+void discard_settings()
+{
+    g_pending.clear();
+    g_pending_gpu = -1;
+}
+const std::vector<GpuChoice> &gpu_choices()
+{
+    static std::vector<GpuChoice> v;
+    static bool done;
+    if (done) return v;
+    done = true;
+    IDXGIFactory6 *f6 = nullptr;
+    IDXGIFactory1 *f = nullptr;
+    std::wstring name[3];
+    LUID luid[3] = {};
+    if (SUCCEEDED(CreateDXGIFactory1(IID_PPV_ARGS(&f))) && SUCCEEDED(f->QueryInterface(IID_PPV_ARGS(&f6)))) {
+        const DXGI_GPU_PREFERENCE prefs[3] = {DXGI_GPU_PREFERENCE_HIGH_PERFORMANCE, DXGI_GPU_PREFERENCE_MINIMUM_POWER,
+                                              DXGI_GPU_PREFERENCE_UNSPECIFIED};
+        for (int i = 0; i < 3; i++) {
+            IDXGIAdapter1 *a = nullptr;
+            DXGI_ADAPTER_DESC1 d;
+            if (SUCCEEDED(f6->EnumAdapterByGpuPreference(0, prefs[i], IID_PPV_ARGS(&a))) && SUCCEEDED(a->GetDesc1(&d))) {
+                name[i] = d.Description;
+                luid[i] = d.AdapterLuid;
+            }
+            release(a);
+        }
+    }
+    release(f6);
+    release(f);
+    if (!name[0].empty()) v.push_back({name[0], 2});
+    if (!name[1].empty() && (luid[1].LowPart != luid[0].LowPart || luid[1].HighPart != luid[0].HighPart))
+        v.push_back({name[1], 1});
+    v.push_back({name[2], 0});
+    return v;
+}
+
+// The choice in effect: not set yet is high performance (the game sets that on its first run)
+int gpu_choice_index(bool saved)
+{
+    const std::vector<GpuChoice> &v = gpu_choices();
+    int pref = saved ? gpu_preference_saved() : gpu_preference();
+    if (pref < 0) pref = 2;
+    for (size_t i = 0; i < v.size(); i++)
+        if (v[i].pref == pref) return (int)i;
+    return 0; // power saving with a single card: that card
+}
+
+// "Let Windows decide · Intel ..." / the card's name
+std::wstring gpu_label(const GpuChoice &ch)
+{
+    if (ch.pref) return ch.name;
+    return std::wstring(S(Str::GpuWindows)) + (ch.name.empty() ? L"" : L"  \x00B7  " + ch.name);
+}
+
+// The pick of an On / Off pair (segmented): option 0 writes key = 1, option 1 key = 0 (kept until Save)
+std::function<void(int)> on_off(const char *key)
+{
+    return [key](int i) { game_ini_set(key, i == 0 ? "1" : "0"); };
+}
+
+// --- the Controls page ---------------------------------------------------------------------------------------------
+
+// The key in a slot (the page's value: changed or saved; no kb_ line = the game program's default layout)
+uint16_t kb_key(int input, int slot)
+{
+    std::string v = game_ini((std::string("kb_") + padlayout::kIni[input]).c_str());
+    if (v.empty()) return padlayout::kDefaults[input][slot];
+    size_t comma = v.find(',');
+    return keynames::from_ini(slot == 0 ? v.substr(0, comma) : comma == std::string::npos ? "" : v.substr(comma + 1));
+}
+
+void kb_write(int input, uint16_t k0, uint16_t k1)
+{
+    if (!k0) k0 = k1, k1 = 0;
+    std::string v = k0 ? keynames::ini_name(k0) : "none";
+    if (k1) v += "," + keynames::ini_name(k1);
+    game_ini_set((std::string("kb_") + padlayout::kIni[input]).c_str(), v);
+}
+
+// A key into a slot (0: clear it); taken from wherever else it was, so one key means one input
+void kb_set(int input, int slot, uint16_t k)
+{
+    for (int i = 0; k && i < padlayout::kInputs; i++)
+        for (int s = 0; s < 2; s++)
+            if ((i != input || s != slot) && kb_key(i, s) == k) kb_write(i, s ? kb_key(i, 0) : 0, s ? 0 : kb_key(i, 1));
+    uint16_t a = kb_key(input, 0), b = kb_key(input, 1);
+    if (slot == 0) a = k;
+    else b = k;
+    kb_write(input, a, b);
+}
+
+// The PC pad button a game button comes from (padmap_<button>; its own by default)
+int pad_source(int button)
+{
+    std::string v = game_ini((std::string("padmap_") + padlayout::kIni[button]).c_str());
+    for (int b = 0; b < padlayout::kButtons; b++)
+        if (v == padlayout::kIni[b]) return b;
+    return button;
+}
+
+// The shape chosen: 0 16:9, 1 16:10, 2 21:9, 3 4:3, 4 the monitor's, 5 64:27, 6 43:18, 7 12:5 (hayabusa.ini widescreen,
+// aspect); a named shape before the monitor's when they are the same
+int aspect_index(bool saved)
+{
+    std::string wide = saved ? game_ini_saved("widescreen") : game_ini("widescreen");
+    std::string a = saved ? game_ini_saved("aspect") : game_ini("aspect");
+    if (wide == "0") return 3;
+    if (a == "16:10") return 1;
+    if (a == "21:9") return 2;
+    for (int i = 5; i < kAspectCount; i++)
+        if (a == std::to_string(kAspects[i][0]) + ":" + std::to_string(kAspects[i][1])) return i;
+    if (a != "16:9" && a == std::to_string(kAspects[kAspectMonitor][0]) + ":" + std::to_string(kAspects[kAspectMonitor][1]))
+        return kAspectMonitor;
+    return 0;
+}
+
+// "Restore defaults" on a settings page: that page's settings only, back to what the game uses with no hayabusa.ini
+// (loader common.h Config) and, for the graphics card, what the game sets on its first run (high performance)
+void reset_page(Page p)
+{
+    if (p == kDisplay) {
+        game_ini_set("fullscreen", "0");
+        game_ini_set("fullscreen_kind", "1"); // from a window Alt+Enter goes borderless first, as with no hayabusa.ini
+        game_ini_set("widescreen", "1");
+        game_ini_set("aspect", "16:9");
+        game_ini_set("window", "auto");
+        game_ini_set("fullscreen_res", "screen");
+        game_ini_set("gain", "1.00");
+        game_ini_set("gamma", "1.00");
+        game_ini_set("language", "1");
+        game_ini_set("audio_mode", "stereo");
+        game_ini_set("audio_ac3", "0");
+        game_ini_set("audio_dts", "0");
+    } else if (p == kGraphics) {
+        game_ini_set("render", "scale");
+        game_ini_set("render_factor", "1.00");
+        game_ini_set("scale", "3");
+        game_ini_set("shadow", "4");
+        game_ini_set("shadowsoft", "1");
+        game_ini_set("aniso", "1");
+        game_ini_set("aa", "1");
+        game_ini_set("msaa", "0");
+        game_ini_set("vsync", "0");
+        game_ini_set("seamfill", "0");
+        game_ini_set("compile_budget", "-1");
+        game_ini_set("low_latency_present", "0");
+        game_ini_set("exclusive_60hz", "1");
+        game_ini_set("move_flash", "1");
+        game_ini_set("effectsnative", "0");
+        game_ini_set("perfhud", "0");
+        set_gpu_preference(2);
+    } else if (p == kControls) {
+        for (int i = 0; i < padlayout::kInputs; i++) kb_write(i, padlayout::kDefaults[i][0], padlayout::kDefaults[i][1]);
+        for (int b = 0; b < padlayout::kButtons; b++) game_ini_set((std::string("padmap_") + padlayout::kIni[b]).c_str(), padlayout::kIni[b]);
+    } else if (p == kOnline) { // the chosen files stay
+        game_ini_set("online", "0");
+        game_ini_set("online_dns_mode", "insignia");
+    }
+}
+
+} // namespace launcher

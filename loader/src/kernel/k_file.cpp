@@ -138,6 +138,20 @@ NTSTATUS resolve(HANDLE root, const XANSI_STRING *name, Resolved &r)
     // "$c\<id>\\ContentMeta.xbx", r757); Windows would call the path invalid
     rest.erase(std::unique(rest.begin(), rest.end(), [](char a, char b) { return a == '\\' && b == '\\'; }), rest.end());
     r.host_nt = L"\\??\\" + best->host + widen(rest);
+    // The running game's own rule for its disc files (games.h disc_file): another file of the folder, or none
+    if (best->partition == -1 && !rest.empty() && g_game_hooks.disc_file) {
+        const size_t slash = rest.rfind('\\'); // rest starts with one
+        std::wstring other;
+        switch (g_game_hooks.disc_file(lower(rest.substr(slash + 1)), best->host + widen(rest.substr(0, slash)), other)) {
+        case DiscFile::Same: break;
+        case DiscFile::Missing: return XSTATUS_OBJECT_NAME_NOT_FOUND;
+        case DiscFile::Other:
+            r.host_nt = L"\\??\\" + best->host + widen(rest.substr(0, slash + 1)) + other;
+            static std::set<std::string> told;
+            if (told.insert(rest).second) logf("files: %s is %ls (the game's own rule)", rest.c_str(), other.c_str());
+            break;
+        }
+    }
     // --game-override, then the port's rebuilt menus: a file of the same relative path there replaces the game's
     if (best->partition == -1 && !rest.empty())
         for (const std::wstring *root : {&g_cfg.game_override, &g_cfg.menu_cache}) {
@@ -288,16 +302,6 @@ NTSTATUS open_common(const char *what, HANDLE *FileHandle, ACCESS_MASK access, X
                  run > 20 ? " (the same failure again; only every 10000th logged)" : "");
         complete(iosb, s, 0, nullptr);
         return s;
-    }
-    // A disc file the running game opens another one of the same folder for (games.h disc_file_for)
-    if (g_game_hooks.disc_file_for && r.mount->readonly) {
-        std::string lp = lower(r.rest);
-        size_t slash = lp.rfind('\\');
-        std::wstring other = g_game_hooks.disc_file_for(slash == std::string::npos ? lp : lp.substr(slash + 1));
-        if (!other.empty()) {
-            r.host_nt = r.host_nt.substr(0, r.host_nt.rfind(L'\\') + 1) + other;
-            logf("[k] %s('%s') -> %ls (the game's own choice)", what, req.c_str(), other.c_str());
-        }
     }
     ACCESS_MASK a = access;
     uint32_t d = disp, o = opts & ~OPT_NO_INTERMEDIATE_BUFFERING, sh = share;
@@ -697,6 +701,21 @@ NTSTATUS __stdcall NtQueryDirectoryFile(HANDLE FileHandle, HANDLE Event, void *A
         return XSTATUS_INVALID_PARAMETER;
     }
     if (ApcRoutine) KNOTE_ONCE("NtQueryDirectoryFile with an APC routine: completed synchronously, APC not queued");
+    // FindFirstFile of one disc file: the running game's own rule for it (games.h disc_file), as when it is opened
+    HandleInfo dir;
+    if (g_game_hooks.disc_file && !mask.empty() && handle_info(FileHandle, dir) && dir.mount && dir.mount->partition == -1) {
+        std::wstring other;
+        std::string rest = dir.xbox_path.substr(std::min(dir.xbox_path.size(), dir.mount->device.size()));
+        switch (g_game_hooks.disc_file(lower(mask), dir.mount->host + widen(rest), other)) {
+        case DiscFile::Same: break;
+        case DiscFile::Missing: {
+            const NTSTATUS no_such_file = (NTSTATUS)0xC000000F;
+            complete(IoStatusBlock, no_such_file, 0, Event);
+            return no_such_file;
+        }
+        case DiscFile::Other: mask = narrow(other); break;
+        }
+    }
     std::wstring wmask = ansi_to_wide(mask.data(), mask.size());
     host::UNICODE_STRING us{(USHORT)(wmask.size() * 2), (USHORT)(wmask.size() * 2), wmask.data()};
     alignas(8) uint8_t buf[sizeof(FILE_ID_BOTH_DIR_INFO) + 1024];
@@ -792,6 +811,23 @@ NTSTATUS __stdcall NtDeviceIoControlFile(HANDLE FileHandle, HANDLE Event, void *
             out[26] = 1;                          // RecognizedPartition
             s = XSTATUS_SUCCESS;
             info = 32;
+        }
+    }
+    // The disc drive, which is the game folder: IOCTL_SCSI_PASS_THROUGH_DIRECT with MODE SENSE (10) of page 0x3E, the Xbox
+    // drive's own. XapiInitProcess asks it in a program allowed on disc only (Dead or Alive Xtreme Beach Volleyball, 0x1863FB)
+    // and goes to the dashboard without an answer. Request: +8 data in, +12 length, +20 buffer, +28 command.
+    if (known && part < 0 && IoControlCode == 0x4D014 && InputBufferLength >= 0x2C && lower(hi.xbox_path).find("cdrom0") != std::string::npos) {
+        const uint8_t *in = (const uint8_t *)InputBuffer;
+        const uint32_t len = *(const uint32_t *)(in + 12);
+        uint8_t *data = *(uint8_t *const *)(in + 20);
+        if (in[8] == 1 && in[28] == 0x5A && (in[30] & 0x3F) == 0x3E && len >= 0x1C && data) {
+            memset(data, 0, len);
+            data[1] = 0x1A; // what follows, after an 8-byte header
+            data[8] = 0x3E, data[9] = 0x12;
+            data[10] = 1; // the game partition is selected
+            data[11] = 1; // an Xbox game disc
+            data[12] = 1; // it is authenticated
+            s = XSTATUS_SUCCESS;
         }
     }
     logf("[k] NtDeviceIoControlFile('%s', ioctl 0x%x, in %p/%u, out %p/%u) -> 0x%08x%s", known ? hi.xbox_path.c_str() : "?",

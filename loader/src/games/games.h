@@ -42,6 +42,21 @@ bool game_option(const char *name, std::wstring &value);
 void game_option_set(const char *name, const std::wstring &value);
 
 // BLACK (games/black/): its patches (timing, mouse look, auto-aim, FOV, front end, PC SETTINGS, 60 fps) and hooks
+// The release's programs (the stub's NGB_GAME, loader/stub/stub.c): which game one started without a game on the
+// command line looks for, and what it tells the player when it finds none or another program's (games/<game>/programs.cpp)
+struct StubProgram {
+    int id;                    // NGB_GAME; 0: the program for any game (its own messages, no game refused)
+    const char *exe;           // its file name, for the log
+    uint32_t title_id;         // its game's; 0: any
+    const wchar_t *ini_key;    // launcher.ini [launcher]'s key for the installed game's program
+    const wchar_t *const *paths; // else these beside the program, the first one if none is there
+    size_t path_count;
+    std::string (*not_found)(const std::string &path, const std::string &err);
+    std::string (*wrong_game)(const std::string &path); // found: another program's game
+};
+const StubProgram *stub_program(int id); // nullptr: no such program
+const StubProgram *stub_program_for_title(uint32_t title_id);
+
 // The HLE tables (d3d/dispatch.h, docs/35 §5b): every game's groups registered, once (games/hle_tables.cpp)
 void register_game_hle();
 void register_black_hle();            // games/black/hle_tables.cpp

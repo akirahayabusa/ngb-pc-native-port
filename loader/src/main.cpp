@@ -140,14 +140,10 @@ void usage()
     else if (!g_cfg.background) MessageBoxW(nullptr, widen(kUsage).c_str(), L"BLACK - command-line options", MB_OK);
 }
 
-// The game this program is for (the stub's NGB_GAME, BlackMainFor): Ninja Gaiden Black.exe 1, Ninja Gaiden.exe 2;
-// 0 = either (BlackMain: the old "Ninja Gaiden Black Any.exe", still working when it is left in a folder after an
-// update). It only decides the game started without one on the command line, and what the messages say.
-enum StubGame { kStubAny = 0, kStubBlack = 1, kStubNg04 = 2 };
-int g_stub_game = kStubAny;
+// The program this is (the stub's NGB_GAME, BlackMainFor; games.h StubProgram; BlackMain: 0, any game). It only decides the
+// game started without one on the command line, and what the messages say.
+const StubProgram *g_stub = nullptr;
 bool g_game_from_default; // no game on the command line: found beside the program (launcher.ini, game folders)
-constexpr uint32_t kTitleBlack = 0x5443000D, kTitleNg04 = 0x54430003;
-const char *kLauncherName = "Ninja Gaiden Black&2004 PC Launcher.exe";
 
 // Command-line flags that set a black.ini setting for this run: each becomes the file's line "key = value", read by the
 // same code as the file (settings.cpp kSettings) after it, so the file does not override it and settings_save does not
@@ -414,29 +410,24 @@ bool parse_args()
     std::wstring exe_path(exe, n);
     g_cfg.port_dir = exe_path.substr(0, exe_path.find_last_of(L"\\/"));
     // No game given (the program double-clicked rather than started by the launcher, which failed: the user's
-    // friend, 2026-10-22): the game the launcher installed (launcher.ini beside the program: game, and hdd for the
-    // saves), else game\default.xbe (the release layout), else game\x21\default.xbe (run.bat's and 0.1.0's).
-    // Ninja Gaiden.exe (2004) looks for the 2004 game the launcher installed instead: launcher.ini's game_ng04, else
-    // game_ng04\default.xbe (the launcher's default folder for it). The other game found there is refused at load.
+    // friend, 2026-10-22): the game the launcher installed (launcher.ini beside the program: the program's key, and hdd
+    // for the saves), else the program's own paths beside it (games/<game>/programs.cpp). Another program's game found
+    // there is refused at load.
     if (target.empty()) {
         g_game_from_default = true;
-        const bool ng04 = g_stub_game == kStubNg04;
         std::wstring ini = g_cfg.port_dir + L"\\launcher.ini";
         wchar_t v[MAX_PATH] = L"";
-        GetPrivateProfileStringW(L"launcher", ng04 ? L"game_ng04" : L"game", L"", v, MAX_PATH, ini.c_str());
+        GetPrivateProfileStringW(L"launcher", g_stub->ini_key, L"", v, MAX_PATH, ini.c_str());
         if (v[0] && GetFileAttributesW(v) != INVALID_FILE_ATTRIBUTES) target = v;
         if (g_cfg.hdd_dir.empty()) {
             v[0] = 0;
             GetPrivateProfileStringW(L"launcher", L"hdd", L"", v, MAX_PATH, ini.c_str());
             if (v[0]) g_cfg.hdd_dir = (v[1] == L':' || v[0] == L'\\') ? std::wstring(v) : g_cfg.port_dir + L"\\" + v;
         }
-        static const wchar_t *const kBlackDirs[] = {L"game\\default.xbe", L"game\\x21\\default.xbe"};
-        static const wchar_t *const kNg04Dirs[] = {L"game_ng04\\default.xbe"};
-        for (const wchar_t *rel : ng04 ? std::vector<const wchar_t *>(std::begin(kNg04Dirs), std::end(kNg04Dirs))
-                                       : std::vector<const wchar_t *>(std::begin(kBlackDirs), std::end(kBlackDirs)))
-            if (target.empty() && GetFileAttributesW((g_cfg.port_dir + L"\\" + rel).c_str()) != INVALID_FILE_ATTRIBUTES)
-                target = g_cfg.port_dir + L"\\" + rel;
-        if (target.empty()) target = ng04 ? L"game_ng04\\default.xbe" : L"game\\default.xbe";
+        for (size_t i = 0; i < g_stub->path_count && target.empty(); i++)
+            if (GetFileAttributesW((g_cfg.port_dir + L"\\" + g_stub->paths[i]).c_str()) != INVALID_FILE_ATTRIBUTES)
+                target = g_cfg.port_dir + L"\\" + g_stub->paths[i];
+        if (target.empty()) target = g_stub->paths[0];
     }
     // Started from a shortcut or another folder: if a relative game path is not found here, look for it
     // from black.exe's own folder upwards (port -> the folder with game; work\run -> work -> project root) and make
@@ -728,45 +719,21 @@ int run(void *reserve, unsigned reserve_size)
         // resolved against the current folder, which a shortcut or a command prompt may have set elsewhere)
         const bool relative = !(g_cfg.xbe_path.size() >= 2 && (g_cfg.xbe_path[1] == L':' || g_cfg.xbe_path[0] == L'\\'));
         if (g_game_from_default && relative) wcscpy_s(full, (g_cfg.port_dir + L"\\" + g_cfg.xbe_path).c_str());
-        const bool ng04 = g_stub_game == kStubNg04;
-        const std::string launcher = kLauncherName;
-        if (ng04)
-            startup_error("找不到《忍者龙剑传》（2004）。请打开启动器（" + launcher + "），在左上角切到「2004」，在「安装」页安装游戏。\n\n"
-                          "Ninja Gaiden (2004) was not found (" + narrow(full) + ": " + err + ").\n\n"
-                          "Open the launcher (" + launcher + "), choose 2004 at the top left and install the game on the "
-                          "Install page, or give the folder with the game's files on the command line.");
-        else
-            startup_error("找不到游戏。请打开启动器（" + launcher + "），在「安装」页安装游戏" +
-                          std::string(g_stub_game == kStubBlack ? "（黑之章；玩 2004 请用 Ninja Gaiden.exe）" : "") + "。\n\n"
-                          "The game was not found (" + narrow(full) + ": " + err + ").\n\n"
-                          "Install it with the launcher (" + launcher + ", Install page), or give the folder with the "
-                          "game's files on the command line." +
-                          std::string(g_stub_game == kStubBlack ? " For Ninja Gaiden (2004) use Ninja Gaiden.exe." : ""));
+        startup_error(g_stub->not_found(narrow(full), err));
         return 1;
     }
-    // Found beside the program but the other game's (a 2004 install in Black's folder, say): name the right program
+    // Found beside the program but another program's game (a 2004 install in Black's folder, say): name the right program
     // rather than run a game this one is not named for. A game given on the command line runs as given.
-    if (g_game_from_default && g_stub_game != kStubAny) {
-        const bool want_ng04 = g_stub_game == kStubNg04;
-        if (g_xbe.title_id == (want_ng04 ? kTitleBlack : kTitleNg04)) {
+    const StubProgram *owner = stub_program_for_title(g_xbe.title_id);
+    if (g_stub->title_id && owner && owner != g_stub) {
+        if (g_game_from_default) {
             wchar_t full[MAX_PATH];
             if (!GetFullPathNameW(g_cfg.xbe_path.c_str(), MAX_PATH, full, nullptr)) wcscpy_s(full, g_cfg.xbe_path.c_str());
-            if (want_ng04)
-                startup_error("这里找到的是《忍者龙剑传 黑之章》（" + narrow(full) + "），不是 2004。玩黑之章请用 Ninja Gaiden Black.exe；"
-                              "玩 2004 请在启动器左上角切到「2004」并安装 2004。\n\n"
-                              "The game found here is Ninja Gaiden Black (" + narrow(full) + "), not Ninja Gaiden (2004). For Black "
-                              "use Ninja Gaiden Black.exe; for 2004 choose 2004 at the launcher's top left and install it.");
-            else
-                startup_error("这里找到的是《忍者龙剑传》（2004）（" + narrow(full) + "），不是黑之章。玩 2004 请用 Ninja Gaiden.exe；"
-                              "玩黑之章请在启动器左上角切到「黑之章」并安装黑之章。\n\n"
-                              "The game found here is Ninja Gaiden (2004) (" + narrow(full) + "), not Ninja Gaiden Black. For 2004 "
-                              "use Ninja Gaiden.exe; for Black choose Black at the launcher's top left and install it.");
+            startup_error(g_stub->wrong_game(narrow(full)));
             return 1;
         }
+        logf("program: %s runs the other game, given on the command line", g_stub->exe);
     }
-    if (!g_game_from_default && g_stub_game != kStubAny &&
-        g_xbe.title_id == (g_stub_game == kStubNg04 ? kTitleBlack : kTitleNg04))
-        logf("program: %s runs the other game, given on the command line", g_stub_game == kStubNg04 ? "Ninja Gaiden.exe" : "Ninja Gaiden Black.exe");
     std::string title = narrow(g_xbe.title);
     logf("xbe: '%s' title id %08X, base 0x%08x size 0x%x entry 0x%08x, %zu sections, %zu kernel imports", title.c_str(),
          g_xbe.title_id, g_xbe.base, g_xbe.size_of_image, g_xbe.entry, g_xbe.sections.size(), g_xbe.kernel_imports().size());
@@ -891,12 +858,13 @@ extern "C" __declspec(dllexport) int __cdecl BlackMain(void *reserve, unsigned r
 // The stubs of Ninja Gaiden Black.exe (game 1) and Ninja Gaiden.exe (game 2): which game a start without one is for.
 extern "C" __declspec(dllexport) int __cdecl BlackMainFor(void *reserve, unsigned reserve_size, int game)
 {
-    g_stub_game = game == kStubBlack || game == kStubNg04 ? game : kStubAny;
+    g_stub = stub_program(game);
     return BlackMain(reserve, reserve_size);
 }
 
 extern "C" __declspec(dllexport) int __cdecl BlackMain(void *reserve, unsigned reserve_size)
 {
+    if (!g_stub) g_stub = stub_program(0); // started as BlackMain, or a stub's game not known: any game
     g_console = console_init();
     int code = run(reserve, reserve_size);
     if (!g_image_mapped) return code; // --info, bad arguments, or failure before the stub was overwritten

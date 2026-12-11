@@ -110,6 +110,7 @@ struct App {
     int virtual_pads = 0;        // --virtual-pads (tests: pads SDL makes up)
     int capture = -1;     // a key box waiting for a key: input * 2 + slot
     int restore_index = -1;
+    std::wstring import_root; // the Saves page's import: where the chosen folder keeps the saves
     std::wstring save_status; // the last action's result
     bool save_status_bad = false;
     int list_open = 0; // the drop-down list open: 0 none, else its hit id (kHitResList, kHitGpu)
@@ -142,7 +143,7 @@ struct App {
     bool dns_note_bad = false;
 };
 enum { kAskOverwrite = 1, kAskNonEmpty, kAskDelete, kAskReset, kAskUnsavedStart, kAskUnsavedClose, kAskRestore, kAskImport,
-       kAskExport, kAskResign, kAskUninstall, kAskNewConsole, kAskRebuildConsole, kAskRemoveDup };
+       kAskExport, kAskResign, kAskUninstall, kAskNewConsole, kAskRebuildConsole, kAskRemoveDup, kAskImportFolder };
 
 // Hit ids: 0..kPageCount-1 the navigation, then these
 enum {
@@ -156,7 +157,7 @@ enum {
     kHitWebsite = 490, kHitClearCache = 495, kHitOpenSaves = 500, kHitBackupNow, kHitOpenBackups, kHitPickXrevive, kHitImport, kHitExport, kHitRestore = 510,
     kHitOnline = 520, kHitPickEeprom = 530, kHitPickHdd, kHitImportXemu, kHitNewConsole, kHitRegister, kHitDashboard, kHitRebuildConsole, kHitDnsMode = 540, kHitNetCheck = 545, kHitInsignia, kHitDnsAddr, kHitDnsFind, kHitHelpRegister,
     kHitPickDlc = 585, kHitInstallDlc, kHitHelpDlc, kHitExportDlc, kHitPickDlcImage,
-    kHitResign = 590,
+    kHitResign = 590, kHitImportFolder,
     kHitDupRemove = 1900, // + row of the Saves page's same-number list (App::dup_rows): its Remove
     kHitUninstall = 2000, // Ninja Gaiden 2004's content to uninstall: its drop-down list (+ 1 + row)
     kHitModule = 3000, // + GameId: the game switch

@@ -17,6 +17,7 @@ namespace saves {
 namespace {
 
 std::wstring g_title = L"5443000d";
+bool g_tdata_saves = false;
 // UDATA (the slots) and TDATA (the system save) of the title
 std::vector<std::wstring> title_dirs() { return {L"UDATA\\" + g_title, L"TDATA\\" + g_title}; }
 
@@ -82,6 +83,23 @@ fs::path new_backup_dir(const std::wstring &backup_root, const std::wstring &not
     return p;
 }
 
+// A file or a folder with all in it. The games mark some files as system files, and Windows does not write over one of
+// those with another: what is there gets plain attributes first (the Dead or Alive port's launcher).
+bool copy_tree(const fs::path &src, const fs::path &dst, std::wstring *error)
+{
+    std::error_code ec;
+    if (fs::is_directory(src, ec)) {
+        fs::create_directories(dst, ec);
+        for (const auto &e : fs::directory_iterator(src, ec))
+            if (!copy_tree(e.path(), dst / e.path().filename(), error)) return false;
+        return true;
+    }
+    if (fs::exists(dst, ec)) SetFileAttributesW(dst.c_str(), FILE_ATTRIBUTE_NORMAL);
+    if (CopyFileW(src.c_str(), dst.c_str(), FALSE)) return true;
+    *error = dst.wstring() + L": " + error_text(std::error_code((int)GetLastError(), std::system_category()));
+    return false;
+}
+
 bool copy_saves(const fs::path &from, const fs::path &to, std::wstring *error)
 {
     std::error_code ec;
@@ -91,11 +109,7 @@ bool copy_saves(const fs::path &from, const fs::path &to, std::wstring *error)
         fs::create_directories(to / t, ec);
         for (const auto &e : fs::directory_iterator(src, ec)) {
             if (content_entry(e.path())) continue;
-            fs::copy(e.path(), to / t / e.path().filename(), fs::copy_options::recursive | fs::copy_options::overwrite_existing, ec);
-            if (ec) {
-                *error = (to / t).wstring() + L": " + error_text(ec);
-                return false;
-            }
+            if (!copy_tree(e.path(), to / t / e.path().filename(), error)) return false;
         }
     }
     return true;
@@ -117,8 +131,8 @@ bool move_saves(const fs::path &root, const fs::path &to, std::wstring *error)
             fs::rename(src, dst, ec);
             if (!ec) continue;
             ec.clear();
-            fs::copy(src, dst, fs::copy_options::recursive, ec);
-            if (!ec) fs::remove_all(src, ec); // only once the copy is complete
+            if (!copy_tree(src, dst, error)) return false;
+            fs::remove_all(src, ec); // only once the copy is complete
             if (ec) {
                 *error = src.wstring() + L": " + error_text(ec);
                 return false;
@@ -130,7 +144,7 @@ bool move_saves(const fs::path &root, const fs::path &to, std::wstring *error)
 
 } // namespace
 
-void set_title(const std::wstring &title) { g_title = title; }
+void set_title(const std::wstring &title, bool tdata_saves) { g_title = title, g_tdata_saves = tdata_saves; }
 
 namespace {
 
@@ -217,7 +231,12 @@ std::wstring xrevive_root(const std::wstring &folder) { return (fs::path(folder)
 bool has_saves(const std::wstring &root)
 {
     std::error_code ec;
-    if (fs::exists(fs::path(root) / title_dirs()[1] / L"system.dat", ec)) return true;
+    if (g_tdata_saves) {
+        for (const auto &e : fs::directory_iterator(fs::path(root) / title_dirs()[1], ec))
+            if (e.is_regular_file()) return true;
+    } else if (fs::exists(fs::path(root) / title_dirs()[1] / L"system.dat", ec)) {
+        return true;
+    }
     for (const auto &e : fs::directory_iterator(fs::path(root) / title_dirs()[0], ec))
         if (e.is_directory() && fs::exists(e.path() / L"SaveMeta.xbx", ec)) return true;
     return false;
@@ -229,13 +248,25 @@ std::vector<Slot> slots(const std::wstring &root)
     std::error_code ec;
     for (const auto &e : fs::directory_iterator(fs::path(root) / title_dirs()[0], ec)) {
         if (!e.is_directory()) continue;
-        fs::path meta = e.path() / L"SaveMeta.xbx", data = e.path() / L"save000.dat";
-        std::wstring name = meta_name(meta);
+        std::wstring name = meta_name(e.path() / L"SaveMeta.xbx");
         if (name.empty()) continue;
-        v.push_back({name, written(fs::exists(data, ec) ? data : meta), e.path().filename().wstring()});
+        long long t = 0; // the newest file: the games write their data again without touching SaveMeta.xbx
+        std::error_code ec2;
+        for (const auto &f : fs::directory_iterator(e.path(), ec2)) t = std::max(t, written(f.path()));
+        v.push_back({name, t, e.path().filename().wstring()});
     }
+    if (g_tdata_saves)
+        for (const auto &e : fs::directory_iterator(fs::path(root) / title_dirs()[1], ec))
+            if (e.is_regular_file()) v.push_back({e.path().filename().wstring(), written(e.path()), L""});
     std::sort(v.begin(), v.end(), [](const Slot &a, const Slot &b) { return a.time > b.time; });
     return v;
+}
+
+std::wstring find_root(const std::wstring &folder)
+{
+    for (const wchar_t *sub : {L"", L"\\Partition1", L"\\hdd\\Partition1", L"\\savedata\\Partition1"})
+        if (has_saves(folder + sub)) return folder + sub;
+    return L"";
 }
 
 std::vector<std::vector<Slot>> same_number(const std::vector<Slot> &slots)

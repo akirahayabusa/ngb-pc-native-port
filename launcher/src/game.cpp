@@ -45,7 +45,7 @@ void check_game()
     g.game_edition = g.game_ok ? g.game_check.edition : install::Edition::None;
     g.game_other = g.game_ok && !(games_of(g.game_edition) & 1u << g.module);
     if (g.game_other) g.game_ok = false;
-    saves::set_title(saves_title()); // Dead or Alive 3's European disc files its saves under a title of its own
+    saves::set_title(saves_title(), game().tdata_saves); // Dead or Alive 3's European disc files its saves under a title of its own
 }
 
 // What a check found wrong, in the player's language

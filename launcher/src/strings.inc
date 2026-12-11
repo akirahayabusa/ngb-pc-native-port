@@ -1196,14 +1196,21 @@ X(ImportNote,
 X(ImportNone, L"这个文件夹里没有本作的存档。", L"There are no saves of this game in that folder.")
 X(AboutNgLabel, L"忍者龙剑传", L"Ninja Gaiden")
 X(HelpImportCard,
-  L"把另一个文件夹里本作的存档拿来用。可以选：以前用过的 savedata 文件夹，或里面有 UDATA 的文件夹。只导入左上角选中的这一作（1 终极版和 2 终极版一起）。\n"
+  L"把另一个文件夹里本作的存档拿来用。可以选：以前用过的 savedata 文件夹，或里面有 UDATA 的文件夹。只导入左上角选中的这一作。\n"
   L"\n"
   L"从实机或 xemu 取出的存档可以复制进来，但游戏会用主机的密钥检查存档，别的主机做的存档可能会显示损坏。",
   L"Takes this game's saves from another folder: an earlier savedata folder, or a folder with UDATA in it."
-  L" Only the game chosen at the top left (1 and 2 Ultimate together).\n"
+  L" Only the game chosen at the top left.\n"
   L"\n"
   L"Saves taken from a console or from xemu can be copied in, but the games check them with the console's "
   L"key: saves made on another console may show as damaged.")
+X(AskImportFolder,
+  L"用这个文件夹里的存档替换本作现在的存档吗？\n"
+  L"\n"
+  L"现在的存档不会被删除，会先移到一份新的备份里（标注「导入前自动备份的存档」）。",
+  L"Replace this game's saves with the ones in that folder?\n"
+  L"\n"
+  L"The saves now in use are not deleted: they are first moved into a new backup (“saves before an import”).")
 X(HelpPorts,
   L"下面列出现在接着的手柄和它们是几 P，按一下手柄上的键，对应的那一行会亮。\n\n"
   L"怎么分：Xbox 类手柄在前，PS、Switch 和其他手柄在后，依次是 1P、2P、3P、4P。游戏中途接上的手柄拿空着的最小号码；拔掉的位置空出来，其他人不变，再插回来会补上。\n\n"

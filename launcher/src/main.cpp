@@ -285,7 +285,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int show)
     g.module = game_by_key(ini_get(L"module").c_str());
     g_text_doa = game().series == kSeriesDoa;
     carry_over_gpu_preference();
-    saves::set_title(saves_title());
+    saves::set_title(saves_title(), game().tdata_saves);
     g.game = saved_game();
     set_dest(folder_of(g.game)); // installs go to the game folder
     if (FAILED(D2D1CreateFactory(D2D1_FACTORY_TYPE_SINGLE_THREADED, &g.d2d)) ||
@@ -303,13 +303,29 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int show)
     for (int i = 1; i < argc; i++) {
         if (!wcscmp(argv[i], L"--resign") && i + 3 < argc) { // tests: --resign <hdd> <title id folder> <backup root>
             if (AttachConsole(ATTACH_PARENT_PROCESS)) freopen("CONOUT$", "w", stdout);
-            saves::set_title(argv[i + 2]);
+            saves::set_title(argv[i + 2], false); // Ninja Gaiden's (the only re-signed saves)
             int n = 0;
             std::wstring made, err;
             bool ok = saves::resign(saves::our_root(argv[i + 1]), argv[i + 3], &n, &made, &err);
             wprintf(L"resign: %ls, %d files signed again, backup %ls %ls\n", ok ? L"ok" : L"failed", n, made.c_str(), err.c_str());
             fflush(stdout);
             return ok ? 0 : 1;
+        }
+        // tests: --saves backup | restore | import DIR, after --module: the Saves page's actions without their questions;
+        // then the saves and backups into saves_test.txt
+        if (!wcscmp(argv[i], L"--saves") && i + 1 < argc) {
+            refresh_saves();
+            if (!wcscmp(argv[i + 1], L"import") && i + 2 < argc) g.import_root = saves::find_root(argv[i + 2]), saves_action(kAskImportFolder);
+            else if (!wcscmp(argv[i + 1], L"restore")) g.restore_index = 0, saves_action(kAskRestore);
+            else if (!wcscmp(argv[i + 1], L"backup")) saves_action(0);
+            refresh_saves();
+            FILE *f = _wfopen((g.dir + L"\\saves_test.txt").c_str(), L"w, ccs=UTF-8");
+            if (f) {
+                fwprintf(f, L"%ls: %d saves, %d backups; %ls\n", game().key, (int)g.slots.size(), (int)g.backups.size(), g.save_status.c_str());
+                for (const saves::Slot &sl : g.slots) fwprintf(f, L"  %ls (%ls)\n", sl.name.c_str(), sl.folder.c_str());
+                fclose(f);
+            }
+            return g.save_status_bad ? 1 : 0;
         }
         if (!wcscmp(argv[i], L"--check-game") && i + 2 < argc) { // tests: DIR OUT, what install::check_game makes of DIR
             const install::GameCheck c = install::check_game(argv[i + 1]);

@@ -27,7 +27,10 @@ void Painter::saves_page()
     float y = card(c, S(Str::SavesCard), help_id(Str::SavesCard));
     text(S(Str::SavesWhere), {lx, y, vx - 10, y + 32}, 13.5f, kAsh);
     value(save_hdd(), y, c.right - bw - 30, false);
-    button(kHitOpenSaves, {c.right - bw - 20, y, c.right - 20, y + 32}, S(Str::OpenFolder), false, [] { open_folder(save_hdd()); });
+    button(kHitOpenSaves, {c.right - bw - 20, y, c.right - 20, y + 32}, S(Str::OpenFolder), false, [] {
+        CreateDirectoryW(save_hdd().c_str(), nullptr); // before the game first ran
+        open_folder(save_hdd());
+    });
     y += 40;
     text(S(Str::SavesContents), {lx, y, vx - 10, y + 32}, 13.5f, kAsh);
     std::wstring sum = S(Str::SavesNone);
@@ -74,7 +77,8 @@ void Painter::saves_page()
         CreateDirectoryW(backup_root().c_str(), nullptr);
         open_folder(backup_root());
     });
-    button(kHitResign, {lx + 2 * bw + 64, y, lx + 3 * bw + 64, y + 32}, S(Str::ResignBtn), false, [] { g.ask = kAskResign; }, !g.slots.empty());
+    if (game().resign)
+        button(kHitResign, {lx + 2 * bw + 64, y, lx + 3 * bw + 64, y + 32}, S(Str::ResignBtn), false, [] { g.ask = kAskResign; }, !g.slots.empty());
     y += 42;
     if (!shown) text(S(Str::NoBackups), {lx, y, c2.right - 20, y + 30}, 13, kAsh, 0.75f);
     for (int i = 0; i < shown; i++) {
@@ -96,15 +100,29 @@ void Painter::saves_page()
         });
         y += 34;
     }
-    // xRevive (Black only: where it keeps Ninja Gaiden 2004's saves is not known here)
-    float bottom = c2.bottom;
-    if (!game().xrevive) {
-        text(S(Str::NoXreviveNg04), {x, c2.bottom + 12, x + w, c2.bottom + 36}, 12.5f, kAsh, 0.85f);
-        bottom = c2.bottom + 36;
+    // from another folder: an earlier copy of the port, or any folder with an Xbox hard disk's UDATA (the Dead or Alive
+    // port's launcher had it; every game since the merge, docs/37 §4)
+    D2D1_RECT_F ci = {x, c2.bottom + 12, x + w, c2.bottom + 12 + 50 + 50};
+    y = card(ci, S(Str::ImportCard), help_id(Str::ImportCard));
+    text(S(Str::ImportNote), {lx, y - 4, ci.right - bw - 34, y + 38}, 12.5f, kAsh, 0.85f);
+    button(kHitImportFolder, {ci.right - bw - 20, y, ci.right - 20, y + 32}, S(Str::ChooseFolder), false, [] {
+        std::wstring dir;
+        if (game_running()) saves_result(false, S(Str::GameRunning));
+        else if (pick(true, &dir)) {
+            g.import_root = saves::find_root(dir);
+            if (g.import_root.empty()) saves_result(false, S(Str::ImportNone));
+            else g.save_status.clear(), g.ask = kAskImportFolder;
+        }
+    });
+    // xRevive (Black only: where it keeps Ninja Gaiden 2004's saves is not known here; Dead or Alive has none)
+    float bottom = ci.bottom;
+    if (!game().xrevive && game().series == kSeriesNg) {
+        text(S(Str::NoXreviveNg04), {x, ci.bottom + 12, x + w, ci.bottom + 36}, 12.5f, kAsh, 0.85f);
+        bottom = ci.bottom + 36;
     }
     std::wstring xr = ini_get(L"xrevive");
     bool xr_ok = !xr.empty() && saves::has_saves(saves::xrevive_root(xr));
-    D2D1_RECT_F c3 = {x, c2.bottom + 12, x + w, c2.bottom + 12 + 50 + 2 * 40 + 4};
+    D2D1_RECT_F c3 = {x, ci.bottom + 12, x + w, ci.bottom + 12 + 50 + 2 * 40 + 4};
     if (game().xrevive) {
     y = card(c3, S(Str::XreviveCard), help_id(Str::XreviveCard));
     text(S(Str::XreviveFolder), {lx, y, vx - 10, y + 32}, 13.5f, kAsh);

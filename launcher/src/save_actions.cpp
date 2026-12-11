@@ -42,7 +42,7 @@ void saves_result(bool ok, const std::wstring &msg)
     g.save_status_bad = !ok;
 }
 
-// 0 back up now; kAskRestore / kAskImport / kAskExport once confirmed. What gets replaced is moved into a backup first.
+// 0 back up now; kAskRestore / kAskImport / kAskImportFolder / kAskExport once confirmed. What gets replaced is moved into a backup first.
 void saves_action(int what)
 {
     if (game_running()) return saves_result(false, S(Str::GameRunning));
@@ -53,6 +53,10 @@ void saves_action(int what)
     if (what == kAskRestore && g.restore_index >= 0 && g.restore_index < (int)g.backups.size())
         ok = saves::replace(g.backups[g.restore_index].dir, ours, backup_root(), L"before-restore", &made, &err), done = Str::RestoreDone;
     if (what == kAskImport) ok = saves::replace(xr, ours, backup_root(), L"before-import", &made, &err), done = Str::ImportDone;
+    if (what == kAskImportFolder) {
+        if (g.import_root.empty()) return saves_result(false, S(Str::ImportNone));
+        ok = saves::replace(g.import_root, ours, backup_root(), L"before-import", &made, &err), done = Str::ImportDone;
+    }
     if (what == kAskExport) ok = saves::replace(ours, xr, backup_root(), L"xrevive-before-export", &made, &err), done = Str::ExportDone;
     if (what == kAskRemoveDup) { // one of the saves claiming a slot number: checked again on the disk, to the Recycle Bin
         if (g.dup_pick < 0 || g.dup_pick >= (int)g.dup_rows.size()) return refresh_saves();

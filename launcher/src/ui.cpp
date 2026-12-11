@@ -199,7 +199,8 @@ void ask_yes(int ask)
         save_settings();
         if (ask == kAskUnsavedStart) launch_game();
         else PostMessageW(g.hwnd, WM_CLOSE, 0, 0);
-    } else if (ask == kAskRestore || ask == kAskImport || ask == kAskExport || ask == kAskResign || ask == kAskRemoveDup)
+    } else if (ask == kAskRestore || ask == kAskImport || ask == kAskImportFolder || ask == kAskExport || ask == kAskResign ||
+               ask == kAskRemoveDup)
         saves_action(ask);
     else if (ask == kAskDelete) delete_image();
     else if (ask == kAskReset) reset_page(g.page);
@@ -510,6 +511,7 @@ void Painter::ask_panel()
     if (g.ask == kAskUnsavedStart || g.ask == kAskUnsavedClose) title = Str::UnsavedTitle;
     if (g.ask == kAskRestore) title = Str::AskRestoreTitle, body = Str::AskRestore;
     if (g.ask == kAskImport) title = Str::ImportX, body = Str::AskImport;
+    if (g.ask == kAskImportFolder) title = Str::ImportCard, body = Str::AskImportFolder;
     if (g.ask == kAskExport) title = Str::ExportX, body = Str::AskExport;
     if (g.ask == kAskResign) title = Str::AskResignTitle, body = Str::AskResign;
     if (g.ask == kAskUninstall) title = Str::AskUninstallTitle, body = Str::AskUninstall;

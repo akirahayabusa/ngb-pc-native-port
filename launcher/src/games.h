@@ -55,6 +55,9 @@ struct GameInfo {
     Str aspect_note;           // under the shapes' list
     bool shadow_pixels;        // shadow quality as the map's size (Ninja Gaiden's 128x128 base), else as its scale
     bool move_flash;           // the move glow setting (hayabusa.ini move_flash: Ninja Gaiden's)
+    bool tdata_saves;          // TDATA holds saves too (saves::set_title)
+    bool resign;               // the Saves page's re-sign (saves are checked with the console's key; docs/37 §4: Dead or
+                               // Alive only where its saves prove machine-bound, 3 never)
     bool pad_ports;            // a port for each player (BuildProfile::pad_ports): two keyboard players, a pad page each
                                // port, the ports card; else one keyboard and one pad page (every pad is player 1's)
     bool xrevive;              // xRevive's saves can be imported (where xRevive keeps the others' is not known)

@@ -262,10 +262,17 @@ DOA3、DOAX 没在集显上测过。
 
 **五、两套产品怎么共存**〔D〕（第 5、6 步前要用户定）
 
-- 运行库和设置文件的名字：DOA 是 hayabusa.dll / .ini / .log，忍龙是 black.*。保留两套，还是按产品配置？
+- ~~运行库和设置文件的名字~~ **已定（用户 2026-12-11）**：只有一个运行库，全部叫 hayabusa.dll / hayabusa.ini / hayabusa.log
+  （fc3451e、b80fc25）。**待用户看**：老玩家原地更新时，black.ini 自动改名为 hayabusa.ini、设置保留（没有 hayabusa.ini 时才改；
+  两个都在时不动 black.ini）。用户没说要不要迁移，这样做是为了更新后设置不丢；不要的话删掉 `settings_file_carry_over` 两处调用即可。
 - 发版：make_doa_release.ps1 和忍龙的两份脚本；安装包、README 一个还是两个。
-- DOA 各作互找存档：DOA2 会找 DOA3（54430001）和 DOAX（54430007）的存档，但各作缓存分区都有 voice.afs，
-  共用 hdd 会互删缓存，所以现在各用各的 hdd，结果互相找不到。启动器那一步要处理。
+- DOA 各作互找存档：**用户要支持（2026-12-11）**。更正（DOA 会话）：原来这里写"各用各的 hdd、互相找不到"是 doa-native
+  docs/04、05 的旧记录；DOA 1.x 的启动器起就已支持（doa-native docs/07）：四作共用 savedata\Partition1，缓存各作分开
+  （cache_dou、cache_doa3、cache_doax），DOA2 能找到 DOA3、DOAX 的存档，也不互删 voice.afs。合并后结构照此
+  （StubProgram 的 hdd_default 四作都是 savedata，cache 为 dou / dou / doa3 / doax，3c2002c 的 `--cache-dir`）。
+  第 5 步的 DOA 启动器页面传 `--hdd savedata` 和 `--cache-dir cache_<x>`；**最终验收加一项**：测试存档副本里放一份 DOA3 存档，
+  DOA2 能认出来。DOA2 找的标题是 54430001（美、日、亚版 DOA3）和 54430007（DOAX）；欧版 DOA3 是 4D53002D，原机上本来就
+  找不到，不是缺陷。
 - seed_doa（首次进场景的预备资料）：着色器生成器文字一改就要重做。合并后谁负责、何时做。
 
 **第 4 步的已知卡点**〔D〕（不是清理项，记在这里备查）：kDoaNeeds 等 BuildProfile 的能力字段 pad_ports、voice、
@@ -289,3 +296,4 @@ cri_lock、draw_base_vertex、widescreen_flag_43；忍龙会话负责。
 - 第 4 步 core 部分（2026-12-11，忍龙会话，用户睡前交代"和 DOA 协作准确合并完"）：DOA 在 core 里有、本仓库没有的全部搬入，一个主题一个提交：34dc026 每个玩家一个手柄口（input/ports、sdlpad 多槽、padkeys 的 kp1_/kp2_ 和 pad1_–pad4_，`BuildProfile::pad_ports`，新测试 ports_test 每次构建跑）；8dbebe3 语音（`BuildProfile::voice`）；78c652c 游戏不要宽屏时 4:3（`widescreen_flag_43`）；3c2002c 缓存分区单独的文件夹（`--cache-dir`、`StubProgram::cache`）；0f26aac Boot 程序重启带 --press；7a6548f 游戏自己的帧缓冲、超采样后缓冲回读、D3DDevice_Reset；2b0e655 只有普通 D3D8 程序调用的 20 个 D3D 函数；4099d43 CreateIndexBuffer2 / CreatePalette2；bf21e1f 推送缓冲 0x1518；90ec39e XAudioDownloadEffectsImage；75b86d9 DOA 四个 exe（4–7，名字同 doa-native）、保留区 0xF00000 → 0x1080000（check_xdk 全部通过，最紧 DOA2 剩 136 KB）。DOA 会话的 games/doa 提交 dab1ea0、a5eeaa8、8c19c4a 摘过来（kDoaNeeds 删掉，能力全在 BuildProfile）。新函数在 games/black 的目录表里地址为 0（不装），名字进 gen_aux_tables 的 DOA_ONLY，gen_ngb_hle 也跳过它们；每组重新生成后只有 games/doa 变，按（程序、地址、名字、实现、参数、返回）和 doa-v1.1.0-final 的 auxtab 逐行比，169 行全部相同；games/doa 表里 223 个实现名全部有登记。和 doa-native 不同的写法：XAudioDownloadEffectsImage 用已有的 `image_xbe()->section_named` 找段，不再加 `running_xbe_section`。draw.cpp 剩下的差别只是 --debug-draws 的调用者判断（本仓库已是第 2 步的写法），不搬。
   **待用户看**（忍龙行为变化）：7a6548f 的 set_multisample 给设备对象 0x96C / 0x970 写 1.0（库里多重采样的缩放；DOA 的超采样要用），忍龙原来不写；整套检查验证。**等用户定**：DOA exe 的图标（暂无；DOA 自己的在 doa-native launcher_doa/art）、产品名 / 版本信息、运行库名（现在 blackrt.dll）——都属第五节。
 - 用户定（2026-12-11）：DOA 程序用 DOA 原有图标；运行库只有一个，改名为 hayabusa.dll（fc3451e：CMake 目标 hayabusa；host.cpp 用 `__ImageBase` 找自己，文件名只在 CMake 里；DOA 四个 exe 用 `launcher_doa/art/icon.ico`，和 doa-native 同一个文件，生成脚本 `tools/make_doa_icon.ps1` 一起搬来；检查和 A/B 工具两个名字都认，旧构建是 blackrt.dll）。设置 / 日志文件名（black.ini / black.log）用户没说，未动。玩家解压覆盖旧版时会留下一个没人加载的 blackrt.dll，发版说明里写一句。另：c9a3216（known_xbes 的 DOA 行）的提交说明写的 Fifteen，实际 14 行，不改历史，记在这里。
+- 用户定（2026-12-11）：设置和日志也叫 hayabusa（"都叫hayabusa"，DOA 会话那边也说了"都叫hayabusa.*"）：b80fc25，`shared/port_files.h` 一处命名（游戏程序和启动器共用）；black.ini 的迁移见第五节"待用户看"。验证：settings_compare 旧构建（blackrt + black.ini）对新构建 17 例全同；迁移三种情况（只有 black.ini / 两个都有 / 都没有）实测都对。整套检查第 6 轮因此停掉重跑（在 b80fc25 的构建上）。

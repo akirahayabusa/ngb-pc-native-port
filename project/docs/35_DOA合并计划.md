@@ -228,6 +228,12 @@ BLACK、忍龙 x2.1、各附带程序的表（`{地址, 库函数名, &实现, �
   a. 谁改着色器生成器，谁就在同一次改动里重做所有游戏的 seed；
   b. 每份 seed 记下它是哪一版生成器产生的（生成器的哈希），发版检查发现不一致就拒绝打包——记录和检查在 core 与发版脚本，忍龙会话做；
   c. DOA 各作重做 seed 的步骤写成脚本放在 DOA 的目录——DOA 会话做（按 b 定下的格式）。
+- 启动器（2026-12-12，DOA 会话转告，原话"保留，自动搬移，总之启动器上面两边不能缺功能，忍龙那边从xreview导出导入的功能不要了，
+  其他基础功能都得有可以增强但不能少"）：合并后的启动器（第 5 步）里，忍龙启动器和 DOA 启动器原有的功能都要在，只能增强不能少。
+  唯一去掉的：忍龙"存档"页的"从 xRevive 导入 / 导出到 xRevive"（strings.inc 的 ImportX、ExportX、ImportDone、ExportDone、
+  AskImport、AskExport 和导入前的备份说明；原话写作"xreview"，启动器里只有 xRevive 这一组，按它理解）。"联网"页的
+  "从 xemu 导入主机身份"不在其内，保留。第 5 步动手前两个会话各列自己启动器的功能清单（逐页逐项），合成"合并后必须有"的表
+  写进本文，验收逐项打勾。
   b 的格式（忍龙会话定，2026-12-12）：生成器 = `tools/shader_generator.py` 里 FILES 列的源文件（ffp_ps、ffp_vs、pshader、
   vshader、nv2a_vsh 的 .cpp/.h），生成器号 = 它们去掉注释和空白后的 SHA-256 前 16 位（只改注释不算换生成器，改任何代码都算）。
   一个 seed 文件夹里只有 shader_seed.bin 装着生成器的产物（HLSL 和字节码），其余是输入（绘制状态、贴图形状、顶点程序位置、
@@ -279,8 +285,8 @@ DOA3、DOAX 没在集显上测过。
 **五、两套产品怎么共存**〔D〕（第 5、6 步前要用户定）
 
 - ~~运行库和设置文件的名字~~ **已定（用户 2026-12-11）**：只有一个运行库，全部叫 hayabusa.dll / hayabusa.ini / hayabusa.log
-  （fc3451e、b80fc25）。**待用户看**：老玩家原地更新时，black.ini 自动改名为 hayabusa.ini、设置保留（没有 hayabusa.ini 时才改；
-  两个都在时不动 black.ini）。用户没说要不要迁移，这样做是为了更新后设置不丢；不要的话删掉 `settings_file_carry_over` 两处调用即可。
+  （fc3451e、b80fc25）。老玩家原地更新时，black.ini 自动改名为 hayabusa.ini、设置保留（没有 hayabusa.ini 时才改；
+  两个都在时不动 black.ini）：**用户定，保留**（2026-12-12，DOA 会话转告，原话"保留，自动搬移"）。
 - 发版：make_doa_release.ps1 和忍龙的两份脚本；安装包、README 一个还是两个。
 - DOA 各作互找存档：**用户要支持（2026-12-11）**。更正（DOA 会话）：原来这里写"各用各的 hdd、互相找不到"是 doa-native
   docs/04、05 的旧记录；DOA 1.x 的启动器起就已支持（doa-native docs/07）：四作共用 savedata\Partition1，缓存各作分开

@@ -44,6 +44,11 @@ enum class Game : uint8_t {
     NinjaGaidenBlack, // Ninja Gaiden Black (忍者龙剑传 黑之章) and the builds patched from it
     NinjaGaiden2004,  // Ninja Gaiden (2004)
     XboxDashboard,    // the console's Xbox Live dashboard
+    // Dead or Alive (Team Ninja; games/doa/, docs/35)
+    DeadOrAlive1,     // Dead or Alive Ultimate's DOA1
+    DeadOrAlive2,     // Dead or Alive Ultimate's DOA2
+    DeadOrAlive3,     // Dead or Alive 3
+    DeadOrAliveXtreme, // Dead or Alive Xtreme Beach Volleyball
 };
 // Which of its game's programs a build is: the game itself or a program it launches
 enum class Program : uint8_t {
@@ -53,6 +58,7 @@ enum class Program : uint8_t {
     Downloader, // Ninja Gaiden 2004's Xbox Live content downloader
     Updater,    // Ninja Gaiden 2004's Xbox Live title updater
     Dashboard,  // the Xbox Live dashboard
+    Boot,       // a disc's default.xbe that only starts one of its games (Dead or Alive Ultimate: DOA1 / DOA2)
 };
 
 struct BuildProfile {

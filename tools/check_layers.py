@@ -1,7 +1,8 @@
 """The loader's layers keep to their order (docs/35 §2.1): games/ > xdk/ > the shared code (core).
 
-- core (loader/src outside games/ and xdk/) includes nothing from games/ but the registry (games/games.h) and the
-  patch sites' shapes (games/patch_sites.h), and asks no program which game it is (Game::, running_game, a title ID
+- core (loader/src outside games/ and xdk/) includes nothing from games/ but the registry (games/games.h), the
+  patch sites' shapes (games/patch_sites.h) and, in build_profile.h only, each game's builds (games/<game>/profiles.h),
+  and asks no program which game it is (Game::, running_game, a title ID
   compared) outside game_features.cpp, where a game's features are chosen, and build_profile.h, where its builds are
   described: what a game needs is a field of its BuildProfile or a feature game_features.cpp turns on;
 - xdk/ includes nothing from games/ and asks no program which game it is either: it is chosen by the XDK version.
@@ -76,7 +77,9 @@ def main():
             raw = open(os.path.join(dirpath, f), encoding='utf-8', errors='replace').read()
             for n, line in enumerate(code_lines(raw), 1):
                 m = INCLUDE.match(line)
-                if m and m.group(1).startswith('games/') and (layer == 'xdk' or m.group(1) not in INCLUDE_OK):
+                # build_profile.h gathers every game's builds: games/<game>/profiles.h
+                profiles = rel == 'build_profile.h' and m and re.fullmatch(r'games/[a-z0-9_]+/profiles\.h', m.group(1))
+                if m and m.group(1).startswith('games/') and (layer == 'xdk' or m.group(1) not in INCLUDE_OK) and not profiles:
                     key = (rel, m.group(1))
                     if key in ALLOWED and layer == 'core':
                         used.add(key)

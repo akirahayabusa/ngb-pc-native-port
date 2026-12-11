@@ -46,6 +46,10 @@ Patches patches_for(const BuildProfile *p)
         break;
     case Game::Black:
     case Game::XboxDashboard:
+    case Game::DeadOrAlive1:
+    case Game::DeadOrAlive2:
+    case Game::DeadOrAlive3:
+    case Game::DeadOrAliveXtreme:
         break;
     }
     return r;

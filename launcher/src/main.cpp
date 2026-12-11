@@ -417,6 +417,20 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int show)
         if (!wcscmp(argv[i], L"--module") && i + 1 < argc) { // with --snap; the saved choice stays as it was
             switch_module(game_by_key(argv[i + 1]), false);
         }
+        if ((!wcscmp(argv[i], L"--migrate") || !wcscmp(argv[i], L"--migrate-ask")) && i + 1 < argc) {
+            std::wstring why;
+            if (!migrate::scan(argv[i + 1], &g.migrate, &why)) {
+                wprintf(L"migrate: %ls\n", why.c_str());
+                return 2;
+            }
+            if (!wcscmp(argv[i], L"--migrate-ask")) g.ask = kAskMigrate;
+            else {
+                std::wstring report;
+                const bool ok = migrate::apply(g.migrate, &report);
+                wprintf(L"migrate: %ls\n", report.c_str());
+                return ok ? 0 : 1;
+            }
+        }
         if (!wcscmp(argv[i], L"--shortcut") && i + 2 < argc) // tests: game KEY's shortcut made in DIR (not the desktop)
             return make_shortcut(game_by_key(argv[i + 1]), argv[i + 2]) ? 0 : 1;
         if (!wcscmp(argv[i], L"--copy-from") && i + 1 < argc) g.copy_from = game_by_key(argv[i + 1]); // with --show-ask 16

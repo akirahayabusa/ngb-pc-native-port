@@ -233,6 +233,9 @@ void Painter::online_page()
     text(S(Str::LoginHow), {lx, y - 6, right - 300, y + 56}, 12.5f, kBone, 0.9f);
     button(kHitHelpRegister, {right - 280, y + 2, right - 152, y + 32}, S(Str::RegisterSteps), false, [] { g.help = kHitHelpRegister; });
     button(kHitInsignia, {right - 140, y + 2, right, y + 32}, S(Str::InsigniaSite), false, [] { ShellExecuteW(g.hwnd, L"open", L"https://insignia.live/", nullptr, nullptr, SW_SHOWNORMAL); });
+
+    // an older folder's console (and the rest) moved in: the Install page's card again (docs/37 §10: both pages)
+    migrate_card(c.left, c.right - c.left, c3.bottom + 12);
 }
 
 } // namespace launcher

@@ -76,7 +76,7 @@ void Painter::install_page()
     float top = 526;
     if (game().extra == Extra::HurricanePacks) top = packs_card(x, w, top, busy);
     else if (game().extra == Extra::TitleUpdate) top = update_card(x, w, top, busy);
-    library_card(x, w, top);
+    migrate_card(x, w, library_card(x, w, top) + 14);
 }
 
 // Ninja Gaiden 2004: the Hurricane Packs (optional; they bring the 1.06 update). Returns where the next card goes.
@@ -202,7 +202,7 @@ float Painter::update_card(float x, float w, float top, bool busy)
 }
 
 // The six games at a glance (Dead or Alive's launcher had its four): installed or not; a click shows that game
-void Painter::library_card(float x, float w, float top)
+float Painter::library_card(float x, float w, float top)
 {
     D2D1_RECT_F c = {x, top, x + w, top + 50 + 3 * 34 + 8};
     float y = card(c, S(Str::AllGames), help_id(Str::AllGames));
@@ -224,6 +224,20 @@ void Painter::library_card(float x, float w, float top)
         else if (in) button(kHitShortcut + i, {cx + 266, cy + 3, cx + 346, cy + 27}, S(Str::ShortcutButton), false,
                             [i] { g.shortcut[i] = make_shortcut(i, L"") ? 1 : 2; });
     }
+    return c.bottom;
+}
+
+float Painter::migrate_card(float x, float w, float top)
+{
+    D2D1_RECT_F c = {x, top, x + w, top + 50 + 76};
+    float y = card(c, S(Str::MigrateCard), help_id(Str::MigrateCard));
+    const float lx = c.left + 26, right = c.right - 26;
+    text(S(Str::MigrateNote), {lx, y - 6, right - 180, y + 44}, 12.5f, kBone, 0.85f);
+    button(kHitMigrate, {right - 164, y - 2, right, y + 30}, S(Str::MigrateButton), false, [] { migrate_pick(); }, !game_running());
+    if (!g.migrate_result.empty())
+        text(g.migrate_result, {lx, y + 44, right, y + 68}, 12.5f, g.migrate_bad ? kBlood : kGold, 1.0f, DWRITE_FONT_WEIGHT_NORMAL,
+             nullptr, DWRITE_TEXT_ALIGNMENT_LEADING, 0.0f, true);
+    return c.bottom;
 }
 
 } // namespace launcher

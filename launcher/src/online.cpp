@@ -30,15 +30,17 @@ std::string to_utf8(const std::wstring &w)
 // only when the files change. One "key = value" a line; a key may repeat (account).
 // Runs the game program with the xemu files chosen here (hayabusa.ini online_eeprom / online_hdd, maybe not saved yet)
 // and one of its online options writing "key = value" lines to cache\<name>; those lines, empty if it did not run
-std::map<std::string, std::vector<std::string>> online_tool(const wchar_t *option, const wchar_t *name, DWORD wait_ms)
+std::map<std::string, std::vector<std::string>> online_tool(const wchar_t *option, const wchar_t *name, DWORD wait_ms,
+                                                            const std::wstring &hdd_dir)
 {
     std::map<std::string, std::vector<std::string>> r;
     std::string ee = game_ini("online_eeprom"), hdd = game_ini("online_hdd");
     CreateDirectoryW((g.dir + L"\\cache").c_str(), nullptr);
     std::wstring out = g.dir + L"\\cache\\" + name;
     DeleteFileW(out.c_str());
-    // the save folder the game will be started with (launch_game): the port's own console is there
-    std::wstring cmd = L"\"" + game_exe() + L"\" --background --hdd \"" + ini_get(L"hdd", (g.dir + L"\\savedata").c_str()) + L"\"";
+    // the save folder the game will be started with (launch_game): the port's own console is there; or hdd_dir's
+    const std::wstring hdd_used = hdd_dir.empty() ? ini_get(L"hdd", (g.dir + L"\\savedata").c_str()) : hdd_dir;
+    std::wstring cmd = L"\"" + game_exe() + L"\" --background --hdd \"" + hdd_used + L"\"";
     if (!ee.empty()) cmd += L" --online-eeprom \"" + from_utf8(ee) + L"\"";
     if (!hdd.empty()) cmd += L" --online-hdd \"" + from_utf8(hdd) + L"\"";
     cmd += std::wstring(L" ") + option + L" \"" + out + L"\" \"" + g.game + L"\""; // option may carry an argument before out

@@ -8,6 +8,7 @@
 #include "hayabusa_ini.h"
 #include "install.h"
 #include "keys.h"
+#include "migrate.h"
 #include "pads.h"
 #include "port_files.h"
 #include "saves.h"
@@ -119,6 +120,9 @@ struct App {
     std::vector<AudioDev> mics, speakers; // voice chat's lists, read when the Online page opens
     bool audio_read = false;
     std::wstring import_root; // the Saves page's import: where the chosen folder keeps the saves
+    migrate::Plan migrate;     // the folder chosen to move in from (kAskMigrate)
+    std::wstring migrate_result; // what moving in did, or why it could not
+    bool migrate_bad = false;
     std::wstring save_status; // the last action's result
     bool save_status_bad = false;
     int list_open = 0; // the drop-down list open: 0 none, else its hit id (kHitResList, kHitGpu)
@@ -151,7 +155,7 @@ struct App {
     bool dns_note_bad = false;
 };
 enum { kAskOverwrite = 1, kAskNonEmpty, kAskDelete, kAskReset, kAskUnsavedStart, kAskUnsavedClose, kAskRestore, kAskImport,
-       kAskExport, kAskResign, kAskUninstall, kAskNewConsole, kAskRebuildConsole, kAskRemoveDup, kAskImportFolder, kAskCopy };
+       kAskExport, kAskResign, kAskUninstall, kAskNewConsole, kAskRebuildConsole, kAskRemoveDup, kAskImportFolder, kAskCopy, kAskMigrate };
 
 // Hit ids: 0..kPageCount-1 the navigation, then these
 enum {
@@ -174,6 +178,7 @@ enum {
     kHitLibrary = 3020, // + GameId: a row of the Install page's list of the games
     kHitCopyFrom = 3030, // a settings page's Copy from list (+ 1 + row)
     kHitShortcut = 3040, // + GameId: its desktop shortcut (the Install page's list of the games)
+    kHitMigrate = 3050, kHitMigrateKeep = 3052, // moving in from an older folder; its console choice (+ 0 here, 1 old)
 };
 // The Start page's prominent toggles. One entry per card; the click handler and the card share this table,
 // so adding a second one does not duplicate the key or the geometry.
@@ -234,7 +239,8 @@ const struct {
     {Str::OnlineCard, Str::HelpOnline},
     {Str::DnsCard, Str::HelpDns},
     {Str::AllGamesTag, Str::HelpAllGames},
-    {Str::AllGames, Str::HelpLibrary}
+    {Str::AllGames, Str::HelpLibrary},
+    {Str::MigrateCard, Str::HelpMigrate}
 };
 constexpr int kSettingHelpCount = (int)(sizeof kSettingHelp / sizeof kSettingHelp[0]);
 // Texture filtering levels (1 = off, the game's own linear filtering)
@@ -385,6 +391,8 @@ bool can_copy(Page p, int from);
 void launch_game();
 std::wstring game_options(int m, const std::wstring &game);
 bool make_shortcut(int m, const std::wstring &dir);
+void migrate_pick();
+void migrate_now();
 std::wstring folder_of(const std::wstring &p);
 void check_game();
 std::wstring fault_text(const install::GameCheck &c);
@@ -421,7 +429,8 @@ void choose_existing();
 // online.cpp
 std::wstring from_utf8(const std::string &s);
 std::string to_utf8(const std::wstring &w);
-std::map<std::string, std::vector<std::string>> online_tool(const wchar_t *option, const wchar_t *name, DWORD wait_ms);
+std::map<std::string, std::vector<std::string>> online_tool(const wchar_t *option, const wchar_t *name, DWORD wait_ms,
+                                                            const std::wstring &hdd = L"");
 void online_check();
 void online_import();
 void new_console();

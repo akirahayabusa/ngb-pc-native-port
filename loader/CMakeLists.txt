@@ -228,7 +228,7 @@ add_executable(launcher WIN32 ../launcher/src/main.cpp ../launcher/src/ui.cpp ..
   ../launcher/src/games.cpp ../launcher/src/online.cpp ../launcher/src/save_actions.cpp ../launcher/src/page_start.cpp ../launcher/src/page_install.cpp
   ../launcher/src/page_display.cpp ../launcher/src/page_graphics.cpp ../launcher/src/page_controls.cpp
   ../launcher/src/page_saves.cpp ../launcher/src/page_online.cpp ../launcher/src/page_about.cpp
-  ../launcher/src/strings.cpp ../launcher/src/install.cpp
+  ../launcher/src/strings.cpp ../launcher/src/install.cpp ../launcher/src/migrate.cpp
   ../launcher/src/saves.cpp ../launcher/src/keys.cpp ../shared/keynames.cpp ../shared/sha256.cpp ../shared/hayabusa_ini.cpp
   ../launcher/src/launcher.rc)
 target_include_directories(launcher PRIVATE ../shared) # known_xbes.inc, padlayout.h, keynames: what the loader reads too

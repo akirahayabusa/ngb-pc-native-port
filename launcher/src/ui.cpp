@@ -210,6 +210,7 @@ void ask_yes(int ask)
     else if (ask == kAskNewConsole) new_console();
     else if (ask == kAskRebuildConsole) rebuild_console();
     else if (ask == kAskCopy) copy_settings(g.page, g.copy_from, true);
+    else if (ask == kAskMigrate) migrate_now();
     else start_install();
 }
 
@@ -543,6 +544,7 @@ void Painter::ask_panel()
     if (g.ask == kAskNewConsole) title = Str::AskNewConsoleTitle, body = Str::AskNewConsole;
     if (g.ask == kAskRebuildConsole) title = Str::AskRebuildTitle, body = Str::AskRebuild;
     if (g.ask == kAskCopy) title = Str::AskCopyTitle, body = Str::AskCopy;
+    if (g.ask == kAskMigrate) title = Str::MigrateCard;
     std::wstring body_text = S(body);
     if (g.ask == kAskCopy && can_copy(g.page, g.copy_from)) {
         std::wstring skipped;
@@ -572,7 +574,10 @@ void Painter::ask_panel()
         swprintf(b, 2048, S(Str::AskRemoveDup), rm.name.c_str(), when(rm.time).c_str(), rm.folder.c_str(), keep.c_str());
         body_text = b;
     }
-    const float pw = 560, ph = 300, px = (kW - pw) / 2, py = (kH - ph) / 2;
+    if (g.ask == kAskMigrate) body_text = migrate::describe(g.migrate);
+    const bool choose_console = g.ask == kAskMigrate && g.migrate.consoles == migrate::Consoles::Both;
+    const float pw = g.ask == kAskMigrate ? 640.0f : 560.0f, ph = g.ask == kAskMigrate ? (choose_console ? 470.0f : 390.0f) : 300.0f;
+    const float px = (kW - pw) / 2, py = (kH - ph) / 2;
     D2D1_RECT_F p = {px, py, px + pw, py + ph};
     fill(p, 0x16141a, 0.98f, 6);
     stroke(p, kInk3, 1.0f, 6);
@@ -588,8 +593,13 @@ void Painter::ask_panel()
         ID2D1SolidColorBrush *b = nullptr;
         rt->CreateSolidColorBrush(rgb(kBone, 0.92f), &b);
         const wchar_t *s = body_text.c_str();
-        if (b) rt->DrawText(s, (UINT32)wcslen(s), fmt, {p.left + 34, p.top + 78, p.right - 34, p.bottom - 74}, b), b->Release();
+        if (b) rt->DrawText(s, (UINT32)wcslen(s), fmt, {p.left + 34, p.top + 78, p.right - 34, p.bottom - 74 - (choose_console ? 84 : 0)}, b), b->Release();
         fmt->Release();
+    }
+    if (choose_console) { // the default: registered, then more accounts, then Ninja Gaiden's (migrate::scan)
+        text(S(Str::MigrateWhichConsole), {p.left + 34, p.bottom - 150, p.right - 34, p.bottom - 124}, 13, kAsh);
+        segmented(kHitMigrateKeep, p.left + 34, p.bottom - 120, {migrate::console_choice(g.migrate, false), migrate::console_choice(g.migrate, true)},
+                  g.migrate.keep_old ? 1 : 0, [](int i) { g.migrate.keep_old = i == 1; }, (pw - 68 - 6) / 2);
     }
     bool unsaved_ask = g.ask == kAskUnsavedStart || g.ask == kAskUnsavedClose; // save / don't save; outside cancels
     button(unsaved_ask ? kHitAskAlt : kHitAskNo, {p.right - 34 - 120 - 12 - 160, p.bottom - 56, p.right - 34 - 120 - 12, p.bottom - 20},
@@ -599,7 +609,7 @@ void Painter::ask_panel()
            });
     button(kHitAskYes, {p.right - 34 - 120, p.bottom - 56, p.right - 34, p.bottom - 20},
            S(g.ask == kAskDelete ? Str::MoveToBin : g.ask == kAskReset ? Str::ResetYes : unsaved_ask ? Str::Save
-             : g.ask == kAskRemoveDup ? Str::SavesDupRemove : g.ask == kAskCopy ? Str::CopyYes : Str::Continue), true, [ask = g.ask] {
+             : g.ask == kAskRemoveDup ? Str::SavesDupRemove : g.ask == kAskCopy ? Str::CopyYes : g.ask == kAskMigrate ? Str::MigrateYes : Str::Continue), true, [ask = g.ask] {
                g.ask = 0;
                ask_yes(ask);
            });

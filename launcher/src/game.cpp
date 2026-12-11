@@ -48,6 +48,30 @@ bool make_shortcut(int m, const std::wstring &dir)
     return ok;
 }
 
+// Moving in: a folder chosen, read into a plan, the plan confirmed (kAskMigrate), then done
+void migrate_pick()
+{
+    std::wstring dir;
+    if (!pick(true, &dir, nullptr)) return;
+    std::wstring why;
+    g.migrate_result.clear();
+    if (!migrate::scan(dir, &g.migrate, &why)) {
+        g.migrate_result = why, g.migrate_bad = true;
+        return;
+    }
+    g.ask = kAskMigrate;
+}
+void migrate_now()
+{
+    if (game_running()) {
+        g.migrate_result = S(Str::GameRunning), g.migrate_bad = true;
+        return;
+    }
+    HCURSOR old = SetCursor(LoadCursorW(nullptr, IDC_WAIT));
+    g.migrate_bad = !migrate::apply(g.migrate, &g.migrate_result);
+    SetCursor(old);
+}
+
 void launch_game()
 {
     if (!exists(game_exe()) || !exists(g.game) || g.game_other) {

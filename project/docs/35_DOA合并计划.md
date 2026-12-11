@@ -68,9 +68,9 @@ tools/
 在本仓库已有的机制（`build_profile.h` 的 BuildProfile、`game_features.cpp` 的 `patches_for`）上扩展，不另起一套：
 
 1. **事实写在 BuildProfile（数据）**：一个版本是什么样的——地址、表名、手柄口数、有没有语音、CRI 锁的位置、
-   4:3 退回、一盘两作的标记文件……都是 BuildProfile 的字段（或它指向的 `games/<游戏>/` 里的常量结构，像现在的
+   4:3 退回……都是 BuildProfile 的字段（或它指向的 `games/<游戏>/` 里的常量结构，像现在的
    `PatchSites`、`LoadMeter`）。字段名写它**是什么**，不写哪个游戏：`pad_ports`（1 = 共用一口，4 = 每个手柄一口）、
-   `voice`、`cri_lock`（地址结构指针）、`widescreen_flag_43`、`disc_pair`（一盘两作）等；默认值 = 忍龙现在的行为，
+   `voice`、`cri_lock`（地址结构指针）、`widescreen_flag_43` 等；默认值 = 忍龙现在的行为，
    所以忍龙的配置一行不用改。
 2. **功能在 `patches_for` 一处决定（代码装不装）**：`Game` 加 `DeadOrAlive1 / 2 / 3 / Xtreme`，表格注释加 DOA 列；
    core 的其他地方不再出现 `Game::`、`running_game(`、标题 ID 比较（`check_layers.py` 查）。
@@ -162,3 +162,4 @@ tools/
 - 第 1 步（2026-12-11）：329d64b `--frame-hashes`；`tools/fingerprint.py`、`check_layers.py`（ALLOWED 29 项待第 2–3 步清掉）、`ngb_checks.ps1` 的 -SaveFingerprints / -FingerprintBaseline / -Only。反例：关雾（`--no-fog`）两次运行都判为不同——绘制状态缺 53%（画面、声音、着色器不变：标题画面不用雾，雾是渲染状态不在着色器里）；正常运行对三次基线缺 0.9%。
 - 第 2 步（2026-12-11）：712035d `Game` 加 DOA 四作、`Program::Boot`；5335c59 BLACK 改由 `games.h` 的 GameHooks（PC 输入、测试键 / 提示、视野缩放、interval TWO、屏幕偏移基数）和 `settings_add_lines` 接入，`check_layers` 允许名单 29 → 12。运行验证（run/merge_check1.log）：启动器 400 张逐像素相同；12 个程序 + 附带程序 setup 逐行同基线；指纹全部通过（画面判定部分缺 0–0.3%，声音 0，着色器 0–1，绘制状态 0.7–11.6%）。2004 的着色器 / 绘制状态"未检查"：2004 没有演示，只自动播 CG，之后停在 2D 标题菜单（用户说明），要靠按键脚本进第 1 章补 3D 覆盖。BLACK（黑煞）没有游戏文件，只编译 + 逐行对照，未运行。
 - `--skip-videos` 是 black-pc 带来的 BLACK 专用开关（把 BLACK 的 `.xmv` 换成它 9 秒的 `LO_n_US.xmv`），对忍龙的 `.sfd` 从来不起作用；指纹和 EXIT GAME 检查以前带着它，等于没带，结果不受影响。现已移到 `games/black/black.cpp`，通过 GameHooks 的 `disc_file_for` 接入；共用代码里那段只在这个开关下打印 `.sfd` 读取的日志（"为 --skip-videos 做准备"，从未接上）删除；`check_layers` 新增一条规则：共用代码不点名游戏自己的光盘文件（视频、归档、音频库）。另外 2004 首次游玩不能跳过开头 CG，看过并存档后才能跳（用户说明）。
+- 第 2 步（2026-12-11，91f1ff7）：搬入 DOA docs/14 的 5.1（23 个内核导入）、5.2、5.5（光驱 MODE SENSE 0x3E 页），忍龙都走不到。`GameHooks::disc_file` 改为回答"同一个 / 另一个 / 没有这个文件"，打开、取属性、FindFirstFile 单个文件都问它。**计划更正**：DOA 的一盘两作标记（`doa1.txt` / `doa2.txt`）是 DOA 自己的光盘文件规则，由 DOA 会话写成这个钩子放在 games/doa，不设 `disc_pair` 字段；忍龙的"黑之章 ↔ 2004 程序切换"是产品层的事（哪个程序配哪个游戏、提示文字），归第 6 步。`save_xnaddr_call`（5.7）是改游戏固定地址上的一条 call，属于游戏补丁，放 games/doa，由 patches_for 决定，不是 BuildProfile 字段。2004 指纹改为按帧号按键进第 1 章（f932342，见上）。

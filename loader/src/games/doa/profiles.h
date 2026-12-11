@@ -32,7 +32,7 @@ inline const BuildProfile kProfileDoa2 = {
     {"D3D", "DSOUND", "XPP", nullptr},
     0x003B845C, 0x002BB809, 0x00F2A4C0, kDoa2Qpc, 1, 0x002BAD6F, "DOA2", L"Dead or Alive 2 Ultimate",
     false, nullptr, 0, nullptr, &kPatchSitesDoa2,
-    nullptr, true, &kVoiceDoa2,
+    nullptr, true, &kVoiceDoa2, true,
 };
 // Doa1.xbe: 938b6017aecbecacec39ddee93c8faa91d2fbacd972a317606ee7562c7653108 (disc 1: 8d4c14a7443f6d3aca4577fde7759abbb9863aeb97833f7f8af0054b59d40787)
 inline const uint32_t kDoa1Qpc[] = {0x000ADB82};
@@ -43,7 +43,7 @@ inline const BuildProfile kProfileDoa1 = {
     {"D3D", "DSOUND", "XPP", nullptr},
     0x0022265C, 0x000ADB02, 0x0096FA28, kDoa1Qpc, 1, 0x000ADB82, "DOA1", L"Dead or Alive 1 Ultimate",
     false, nullptr, 0, nullptr, &kPatchSitesDoa1,
-    nullptr, true, &kVoiceDoa1,
+    nullptr, true, &kVoiceDoa1, true,
 };
 // Their title update (TDATA\54430006\$u from Xbox Live; docs/09 of the DOA port): the disc's programs built again with the
 // same libraries, further on by one shift; installed, it runs instead of the disc's.
@@ -56,7 +56,7 @@ inline const BuildProfile kProfileDoa2Tu = {
     {"D3D", "DSOUND", "XPP", nullptr},
     0x003BBE3C, 0x002BEFB7, 0x00F30900, kDoa2TuQpc, 1, 0x002BE54F, "DOA2TU", L"Dead or Alive 2 Ultimate",
     false, nullptr, 0, nullptr, &kPatchSitesDoa2Tu,
-    nullptr, true, &kVoiceDoa2Tu,
+    nullptr, true, &kVoiceDoa2Tu, true,
 };
 // doa1.xbe: f4777aa2f252e8d3c9afcee4f875c98b96f5946bb2ab67c0cf8eeca1729b12c7 (Doa1.xbe, the libraries 0x300 further on)
 inline const uint32_t kDoa1TuQpc[] = {0x000ADE62};
@@ -67,7 +67,7 @@ inline const BuildProfile kProfileDoa1Tu = {
     {"D3D", "DSOUND", "XPP", nullptr},
     0x0022295C, 0x000ADDE2, 0x0096FD20, kDoa1TuQpc, 1, 0x000ADE62, "DOA1TU", L"Dead or Alive 1 Ultimate",
     false, nullptr, 0, nullptr, &kPatchSitesDoa1Tu,
-    nullptr, true, &kVoiceDoa1Tu,
+    nullptr, true, &kVoiceDoa1Tu, true,
 };
 // default.xbe: 07e468c8e535696e69764404427729a11b41fe21233695bb227bcb1ff97fa288 (disc 1: 7d449965fd0a46f64befaad699efea62ccb3b7c9f700497ff6eea726390aad2e)
 // XAPI only: reads the marker file and starts DOA2.xbe or Doa1.xbe. No tables of its name: no library section to hook.
@@ -77,7 +77,7 @@ inline const BuildProfile kProfileDoaBoot = {
     {{0, 0}, {0, 0}, {0, 0}},
     {nullptr},
     0, 0, 0, nullptr, 0, 0, "DOABOOT", L"Dead or Alive Ultimate",
-    false, nullptr, 0, nullptr, nullptr, nullptr, true,
+    false, nullptr, 0, nullptr, nullptr, nullptr, true, nullptr, true,
 };
 // update.xbe: e34e715e0078fea5d16ac65e8d368ed86f4c0ed8989d9ea1e9e43f6e1beb85fe
 // "Online Updater Application" (libraries UPDATE and XONLINLS, XDK 5849, plain D3D8 / DSOUND): the game starts it when
@@ -90,7 +90,7 @@ inline const BuildProfile kProfileDoaUpdater = {
     {{0x94160, 0x9416C}, {0x94170, 0x941B0}, {0x941B4, 0x941CC}},
     {"D3D", "DSOUND", "XPP", nullptr},
     0x0008CA34, 0, 0, kDoaUpQpc, 1, 0x00017DF4, "DOAUP", L"Dead or Alive Ultimate",
-    false, nullptr, 0, nullptr, nullptr, nullptr, true,
+    false, nullptr, 0, nullptr, nullptr, nullptr, true, nullptr, true,
 };
 
 // The CRI middleware's lock in Dead or Alive 3 and Xtreme (BuildProfile::cri_lock, kernel/cri_lock.cpp)
@@ -110,7 +110,7 @@ inline const BuildProfile kProfileDoa3 = {
     {{0x219640, 0x21964C}, {0x219650, 0x2196F4}, {0x2196F8, 0x21970C}},
     {"D3D", "DSOUND", "XPP", nullptr},
     0x001E59E0, 0x00164FEF, 0x00B228C8, nullptr, 0, 0, "DOA3", L"Dead or Alive 3",
-    false, nullptr, 0, nullptr, nullptr, &kCriLockDoa3, true,
+    false, nullptr, 0, nullptr, nullptr, &kCriLockDoa3, true, nullptr, true,
 };
 // ... its European disc ("Dead or Alive 3 (Europe, Australia) (En,Ja,Fr,De,Es,It)"): the same game built again on
 // 2002-02-14 with XDK 4134 (D3D8 1.0.4134; xdk/4134), published as title 4D53002D, PAL region. Its own addresses: the init
@@ -124,7 +124,7 @@ inline const BuildProfile kProfileDoa3Eu = {
     {{0x252A60, 0x252A6C}, {0x252A70, 0x252B6C}, {0x252B70, 0x252B84}},
     {"D3D", "DSOUND", "XPP", nullptr},
     0x00211140, 0x0018D343, 0x0040ABB8, kDoa3EuQpc, 1, 0x0018C0B8, "DOA3EU", L"Dead or Alive 3",
-    false, nullptr, 0, nullptr, nullptr, &kCriLockDoa3Eu, true,
+    false, nullptr, 0, nullptr, nullptr, &kCriLockDoa3Eu, true, nullptr, true,
 };
 // ... its Japanese disc ("Dead or Alive 3 (Japan) (En,Ja,Fr,De,Es,It)"): the European disc's game built 6 days earlier
 // (2002-02-08), title 54430001 as the US disc's. Its libraries are the European disc's 0x940 further back, byte for byte
@@ -137,7 +137,7 @@ inline const BuildProfile kProfileDoa3Jp = {
     {{0x252060, 0x25206C}, {0x252070, 0x25216C}, {0x252170, 0x252184}},
     {"D3D", "DSOUND", "XPP", nullptr},
     0x00210800, 0x0018C9D3, 0x0040A178, kDoa3JpQpc, 1, 0x0018B748, "DOA3JP", L"Dead or Alive 3",
-    false, nullptr, 0, nullptr, nullptr, &kCriLockDoa3Jp, true,
+    false, nullptr, 0, nullptr, nullptr, &kCriLockDoa3Jp, true, nullptr, true,
 };
 // ... its Asian disc ("Dead or Alive 3 (Asia, Korea) (En,Fr,De,Es,It)"): built again on 2002-11-28, title 54430001; the
 // European disc's libraries 0x3D40 further back, byte for byte but addresses, and its data files the European disc's
@@ -150,7 +150,7 @@ inline const BuildProfile kProfileDoa3As = {
     {{0x24EA80, 0x24EA8C}, {0x24EA90, 0x24EB48}, {0x24EB4C, 0x24EB60}},
     {"D3D", "DSOUND", "XPP", nullptr},
     0x0020D400, 0x00189D2B, 0x00406B18, kDoa3AsQpc, 1, 0x00188AA0, "DOA3AS", L"Dead or Alive 3",
-    false, nullptr, 0, nullptr, nullptr, &kCriLockDoa3As, true,
+    false, nullptr, 0, nullptr, nullptr, &kCriLockDoa3As, true, nullptr, true,
 };
 
 // DEAD OR ALIVE XTREME BEACH VOLLEYBALL (title 54430007, XBE of 2003-01-10; XDK 4928, plain, not LTCG; xdk/4928)
@@ -162,28 +162,5 @@ inline const BuildProfile kProfileDoax = {
     {{0x281A20, 0x281A2C}, {0x281A30, 0x281EA0}, {0x281EA4, 0x281EB8}},
     {"D3D", "DSOUND", "XPP", nullptr},
     0x00231E54, 0x0018305A, 0x003B5258, kDoaxQpc, 1, 0x001830D3, "DOAX", L"Dead or Alive Xtreme Beach Volleyball",
-    false, nullptr, 0, nullptr, nullptr, &kCriLockDoax, true,
-};
-
-// ---- What these builds still need of the shared code (docs/35 §2.4 (1)): BuildProfile fields to come, the names a draft
-// until the Ninja Gaiden session adds them on doa-merge; then each moves into its profile above and this table goes.
-// Moved already: pad_ports, cri_lock, voice (in the profiles); the base vertex is the shared code's rule for all (d6a88de).
-// In doa-native every one of them was asked as running_doa() (or a profile field there): docs/13 of the DOA port.
-struct DoaNeeds {
-    const BuildProfile *profile;
-    bool widescreen_flag_43;      // a 4:3 picture when the game asks for no D3DPRESENTFLAG_WIDESCREEN (d3d/device.cpp)
-};
-inline const DoaNeeds kDoaNeeds[] = {
-    // profile          4:3
-    {&kProfileDoa2,       true},
-    {&kProfileDoa1,       true},
-    {&kProfileDoa2Tu,     true},
-    {&kProfileDoa1Tu,     true},
-    {&kProfileDoaBoot,    true},
-    {&kProfileDoaUpdater, true},
-    {&kProfileDoa3,       true},
-    {&kProfileDoa3Eu,     true},
-    {&kProfileDoa3Jp,     true},
-    {&kProfileDoa3As,     true},
-    {&kProfileDoax,       true},
+    false, nullptr, 0, nullptr, nullptr, &kCriLockDoax, true, nullptr, true,
 };

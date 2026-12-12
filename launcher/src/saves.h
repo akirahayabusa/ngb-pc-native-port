@@ -3,6 +3,7 @@
 // (one folder per slot, SaveMeta.xbx names it) and TDATA\5443000d (system.dat). Our hard disk has them under
 // <hdd>\Partition1, xRevive under <its folder>\SaveData\Ninja Gaiden_ Black\HddData: both standard Xbox layout.
 // Nothing here deletes a save: what a restore, import or export replaces is first moved into a dated backup.
+#include <cstdint>
 #include <string>
 #include <vector>
 
@@ -60,17 +61,31 @@ bool backup(const std::wstring &root, const std::wstring &backup_root, const std
 bool replace(const std::wstring &from, const std::wstring &to, const std::wstring &backup_root, const std::wstring &note,
              std::wstring *made, std::wstring *error);
 
-// Saves signed for this port. Ninja Gaiden Black and Ninja Gaiden 2004 sign system.dat (TDATA) and each slot's
-// save000.dat (UDATA) with XAPI's non-roamable signature in their first 20 bytes: HMAC-SHA1(console key,
-// HMAC-SHA1(title key, the rest of the file)) (2026-10-31: the game's verify call given file[20:], loader --probe; the
-// encryption's seed is in the file, so nothing else depends on the console). The port's keys are 16 zero bytes both
-// (loader kernel/ktable.cpp: XboxSignatureKey, and the console key whatever online play does). A save made on another
-// Xbox, in xemu or by another player, or with online play on before 1.2.1, has another signature and reads as damaged.
+// Saves signed for this port. A game signs a save with XAPI's non-roamable signature, HMAC-SHA1(console key,
+// HMAC-SHA1(title key, the data)); the port's keys are 16 zero bytes both (loader kernel/ktable.cpp: XboxSignatureKey,
+// and the console key whatever online play does). A save made on another Xbox, in xemu or by another player, or with
+// online play on before 1.2.1, has another signature and reads as damaged. Where a file keeps its signatures and what
+// each covers is the game's own (games.cpp, each from the game's code and checked on files the game wrote):
+//   one part, the signature in the first 20 bytes over the rest: Ninja Gaiden Black's and 2004's system.dat (TDATA)
+//   and save000.dat (each slot; 2026-10-31: the game's verify call given file[20:], loader --probe), Dead or Alive 2
+//   Ultimate's ups.dat;
+//   Xtreme's doaxuser.dat, 11176 bytes, two parts each with an 8-byte checksum of its data, then the signature, then
+//   the data from +0x60 (FUN_0001ae60 / FUN_0001a120; the checksums need no change: re-signing leaves the data).
+struct SignedPart {
+    uint32_t sig;  // where the 20 bytes are
+    uint32_t data; // what they sign: from here
+    uint32_t len;  // this long; 0: to the end of the file
+};
+struct Signing {
+    const wchar_t *files;    // the names, space-separated, * a wildcard, in TDATA and in each slot
+    uint32_t size;           // files of another size are left alone; 0: any size
+    const SignedPart *parts;
+    int part_count;
+};
+extern const SignedPart kSignedFirst20; // the signature in the first 20 bytes, over the rest of the file
 // resign signs every such file again; when any is to change, the title's saves are first copied into a backup
 // ("before-resign", *made). *count: files signed again (0: all were right).
-// files: the names signed again, space-separated, * a wildcard (Ninja Gaiden "system.dat save*.dat"; Dead or Alive 2
-// Ultimate "ups.dat", not 1's doasave.sav in the same folder: games.h GameInfo::resign), in TDATA and in each slot.
-bool resign(const std::wstring &root, const std::wstring &backup_root, const wchar_t *files, int *count, std::wstring *made,
-            std::wstring *error);
+bool resign(const std::wstring &root, const std::wstring &backup_root, const Signing &signing, int *count,
+            std::wstring *made, std::wstring *error);
 
 } // namespace saves

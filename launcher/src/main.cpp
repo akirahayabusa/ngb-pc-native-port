@@ -308,7 +308,8 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int show)
             saves::set_title(argv[i + 2], gi.tdata_saves);
             int n = 0;
             std::wstring made, err;
-            bool ok = saves::resign(saves::our_root(argv[i + 1]), argv[i + 3], gi.resign ? gi.resign : L"", &n, &made, &err);
+            static const saves::Signing none = {L"", 0, nullptr, 0};
+            bool ok = saves::resign(saves::our_root(argv[i + 1]), argv[i + 3], gi.resign ? *gi.resign : none, &n, &made, &err);
             wprintf(L"resign: %ls, %d files signed again, backup %ls %ls\n", ok ? L"ok" : L"failed", n, made.c_str(), err.c_str());
             fflush(stdout);
             return ok ? 0 : 1;

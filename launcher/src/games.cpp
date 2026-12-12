@@ -6,6 +6,14 @@ namespace launcher {
 // Dead or Alive's shapes: 16:9 and 4:3 (hayabusa.ini widescreen; its loader keeps aspect 16:9: docs/07 of its port)
 const int kAspectsDoa[2] = {0, 3};
 
+// What the Saves page's re-sign signs (saves.h): Ninja Gaiden's system.dat and save000.dat and 2 Ultimate's ups.dat have
+// their signature first, over the rest; Xtreme's doaxuser.dat (11176 bytes) two, each after its part's 8-byte checksum,
+// over that part's data from +0x60 (the game's FUN_0001ae60 / FUN_0001a120; checked on a save the game wrote, 2026-12-12)
+const saves::Signing kSignNg = {L"system.dat save*.dat", 0, &saves::kSignedFirst20, 1};
+const saves::Signing kSignDoa2 = {L"ups.dat", 0, &saves::kSignedFirst20, 1};
+const saves::SignedPart kDoaxParts[2] = {{0x08, 0x60, 0x2178}, {0x21e0, 0x2238, 0x970}};
+const saves::Signing kSignDoax = {L"doaxuser.dat", 0x2ba8, kDoaxParts, 2};
+
 const SeriesInfo kSeries[kSeriesCount] = {
     {L"\x5FCD\x8005\x9F99\x5251\x4F20", L"NINJA GAIDEN", 26, Str::SeriesNg, L"last_ng", kBlack},
     {nullptr, L"DEAD OR ALIVE", 25, Str::SeriesDoa, L"last_doa", kDoa2}, // 2 Ultimate first, as its launcher had it
@@ -23,7 +31,7 @@ const GameInfo kGames[kGameCount] = {
         g.title = Str::Title; g.subtitle = Str::Subtitle; g.is_this = Str::GameIsBlack;
         g.help_from_image = Str::HelpFromImage; g.hero = IDR_HERO; g.hero_h = 450; g.extra = Extra::None;
         g.aspects = kAspectShown; g.aspect_count = kAspectCount; g.aspect_note = Str::AspectSoon; g.shadow_pixels = true;
-        g.move_flash = true; g.resign = L"system.dat save*.dat"; g.online = true; g.xrevive = true; g.same_number = true;
+        g.move_flash = true; g.resign = &kSignNg; g.online = true; g.xrevive = true; g.same_number = true;
         return g;
     }(),
     [] { // Ninja Gaiden (2004)
@@ -35,7 +43,7 @@ const GameInfo kGames[kGameCount] = {
         g.title = Str::TitleNg04; g.subtitle = Str::SubtitleNg04; g.is_this = Str::GameIsNg04;
         g.help_from_image = Str::HelpFromImageNg04; g.hero = IDR_HERO_NG04; g.hero_h = 450;
         g.extra = Extra::HurricanePacks; g.aspects = kAspectShown; g.aspect_count = kAspectCount;
-        g.aspect_note = Str::AspectSoon; g.shadow_pixels = true; g.move_flash = true; g.resign = L"system.dat save*.dat";
+        g.aspect_note = Str::AspectSoon; g.shadow_pixels = true; g.move_flash = true; g.resign = &kSignNg;
         g.online = true;
         return g;
     }(),
@@ -60,7 +68,7 @@ const GameInfo kGames[kGameCount] = {
         g.title = Str::TitleDoa2; g.subtitle = Str::SubDoa2; g.is_this = Str::GameIsDoaU;
         g.help_from_image = Str::HelpFromImage; g.hero = IDR_HERO_DOA2; g.hero_h = 506; g.extra = Extra::TitleUpdate;
         g.aspects = kAspectsDoa; g.aspect_count = 2; g.aspect_note = Str::AspectNote; g.tdata_saves = true;
-        g.resign = L"ups.dat"; g.pad_ports = true; g.online = true; g.voice = true; g.upnp = true;
+        g.resign = &kSignDoa2; g.pad_ports = true; g.online = true; g.voice = true; g.upnp = true;
         g.english_for = 1u << 7 | 1u << 8 | 1u << 9; // Korean, Chinese, Portuguese
         return g;
     }(),
@@ -85,7 +93,7 @@ const GameInfo kGames[kGameCount] = {
         g.title = Str::TitleDoax; g.subtitle = Str::SubDoax; g.is_this = Str::GameIsDoax;
         g.help_from_image = Str::HelpFromImage; g.hero = IDR_HERO_DOAX; g.hero_h = 506; g.extra = Extra::None;
         g.aspects = kAspectsDoa; g.aspect_count = 2; g.aspect_note = Str::AspectNote; g.tdata_saves = true;
-        g.resign = L"doaxuser.dat"; g.pad_ports = true;
+        g.resign = &kSignDoax; g.pad_ports = true;
         g.english_for = 1u << 7 | 1u << 8 | 1u << 9; // Korean, Chinese, Portuguese
         return g;
     }(),

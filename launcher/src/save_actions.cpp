@@ -74,7 +74,7 @@ void saves_action(int what)
     if (what == kAskResign) {
         int n = 0;
         if (!game().resign) return;
-        ok = saves::resign(ours, backup_root(), game().resign, &n, &made, &err);
+        ok = saves::resign(ours, backup_root(), *game().resign, &n, &made, &err);
         wchar_t r[1024];
         if (ok && n) swprintf(r, 1024, S(Str::ResignDone), n, made.c_str());
         else if (ok) wcscpy_s(r, S(Str::ResignNone));

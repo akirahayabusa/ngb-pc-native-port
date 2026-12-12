@@ -160,12 +160,15 @@ bool hmac_sha1(const uint8_t *key, size_t klen, const uint8_t *data, size_t len,
     return ok;
 }
 
-// The signature this port's console gives a file: the port's keys are 16 zero bytes both
-bool port_signature(const std::vector<uint8_t> &b, uint8_t sig[20])
+// The signature this port's console gives part of a file (saves.h): the port's keys are 16 zero bytes both. False when
+// the part does not fit in the file.
+bool port_signature(const std::vector<uint8_t> &b, const SignedPart &part, uint8_t sig[20])
 {
     static const uint8_t zero[16] = {};
     uint8_t inner[20];
-    return b.size() > 20 && hmac_sha1(zero, 16, b.data() + 20, b.size() - 20, inner) && hmac_sha1(zero, 16, inner, 20, sig);
+    size_t len = part.len ? part.len : b.size() > part.data ? b.size() - part.data : 0;
+    return len && part.sig + 20 <= b.size() && part.data + len <= b.size() &&
+           hmac_sha1(zero, 16, b.data() + part.data, len, inner) && hmac_sha1(zero, 16, inner, 20, sig);
 }
 
 bool read_all(const fs::path &p, std::vector<uint8_t> &b)
@@ -181,6 +184,8 @@ bool read_all(const fs::path &p, std::vector<uint8_t> &b)
 }
 
 } // namespace
+
+const SignedPart kSignedFirst20 = {0, 20, 0};
 
 // name matches one of the space-separated patterns (case ignored; * any run of characters)
 static bool name_matches(const std::wstring &name, const wchar_t *patterns)
@@ -200,39 +205,55 @@ static bool name_matches(const std::wstring &name, const wchar_t *patterns)
     return false;
 }
 
-bool resign(const std::wstring &root, const std::wstring &backup_root, const wchar_t *patterns, int *count, std::wstring *made,
-            std::wstring *error)
+bool resign(const std::wstring &root, const std::wstring &backup_root, const Signing &signing, int *count,
+            std::wstring *made, std::wstring *error)
 {
     *count = 0;
     std::error_code ec;
     std::vector<fs::path> files; // the named files in TDATA and in each slot of UDATA
     auto take = [&](const fs::path &dir) {
         for (const auto &f : fs::directory_iterator(dir, ec))
-            if (f.is_regular_file(ec) && name_matches(f.path().filename().wstring(), patterns)) files.push_back(f.path());
+            if (f.is_regular_file(ec) && name_matches(f.path().filename().wstring(), signing.files) &&
+                (!signing.size || f.file_size(ec) == signing.size))
+                files.push_back(f.path());
     };
     take(fs::path(root) / title_dirs()[1]);
     for (const auto &slot : fs::directory_iterator(fs::path(root) / title_dirs()[0], ec))
         if (slot.is_directory(ec)) take(slot.path());
-    std::vector<std::pair<fs::path, std::vector<uint8_t>>> todo; // file, its new first 20 bytes
+    struct Fix {
+        fs::path file;
+        std::vector<std::pair<uint32_t, std::vector<uint8_t>>> sigs; // where, the new 20 bytes
+    };
+    std::vector<Fix> todo;
     for (const fs::path &p : files) {
         std::vector<uint8_t> b;
-        uint8_t sig[20];
-        if (!read_all(p, b) || !port_signature(b, sig)) {
+        if (!read_all(p, b)) {
             *error = p.wstring() + L": cannot read";
             return false;
         }
-        if (memcmp(sig, b.data(), 20)) todo.push_back({p, std::vector<uint8_t>(sig, sig + 20)});
+        Fix fix{p, {}};
+        bool fits = true; // a file too short for the layout is not a save of this kind: left alone
+        for (int i = 0; fits && i < signing.part_count; i++) {
+            const SignedPart &part = signing.parts[i];
+            uint8_t sig[20];
+            fits = port_signature(b, part, sig);
+            if (fits && memcmp(sig, b.data() + part.sig, 20))
+                fix.sigs.push_back({part.sig, std::vector<uint8_t>(sig, sig + 20)});
+        }
+        if (fits && !fix.sigs.empty()) todo.push_back(fix);
     }
     if (todo.empty()) return true;
     if (!backup(root, backup_root, L"before-resign", made, error)) return false;
-    for (auto &t : todo) {
-        FILE *f = _wfopen(t.first.c_str(), L"r+b");
-        if (!f || fwrite(t.second.data(), 1, 20, f) != 20) {
-            if (f) fclose(f);
-            *error = t.first.wstring() + L": cannot write";
+    for (const Fix &t : todo) {
+        FILE *f = _wfopen(t.file.c_str(), L"r+b");
+        bool ok = f != nullptr;
+        for (const auto &s : t.sigs)
+            ok = ok && !fseek(f, (long)s.first, SEEK_SET) && fwrite(s.second.data(), 1, 20, f) == 20;
+        if (f) ok = !fclose(f) && ok;
+        if (!ok) {
+            *error = t.file.wstring() + L": cannot write";
             return false;
         }
-        fclose(f);
         ++*count;
     }
     return true;
@@ -304,7 +325,7 @@ bool signed_here(const std::wstring &root, const std::wstring &folder)
 {
     std::vector<uint8_t> b;
     uint8_t sig[20];
-    return read_all(fs::path(root) / title_dirs()[0] / folder / L"save000.dat", b) && port_signature(b, sig) &&
+    return read_all(fs::path(root) / title_dirs()[0] / folder / L"save000.dat", b) && port_signature(b, kSignedFirst20, sig) &&
            !memcmp(sig, b.data(), 20);
 }
 

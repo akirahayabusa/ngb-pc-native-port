@@ -4,6 +4,7 @@
 #pragma once
 
 #include "install.h"
+#include "saves.h"
 #include "strings.h"
 
 #include <string>
@@ -56,9 +57,9 @@ struct GameInfo {
     bool shadow_pixels;        // shadow quality as the map's size (Ninja Gaiden's 128x128 base), else as its scale
     bool move_flash;           // the move glow setting (hayabusa.ini move_flash: Ninja Gaiden's)
     bool tdata_saves;          // TDATA holds saves too (saves::set_title)
-    const wchar_t *resign;     // the Saves page's re-sign: the files signed with the console's key (saves::resign), from
-                               // what the game proves machine-bound (Dead or Alive: the signature probe, 2026-12-12);
-                               // nullptr: no re-sign (1 Ultimate's saves roam, 3 signs none)
+    const saves::Signing *resign; // the Saves page's re-sign: the files signed with the console's key and where (saves::
+                               // resign), from what the game proves machine-bound (Dead or Alive: the signature probe,
+                               // 2026-12-12) and its code; nullptr: no re-sign (1 Ultimate's saves roam, 3 signs none)
     bool pad_ports;            // a port for each player (BuildProfile::pad_ports): two keyboard players, a pad page each
                                // port, the ports card; else one keyboard and one pad page (every pad is player 1's)
     bool online;               // has Xbox Live (XNET): the Online page's switch (docs/37 §4: not 3, not Xtreme)

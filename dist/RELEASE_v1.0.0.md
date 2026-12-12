@@ -33,6 +33,8 @@
 - **从旧版文件夹迁移**：见上面的表。
 - 两个系列原有的功能都在，没有删减；只去掉了忍者龙剑传「存档」页的 xRevive 导入 / 导出。
   - 忍者龙剑传新得到：实时手柄列表、「从别处导入存档」。
+  - 死或生新得到：「存档」页的「一键重签」，让别的 Xbox、xemu 或别的玩家的存档能读：死或生 1、2 终极版，死或生 3 欧版、日版、亚洲版，
+    沙滩排球。每作按游戏自己的存档格式签，在存档副本上验证过。死或生 3 美版的存档不签名，没有这个按钮。
   - 死或生的「从黑之章导入」联网主机改由「从旧版文件夹迁移」承担：现在六作本来就共用一台主机。
   - 显示页的「恢复默认」会连带恢复共用的主机设置（语言、声音），确认框里写明了。
 - 死或生 2 终极版、沙滩排球选了游戏没有的语言（第 7–9 种）时，启动器提示会用英文（实测）。
@@ -44,6 +46,10 @@
 - 启动器、运行库、设置文件：`XBOX OG NINJA x DOA PC Launcher.exe`、`hayabusa.dll`、`hayabusa.ini`（每作一节，共用的在最前面）。
   游戏程序的名字不变。
 - 说明分成三份：`README.md`（两个系列共同的：启动器、安装、设置、联网准备、Windows / Linux）、`README-Ninja-Gaiden.md`、`README-DOA.md`，各有英文版。
+- **图标**：启动器有了自己的图标，是钢灰（忍者龙剑传）和红色（死或生）两条斜条交叉，上面一个「隼」字。
+  忍者龙剑传两个程序的龙剑图标换成和死或生同样的深色底板与金边，钢灰斜条和死或生的红条左右对称。死或生的图标不变。
+- **压缩包里的路径改用 `/`**：以前的包（忍者龙剑传到 3.0.0、死或生到 1.1.0）用的是 `\`，在 Linux、macOS（例如 Steam Deck）上用 unzip 解压，
+  会解成一个很长的文件名。现在哪里解都正常。
 
 ### 测试
 
@@ -66,6 +72,9 @@
   - **开机预热**：死或生 3 是 137 对 1.1.0 的 245 ms，沙滩排球 39 对 254 ms，比以前快。
     死或生 1、2 终极版是 339 对 247 ms，开机多约 0.1 秒：它那份预热文件补录后比以前四作合起来还大。
     预热在开机标志画面期间做，不影响进场景。
+- **存档重签**：每作都在游戏自己写的存档副本上测过：把签名改坏后重签，恢复成原文件，逐字节相同；签名本来正确的不动，
+  别的作品的存档不碰。忍者龙剑传的结果和 3.0.0 逐字节相同。
+- **跨游戏读档**：硬盘里有死或生 3 的存档时，死或生 2 终极版和沙滩排球会照原机的方式找到它（沙滩排球读取了文件）。
 - 发布包经 Windows Defender 扫描，8 个程序都没有威胁。
 
 ### 还没做到的
@@ -75,6 +84,10 @@
 - 没在真硬件上测到的：两个不同型号的真手柄同时插着时各自的名字（虚拟手柄测试里两个都显示成「Virtual pad」）；真麦克风的语音聊天；
   用真实账号登录迁移后的主机。
 - 死或生 1 终极版、死或生 3 选第 7–9 种语言时的菜单文字还没在游戏里看过（不会出错，只是还不知道显示成哪种语言）。
+- **死或生 3 美版和日版、亚洲版的存档互不相认**：这几版用同一个存档位置和文件名，但美版的存档没有签名、长度也不同，
+  所以玩过美版再开日版或亚洲版（或者反过来），游戏很可能把存档当成坏档。真 Xbox 上换盘也一样，重签解决不了。
+  两种都有的话，换版本之前先在「存档」页备份。欧版的存档放在自己的位置，不受影响。
+- **死或生 2 终极版的 `system.dat` 不重签**：还不知道游戏怎么签它。从别处导入的存档里，这个文件可能仍然读不进。
 
 遇到问题请带上 `logs` 文件夹反馈。
 
@@ -82,8 +95,8 @@
 
 | 文件 | 大小 | SHA-256 |
 |---|---|---|
-| `xbox-og-ninja-x-doa-pc-launcher-1.0.0-win32.zip` | 6,070,328 字节 | `1c1ffe478cc9be9748cb5f7b1f6680294de381a4f6234ba516748299bcd985f4` |
-| `xbox-og-ninja-x-doa-pc-launcher-1.0.0-win32-symbols.zip`（调试符号，只用来看崩溃报告，玩家不需要） | 26,031,165 字节 | `448b1208d236c752c8b70c1b7cc6cfa7c9c48488ec19566b6c6d29bc9366a7ec` |
+| `xbox-og-ninja-x-doa-pc-launcher-1.0.0-win32.zip` | 6,034,270 字节 | `e28034a42f71bd812755a9f0191272a6914b5ad79d249d5d6505e135c67dcef2` |
+| `xbox-og-ninja-x-doa-pc-launcher-1.0.0-win32-symbols.zip`（调试符号，只用来看崩溃报告，玩家不需要） | 27,798,469 字节 | `df6aa7014a29d216c7be68ca57ec6ee8bd36e5ff9746380f1cfb2f09d75ebd2c` |
 
 解压后运行 `XBOX-OG-NINJA-x-DOA\XBOX OG NINJA x DOA PC Launcher.exe`。不含任何游戏数据。
 
@@ -135,6 +148,9 @@ the first time, as on a new install; the warm-up files in the package cover most
 - **Move in from an older folder**: see the table above.
 - Every feature of both launchers is kept; only the Ninja Gaiden Saves page's xRevive import / export is gone.
   - Ninja Gaiden gains the live list of controllers and "Import saves" from another folder.
+  - Dead or Alive gains the Saves page's "Re-sign saves", so saves from another Xbox, from xemu or from another player
+    load: 1 and 2 Ultimate, Dead or Alive 3's European, Japanese and Asian builds, and Xtreme. Each is signed as that
+    game's own save format does, checked on copies of saves. Dead or Alive 3's US build signs none: no such button.
   - Dead or Alive's "import from Black" for the online console is now "Move in from an older folder": all six games share
     one console anyway.
   - The Display page's "Restore defaults" also restores the shared console settings (language, sound); its confirmation
@@ -152,6 +168,11 @@ the first time, as on a new install; the warm-up files in the package cover most
   section per game, the shared settings at the top). The game programs keep their names.
 - Three READMEs: `README.md` (what both series share: the launcher, installing, settings, getting ready for online play,
   Windows / Linux), `README-Ninja-Gaiden.md`, `README-DOA.md`, each with an English version.
+- **Icons**: the launcher has its own, a steel bar (Ninja Gaiden) and a red one (Dead or Alive) crossed under the
+  character 隼. Ninja Gaiden's two programs keep the Dragon Sword, now on Dead or Alive's dark plate and gold edge, with a
+  steel bar mirroring Dead or Alive's red one. Dead or Alive's icon is unchanged.
+- **Paths in the zip use `/`**: earlier packages (Ninja Gaiden to 3.0.0, Dead or Alive to 1.1.0) used `\`, which unzip on
+  Linux and macOS (a Steam Deck, for example) turns into one long file name. The package now unzips right everywhere.
 
 ### Tests
 
@@ -180,6 +201,11 @@ All run on the package's own files (automatically when packing; no zip unless al
   - **Warm-up at start**: Dead or Alive 3 137 vs 1.1.0's 245 ms, Xtreme 39 vs 254 ms, faster than before. Dead or Alive 1 and 2
     Ultimate 339 vs 247 ms, about 0.1 s more at start: its warm-up file, recorded again, is now larger than the four games'
     together used to be. The warm-up runs during the start-up logos and does not touch entering a scene.
+- **Re-signing saves**: tested for every game on copies of saves the game itself wrote: with their signatures broken,
+  re-signing gives back the original files byte for byte; saves signed right and other games' saves are not touched.
+  Ninja Gaiden's result is byte-identical to 3.0.0's.
+- **Saves across games**: with a Dead or Alive 3 save on the hard disk, Dead or Alive 2 Ultimate and Xtreme find it as
+  on the console (Xtreme reads the file).
 - Scanned with Windows Defender: the 8 programs are clean.
 
 ### Not done yet
@@ -192,6 +218,13 @@ All run on the package's own files (automatically when packing; no zip unless al
   moved-in console.
 - Dead or Alive 1 Ultimate and 3 with the 7th-9th language: the menus have not been looked at in the game yet (nothing
   fails; which language they show is not known yet).
+- **Dead or Alive 3's US build and its Japanese and Asian builds do not take each other's saves**: they keep them in
+  the same place under the same name, but the US save is not signed and has another length, so after playing one,
+  the other most likely reads the save as damaged. It is the same on an Xbox when changing discs; re-signing cannot fix
+  it. With both, back the saves up on the Saves page before changing. The European build keeps its own and is not
+  affected.
+- **Dead or Alive 2 Ultimate's `system.dat` is not re-signed**: how the game signs it is not known yet, so in saves
+  from elsewhere that file may still not load.
 
 Please send the `logs` folder with any report.
 
@@ -199,8 +232,8 @@ Please send the `logs` folder with any report.
 
 | File | Size | SHA-256 |
 |---|---|---|
-| `xbox-og-ninja-x-doa-pc-launcher-1.0.0-win32.zip` | 6,070,328 bytes | `1c1ffe478cc9be9748cb5f7b1f6680294de381a4f6234ba516748299bcd985f4` |
-| `xbox-og-ninja-x-doa-pc-launcher-1.0.0-win32-symbols.zip` (debug symbols, only to read crash reports; players don't need it) | 26,031,165 bytes | `448b1208d236c752c8b70c1b7cc6cfa7c9c48488ec19566b6c6d29bc9366a7ec` |
+| `xbox-og-ninja-x-doa-pc-launcher-1.0.0-win32.zip` | 6,034,270 bytes | `e28034a42f71bd812755a9f0191272a6914b5ad79d249d5d6505e135c67dcef2` |
+| `xbox-og-ninja-x-doa-pc-launcher-1.0.0-win32-symbols.zip` (debug symbols, only to read crash reports; players don't need it) | 27,798,469 bytes | `df6aa7014a29d216c7be68ca57ec6ee8bd36e5ff9746380f1cfb2f09d75ebd2c` |
 
 Unzip and run `XBOX-OG-NINJA-x-DOA\XBOX OG NINJA x DOA PC Launcher.exe`. No game data is included.
 

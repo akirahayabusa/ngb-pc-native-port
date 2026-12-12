@@ -57,9 +57,8 @@ struct GameInfo {
     bool shadow_pixels;        // shadow quality as the map's size (Ninja Gaiden's 128x128 base), else as its scale
     bool move_flash;           // the move glow setting (hayabusa.ini move_flash: Ninja Gaiden's)
     bool tdata_saves;          // TDATA holds saves too (saves::set_title)
-    const saves::Signing *resign; // the Saves page's re-sign: the files signed with the console's key and where (saves::
-                               // resign), from what the game proves machine-bound (Dead or Alive: the signature probe,
-                               // 2026-12-12) and its code; nullptr: no re-sign (1 Ultimate's saves roam, 3 signs none)
+    const saves::Signing *resign; // the Saves page's re-sign: the kinds of file the game signs, how and where (saves::
+                               // resign; games.cpp kSign*, from the game's code), ended by an empty one; nullptr: none
     bool pad_ports;            // a port for each player (BuildProfile::pad_ports): two keyboard players, a pad page each
                                // port, the ports card; else one keyboard and one pad page (every pad is player 1's)
     bool online;               // has Xbox Live (XNET): the Online page's switch (docs/37 §4: not 3, not Xtreme)
@@ -81,5 +80,6 @@ unsigned games_of(install::Edition e); // the games a build holds (1 << GameId e
 int first_game(unsigned games);        // the first of them (kBlack for none)
 int game_for(unsigned games);          // the one to show for them: the shown one, else its series' first, else the first
 std::wstring saves_title();            // the shown game's saves title (Dead or Alive 3's European disc has its own)
+const saves::Signing *save_signing();  // what the shown game's re-sign signs (nullptr: none; Dead or Alive 3's US disc signs none)
 
 } // namespace launcher

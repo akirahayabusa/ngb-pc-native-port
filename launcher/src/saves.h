@@ -61,31 +61,28 @@ bool backup(const std::wstring &root, const std::wstring &backup_root, const std
 bool replace(const std::wstring &from, const std::wstring &to, const std::wstring &backup_root, const std::wstring &note,
              std::wstring *made, std::wstring *error);
 
-// Saves signed for this port. A game signs a save with XAPI's non-roamable signature, HMAC-SHA1(console key,
-// HMAC-SHA1(title key, the data)); the port's keys are 16 zero bytes both (loader kernel/ktable.cpp: XboxSignatureKey,
-// and the console key whatever online play does). A save made on another Xbox, in xemu or by another player, or with
-// online play on before 1.2.1, has another signature and reads as damaged. Where a file keeps its signatures and what
-// each covers is the game's own (games.cpp, each from the game's code and checked on files the game wrote):
-//   one part, the signature in the first 20 bytes over the rest: Ninja Gaiden Black's and 2004's system.dat (TDATA)
-//   and save000.dat (each slot; 2026-10-31: the game's verify call given file[20:], loader --probe), Dead or Alive 2
-//   Ultimate's ups.dat;
-//   Xtreme's doaxuser.dat, 11176 bytes, two parts each with an 8-byte checksum of its data, then the signature, then
-//   the data from +0x60 (FUN_0001ae60 / FUN_0001a120; the checksums need no change: re-signing leaves the data).
+// Saves signed for this port. A game signs a save with XAPI's XCalculateSignature: roamable, HMAC-SHA1(title key, the
+// data), or bound to the console, HMAC-SHA1(console key, that). The title key (kernel XboxSignatureKey) is the title's
+// own on an Xbox and in xemu; the port's keys are 16 zero bytes both (loader kernel/k_misc.cpp, kernel/ktable.cpp: the
+// console key whatever online play does). So a save made on another Xbox, in xemu or by another player, or with
+// online play on before 1.2.1, has another signature here, roamable or not, and reads as damaged. Which files a game
+// signs, how and where is its own (games.cpp, each from the game's code, checked on files the game wrote).
 struct SignedPart {
     uint32_t sig;  // where the 20 bytes are
     uint32_t data; // what they sign: from here
     uint32_t len;  // this long; 0: to the end of the file
 };
-struct Signing {
+struct Signing {             // one kind of file; a game's list ends with files == nullptr
     const wchar_t *files;    // the names, space-separated, * a wildcard, in TDATA and in each slot
     uint32_t size;           // files of another size are left alone; 0: any size
+    bool console;            // bound to the console (two HMACs), else roamable (one)
     const SignedPart *parts;
     int part_count;
 };
 extern const SignedPart kSignedFirst20; // the signature in the first 20 bytes, over the rest of the file
-// resign signs every such file again; when any is to change, the title's saves are first copied into a backup
-// ("before-resign", *made). *count: files signed again (0: all were right).
-bool resign(const std::wstring &root, const std::wstring &backup_root, const Signing &signing, int *count,
+// resign signs every file of the list's kinds again; when any is to change, the title's saves are first copied into a
+// backup ("before-resign", *made). *count: files signed again (0: all were right).
+bool resign(const std::wstring &root, const std::wstring &backup_root, const Signing *kinds, int *count,
             std::wstring *made, std::wstring *error);
 
 } // namespace saves

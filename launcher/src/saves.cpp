@@ -160,15 +160,16 @@ bool hmac_sha1(const uint8_t *key, size_t klen, const uint8_t *data, size_t len,
     return ok;
 }
 
-// The signature this port's console gives part of a file (saves.h): the port's keys are 16 zero bytes both. False when
-// the part does not fit in the file.
-bool port_signature(const std::vector<uint8_t> &b, const SignedPart &part, uint8_t sig[20])
+// The signature this port gives part of a file (saves.h): the port's keys are 16 zero bytes both; console: bound to the
+// console (a second HMAC). False when the part does not fit in the file.
+bool port_signature(const std::vector<uint8_t> &b, const SignedPart &part, bool console, uint8_t sig[20])
 {
     static const uint8_t zero[16] = {};
     uint8_t inner[20];
     size_t len = part.len ? part.len : b.size() > part.data ? b.size() - part.data : 0;
-    return len && part.sig + 20 <= b.size() && part.data + len <= b.size() &&
-           hmac_sha1(zero, 16, b.data() + part.data, len, inner) && hmac_sha1(zero, 16, inner, 20, sig);
+    if (!len || part.sig + 20 > b.size() || part.data + len > b.size()) return false;
+    if (!console) return hmac_sha1(zero, 16, b.data() + part.data, len, sig);
+    return hmac_sha1(zero, 16, b.data() + part.data, len, inner) && hmac_sha1(zero, 16, inner, 20, sig);
 }
 
 bool read_all(const fs::path &p, std::vector<uint8_t> &b)
@@ -205,17 +206,21 @@ static bool name_matches(const std::wstring &name, const wchar_t *patterns)
     return false;
 }
 
-bool resign(const std::wstring &root, const std::wstring &backup_root, const Signing &signing, int *count,
+bool resign(const std::wstring &root, const std::wstring &backup_root, const Signing *kinds, int *count,
             std::wstring *made, std::wstring *error)
 {
     *count = 0;
     std::error_code ec;
-    std::vector<fs::path> files; // the named files in TDATA and in each slot of UDATA
+    std::vector<std::pair<fs::path, const Signing *>> files; // the named files in TDATA and in each slot of UDATA
     auto take = [&](const fs::path &dir) {
-        for (const auto &f : fs::directory_iterator(dir, ec))
-            if (f.is_regular_file(ec) && name_matches(f.path().filename().wstring(), signing.files) &&
-                (!signing.size || f.file_size(ec) == signing.size))
-                files.push_back(f.path());
+        for (const auto &f : fs::directory_iterator(dir, ec)) {
+            if (!f.is_regular_file(ec)) continue;
+            for (const Signing *k = kinds; k->files; k++)
+                if (name_matches(f.path().filename().wstring(), k->files) && (!k->size || f.file_size(ec) == k->size)) {
+                    files.push_back({f.path(), k});
+                    break;
+                }
+        }
     };
     take(fs::path(root) / title_dirs()[1]);
     for (const auto &slot : fs::directory_iterator(fs::path(root) / title_dirs()[0], ec))
@@ -225,7 +230,7 @@ bool resign(const std::wstring &root, const std::wstring &backup_root, const Sig
         std::vector<std::pair<uint32_t, std::vector<uint8_t>>> sigs; // where, the new 20 bytes
     };
     std::vector<Fix> todo;
-    for (const fs::path &p : files) {
+    for (const auto &[p, kind] : files) {
         std::vector<uint8_t> b;
         if (!read_all(p, b)) {
             *error = p.wstring() + L": cannot read";
@@ -233,10 +238,10 @@ bool resign(const std::wstring &root, const std::wstring &backup_root, const Sig
         }
         Fix fix{p, {}};
         bool fits = true; // a file too short for the layout is not a save of this kind: left alone
-        for (int i = 0; fits && i < signing.part_count; i++) {
-            const SignedPart &part = signing.parts[i];
+        for (int i = 0; fits && i < kind->part_count; i++) {
+            const SignedPart &part = kind->parts[i];
             uint8_t sig[20];
-            fits = port_signature(b, part, sig);
+            fits = port_signature(b, part, kind->console, sig);
             if (fits && memcmp(sig, b.data() + part.sig, 20))
                 fix.sigs.push_back({part.sig, std::vector<uint8_t>(sig, sig + 20)});
         }
@@ -325,7 +330,7 @@ bool signed_here(const std::wstring &root, const std::wstring &folder)
 {
     std::vector<uint8_t> b;
     uint8_t sig[20];
-    return read_all(fs::path(root) / title_dirs()[0] / folder / L"save000.dat", b) && port_signature(b, kSignedFirst20, sig) &&
+    return read_all(fs::path(root) / title_dirs()[0] / folder / L"save000.dat", b) && port_signature(b, kSignedFirst20, true, sig) &&
            !memcmp(sig, b.data(), 20);
 }
 

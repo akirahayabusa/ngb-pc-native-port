@@ -77,7 +77,7 @@ void Painter::saves_page()
         CreateDirectoryW(backup_root().c_str(), nullptr);
         open_folder(backup_root());
     });
-    if (game().resign)
+    if (save_signing())
         button(kHitResign, {lx + 2 * bw + 64, y, lx + 3 * bw + 64, y + 32}, S(Str::ResignBtn), false, [] { g.ask = kAskResign; }, !g.slots.empty());
     y += 42;
     if (!shown) text(S(Str::NoBackups), {lx, y, c2.right - 20, y + 30}, 13, kAsh, 0.75f);

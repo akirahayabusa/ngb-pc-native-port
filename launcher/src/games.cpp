@@ -6,13 +6,25 @@ namespace launcher {
 // Dead or Alive's shapes: 16:9 and 4:3 (hayabusa.ini widescreen; its loader keeps aspect 16:9: docs/07 of its port)
 const int kAspectsDoa[2] = {0, 3};
 
-// What the Saves page's re-sign signs (saves.h): Ninja Gaiden's system.dat and save000.dat and 2 Ultimate's ups.dat have
-// their signature first, over the rest; Xtreme's doaxuser.dat (11176 bytes) two, each after its part's 8-byte checksum,
-// over that part's data from +0x60 (the game's FUN_0001ae60 / FUN_0001a120; checked on a save the game wrote, 2026-12-12)
-const saves::Signing kSignNg = {L"system.dat save*.dat", 0, &saves::kSignedFirst20, 1};
-const saves::Signing kSignDoa2 = {L"ups.dat", 0, &saves::kSignedFirst20, 1};
+// What the Saves page's re-sign signs (saves.h), from each game's code, checked on saves the game wrote (2026-12-12, the
+// DOA session's disassembly):
+// - Ninja Gaiden: system.dat and save000.dat, bound to the console, the signature first over the rest;
+// - 1 Ultimate: doasave.sav, 1476 bytes, roamable, the signature first (FUN_0004d7c0);
+// - 2 Ultimate (FUN_000205a0 / FUN_0001ffa0): ups.dat bound to the console, br.dat roamable, each the signature first;
+//   its system.dat is not known yet, so not signed;
+// - 3: the European, Japanese and Asian builds' DOA3SAVE.DAT, 15432 bytes, roamable, the signature last over the rest
+//   (EU 0x21269 reads, 0x20d1a writes; JP 0x21378, AS 0x21244); the US build's (15376 bytes) is not signed, its size
+//   leaves it alone;
+// - Xtreme: doaxuser.dat, 11176 bytes, bound to the console, two parts, each after its part's 8-byte checksum, over that
+//   part's data from +0x60 (FUN_0001ae60 / FUN_0001a120).
+const saves::Signing kSignNg[] = {{L"system.dat save*.dat", 0, true, &saves::kSignedFirst20, 1}, {}};
+const saves::Signing kSignDoa1[] = {{L"doasave.sav", 0x5c4, false, &saves::kSignedFirst20, 1}, {}};
+const saves::Signing kSignDoa2[] = {{L"ups.dat", 0, true, &saves::kSignedFirst20, 1},
+                                    {L"br.dat", 0, false, &saves::kSignedFirst20, 1}, {}};
+const saves::SignedPart kDoa3Part = {0x3c34, 0, 0x3c34};
+const saves::Signing kSignDoa3[] = {{L"DOA3SAVE.DAT", 0x3c48, false, &kDoa3Part, 1}, {}};
 const saves::SignedPart kDoaxParts[2] = {{0x08, 0x60, 0x2178}, {0x21e0, 0x2238, 0x970}};
-const saves::Signing kSignDoax = {L"doaxuser.dat", 0x2ba8, kDoaxParts, 2};
+const saves::Signing kSignDoax[] = {{L"doaxuser.dat", 0x2ba8, true, kDoaxParts, 2}, {}};
 
 const SeriesInfo kSeries[kSeriesCount] = {
     {L"\x5FCD\x8005\x9F99\x5251\x4F20", L"NINJA GAIDEN", 26, Str::SeriesNg, L"last_ng", kBlack},
@@ -31,7 +43,7 @@ const GameInfo kGames[kGameCount] = {
         g.title = Str::Title; g.subtitle = Str::Subtitle; g.is_this = Str::GameIsBlack;
         g.help_from_image = Str::HelpFromImage; g.hero = IDR_HERO; g.hero_h = 450; g.extra = Extra::None;
         g.aspects = kAspectShown; g.aspect_count = kAspectCount; g.aspect_note = Str::AspectSoon; g.shadow_pixels = true;
-        g.move_flash = true; g.resign = &kSignNg; g.online = true; g.xrevive = true; g.same_number = true;
+        g.move_flash = true; g.resign = kSignNg; g.online = true; g.xrevive = true; g.same_number = true;
         return g;
     }(),
     [] { // Ninja Gaiden (2004)
@@ -43,7 +55,7 @@ const GameInfo kGames[kGameCount] = {
         g.title = Str::TitleNg04; g.subtitle = Str::SubtitleNg04; g.is_this = Str::GameIsNg04;
         g.help_from_image = Str::HelpFromImageNg04; g.hero = IDR_HERO_NG04; g.hero_h = 450;
         g.extra = Extra::HurricanePacks; g.aspects = kAspectShown; g.aspect_count = kAspectCount;
-        g.aspect_note = Str::AspectSoon; g.shadow_pixels = true; g.move_flash = true; g.resign = &kSignNg;
+        g.aspect_note = Str::AspectSoon; g.shadow_pixels = true; g.move_flash = true; g.resign = kSignNg;
         g.online = true;
         return g;
     }(),
@@ -51,7 +63,7 @@ const GameInfo kGames[kGameCount] = {
         GameInfo g = {};
         g.series = kSeriesDoa; g.key = L"doa1"; g.section = "doa1u"; g.exe = L"Dead or Alive 1 Ultimate.exe";
         g.folder_key = L"game_dou"; g.key_holds_folder = true; g.folder = L"game_dou"; g.xbe = L"Doa1.xbe";
-        g.title_id = L"54430006"; g.log = L"doa1.log"; g.brand = L"1 ULTIMATE";
+        g.title_id = L"54430006"; g.log = L"doa1.log"; g.brand = L"1 ULTIMATE"; g.resign = kSignDoa1;
         g.kicker = L"DEAD OR ALIVE ULTIMATE  \x00B7  NATIVE PC PORT"; g.tab = Str::TabDoa1; g.name = Str::NameDoa1;
         g.title = Str::TitleDoa1; g.subtitle = Str::SubDoa1; g.is_this = Str::GameIsDoaU;
         g.help_from_image = Str::HelpFromImage; g.hero = IDR_HERO_DOA1; g.hero_h = 506; g.extra = Extra::TitleUpdate;
@@ -68,7 +80,7 @@ const GameInfo kGames[kGameCount] = {
         g.title = Str::TitleDoa2; g.subtitle = Str::SubDoa2; g.is_this = Str::GameIsDoaU;
         g.help_from_image = Str::HelpFromImage; g.hero = IDR_HERO_DOA2; g.hero_h = 506; g.extra = Extra::TitleUpdate;
         g.aspects = kAspectsDoa; g.aspect_count = 2; g.aspect_note = Str::AspectNote; g.tdata_saves = true;
-        g.resign = &kSignDoa2; g.pad_ports = true; g.online = true; g.voice = true; g.upnp = true;
+        g.resign = kSignDoa2; g.pad_ports = true; g.online = true; g.voice = true; g.upnp = true;
         g.english_for = 1u << 7 | 1u << 8 | 1u << 9; // Korean, Chinese, Portuguese
         return g;
     }(),
@@ -76,7 +88,7 @@ const GameInfo kGames[kGameCount] = {
         GameInfo g = {};
         g.series = kSeriesDoa; g.key = L"doa3"; g.section = "doa3"; g.exe = L"Dead or Alive 3.exe";
         g.folder_key = L"game_doa3"; g.key_holds_folder = true; g.folder = L"game_doa3"; g.xbe = L"default.xbe";
-        g.title_id = L"54430001"; g.log = L"doa3.log"; g.brand = L"3";
+        g.title_id = L"54430001"; g.log = L"doa3.log"; g.brand = L"3"; g.resign = kSignDoa3;
         g.kicker = L"DEAD OR ALIVE 3  \x00B7  NATIVE PC PORT"; g.tab = Str::TabDoa3; g.name = Str::NameDoa3;
         g.title = Str::TitleDoa3; g.subtitle = Str::SubDoa3; g.is_this = Str::GameIsDoa3;
         g.help_from_image = Str::HelpFromImage; g.hero = IDR_HERO_DOA3; g.hero_h = 506; g.extra = Extra::None;
@@ -93,7 +105,7 @@ const GameInfo kGames[kGameCount] = {
         g.title = Str::TitleDoax; g.subtitle = Str::SubDoax; g.is_this = Str::GameIsDoax;
         g.help_from_image = Str::HelpFromImage; g.hero = IDR_HERO_DOAX; g.hero_h = 506; g.extra = Extra::None;
         g.aspects = kAspectsDoa; g.aspect_count = 2; g.aspect_note = Str::AspectNote; g.tdata_saves = true;
-        g.resign = &kSignDoax; g.pad_ports = true;
+        g.resign = kSignDoax; g.pad_ports = true;
         g.english_for = 1u << 7 | 1u << 8 | 1u << 9; // Korean, Chinese, Portuguese
         return g;
     }(),
@@ -144,5 +156,6 @@ int game_for(unsigned games)
 
 // Dead or Alive 3's European disc keeps its saves under a title of its own (its launcher's game_title)
 std::wstring saves_title() { return g.game_edition == install::Edition::Doa3Europe ? L"4D53002D" : game().title_id; }
+const saves::Signing *save_signing() { return g.game_edition == install::Edition::Doa3 ? nullptr : game().resign; }
 
 } // namespace launcher

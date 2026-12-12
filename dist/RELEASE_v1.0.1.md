@@ -34,7 +34,12 @@
 
 ### 测试
 
-（打包检查完成后填写）
+- **和 1.0.0 相比**：游戏程序、运行库 `hayabusa.dll` 和全部预热文件，除版本号和链接时间戳外逐字节相同；改了的只有启动器和两份 README。
+- **打包检查全部通过**：忍者龙剑传每个版本、两个联网更新、附带小游戏、两个下载器都开机跑过，没有错误；死或生八项（含 DOA3 四个区域）都没有错误；
+  启动器 108 张截图、每个点击区域都有动作；Windows Defender 扫描 8 个程序都没有威胁。
+- **启动器新测试**（都用副本文件夹，不碰玩家的文件）：安装中和游戏运行中的各种操作，中、英文各 10 项通过；搬游戏六种情况
+  （同盘、跨盘、校验失败、目标不是空的、空间不够、跨盘复制到一半关窗口）都通过；把启动器每个控件各点一遍（437 下），
+  写出的设定和 1.0.0 相同（新增的确认框除外）。
 
 ### 还没做到的
 
@@ -48,7 +53,10 @@
 
 ## 发布包
 
-（打包后填写）
+| 文件 | 大小 | SHA-256 |
+|---|---|---|
+| `xbox-og-ninja-x-doa-pc-launcher-1.0.1-win32.zip` | 6,049,897 字节 | `a258b1a3e920200ae443d5d5c4aa1b7134e479e1db7e3dea6117bb4bdcdc9e8e` |
+| `xbox-og-ninja-x-doa-pc-launcher-1.0.1-win32-symbols.zip`（调试符号，只用来看崩溃报告，玩家不需要） | 31,819,386 字节 | `600c26d374c4852f71b29a6edd94049ac3ae2802616fbd2cf5284110a28c88f7` |
 
 解压后运行 `XBOX-OG-NINJA-x-DOA\XBOX OG NINJA x DOA PC Launcher.exe`。不含任何游戏数据。
 
@@ -102,7 +110,15 @@ The confirmation of "Move in from an older folder" (Install page) has a new choi
 
 ### Tests
 
-(filled in after the package checks)
+- **Compared with 1.0.0**: the game programs, the runtime `hayabusa.dll` and every prewarm file are byte-identical apart from
+  the version number and link time stamps; only the launcher and the two READMEs changed.
+- **Package checks all passed**: every Ninja Gaiden build, both online updates, the bundled games and both downloaders started
+  with no errors; Dead or Alive's eight runs (Dead or Alive 3's four regions among them) had none; 108 launcher pictures, every
+  click area with an action; Windows Defender found the 8 programs clean.
+- **New launcher tests** (on copies, never a player's folder): what is allowed while installing or while a game runs, 10 cases
+  each in Chinese and English, passed; moving games, six cases (same drive, other drive, check failed, folder not empty, not
+  enough room, the window closed halfway through a copy), passed; every launcher control clicked once (437 clicks): the
+  settings written match 1.0.0's (apart from the new confirmation).
 
 ### Not done yet
 
@@ -117,7 +133,10 @@ Please send the `logs` folder with any report.
 
 ## Package
 
-(filled in after packing)
+| File | Size | SHA-256 |
+|---|---|---|
+| `xbox-og-ninja-x-doa-pc-launcher-1.0.1-win32.zip` | 6,049,897 bytes | `a258b1a3e920200ae443d5d5c4aa1b7134e479e1db7e3dea6117bb4bdcdc9e8e` |
+| `xbox-og-ninja-x-doa-pc-launcher-1.0.1-win32-symbols.zip` (debug symbols, only to read crash reports; players don't need it) | 31,819,386 bytes | `600c26d374c4852f71b29a6edd94049ac3ae2802616fbd2cf5284110a28c88f7` |
 
 Unzip and run `XBOX-OG-NINJA-x-DOA\XBOX OG NINJA x DOA PC Launcher.exe`. No game data is included.
 

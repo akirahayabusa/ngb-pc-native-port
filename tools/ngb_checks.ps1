@@ -2,7 +2,7 @@
 # docs/33 stage 0). Throws at the first failure.
 #   1. the launcher: no click area drawn that nothing handles (check_launcher_hits.py); the loader: no game address
 #      written into its shared code (check_addresses.py), its layers in their order (check_layers.py)
-#   2. the launcher draws its 9 pages for both games in both languages (--snap) and exits cleanly; with -LauncherBaseline
+#   2. the launcher draws its 9 pages for all six games in both languages (--snap) and exits cleanly; with -LauncherBaseline
 #      the pictures must be the same pixel for pixel as those saved there (-SaveLauncher <folder> saves them).
 #      -LauncherFull adds what opens over the pages: the "?" panels, the confirmations, the drop-down lists (for a change
 #      to the launcher; about 380 pictures, a few minutes)
@@ -108,7 +108,7 @@ try {
         $shots.Add(@('pad-tab', @('--tab', '1', '4')))
     }
     $n = 0
-    foreach ($module in 'black', 'ng04') {
+    foreach ($module in 'black', 'ng04', 'doa1', 'doa2', 'doa3', 'doax') { # every game's pages (games.cpp module keys)
         foreach ($lang in 'zh', 'en') {
             foreach ($s in $shots) {
                 $png = "$l\$module-$lang-$($s[0]).png"

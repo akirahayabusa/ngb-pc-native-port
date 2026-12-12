@@ -19,13 +19,14 @@
 #   cmake -S loader -B ..\build\release -A Win32
 #   cmake --build ..\build\release --config RelWithDebInfo
 # then: tools\make_release.ps1 -Bin ..\build\release\RelWithDebInfo -GameFolder <folder of x21\ and ng04\>
-#         -Ng04UpdateHdd <hdd> -DoaGameFolder <Dead or Alive's unpacked games>
+#         -Ng04UpdateHdd <hdd> -OnlineHdd <hdd> -DoaGameFolder <Dead or Alive's unpacked games>
+# (-OnlineHdd: a hard disk with the port's registered online console, for 2004's downloader runs; tools\ngb_checks.ps1)
 # Nothing is zipped before both series' checks have passed on the package's own files: tools\ngb_checks.ps1 (the
 # launcher's click areas and pages, each Ninja Gaiden program on the player's own unpacked games) and
 # tools\doa_checks.ps1 (each Dead or Alive program). -NoGames leaves the game runs out, with a warning; never for a
 # release. The iGPU before / after comparison (tools\ab_igpu.ps1) is run by hand before this.
 param([string]$Bin = '', [string]$Config = 'RelWithDebInfo', [string]$GameFolder, [string[]]$Ng04UpdateHdd,
-      [string]$DoaGameFolder, [switch]$NoGames)
+      [string]$OnlineHdd, [string]$DoaGameFolder, [switch]$NoGames)
 $ErrorActionPreference = 'Stop'
 if (-not ($GameFolder -and $DoaGameFolder) -and -not $NoGames) {
     throw 'name the unpacked games with -GameFolder <Ninja Gaiden''s> -DoaGameFolder <Dead or Alive''s>, or say -NoGames to leave the game checks out'
@@ -141,6 +142,7 @@ if ($diff) {
 $check = @{ Bin = $out }
 if ($GameFolder) { $check.Games = $GameFolder } # not $Games: PowerShell names are case-blind, and $games is the programs' list
 if ($Ng04UpdateHdd) { $check.Ng04UpdateHdd = $Ng04UpdateHdd }
+if ($OnlineHdd) { $check.OnlineHdd = $OnlineHdd }
 if ($NoGames) { $check.NoGames = $true }
 $doaCheck = @{ Bin = $out }
 if ($DoaGameFolder) { $doaCheck.Games = $DoaGameFolder }

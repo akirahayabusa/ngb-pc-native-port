@@ -1,2 +1,2 @@
 96f730953305af7e
-checked: run/seed_verify doax_ex2 49/49 (100%), 2026-12-12
+checked: run/seed_verify doax_ex2 49/49, run/seed_verify2 doax_ex4 52/52 (100%; then folded in), 2026-12-12

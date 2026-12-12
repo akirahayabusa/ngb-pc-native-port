@@ -108,6 +108,12 @@ for n, w in ((2, 'ta'), (4, 'surv'), (5, 'kumite'), (6, 'train')):
     jobs.append(job('doa1', 'doa1_' + w, P1, D * n + A * 5, 180))
 for k in (0, 2, 4, 6):
     jobs.append(job('doax', 'doax_ex%d' % k, P3, D + A * 2 + R * k + A * 2 + R * (k // 2) + A * 8, 150, extra=('a', 'a', 'a')))
+# more fighters, so more of story mode's stages and opponents (2026-12-12: the first 17 DOA2 runs left 5 of a story run's 45
+# shaders out, and the before / after on the integrated GPU built shaders 1.x's seed had)
+for k in (1, 2, 4, 5, 7, 8, 10, 11):
+    jobs.append(job('doa2', 'doa2_more%d' % k, P2, A + R * k + A * 3, 300))
+for k in (2, 6, 10, 14):
+    jobs.append(job('doa3', 'doa3_more%d' % k, P3, A + R * k + A * 3, 300))
 for g in ('doa3eu', 'doa3jp', 'doa3as'):
     jobs.append(job(g, g + '_story0', P3, A + A * 3, 150))
 jobs.append(job('doax', 'doax_vac', ['start'] * 3, A * 8, 150, extra=('a', 'a', 'a', 'right')))

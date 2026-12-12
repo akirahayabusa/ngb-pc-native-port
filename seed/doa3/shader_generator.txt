@@ -1,2 +1,2 @@
 96f730953305af7e
-checked: run/seed_verify doa3_story4 27/27 (100%), doa3eu_story0 24/24 (100%), 2026-12-12
+checked: run/seed_verify2 doa3_more6 31/31, doa3_story8 27/27 (100%; then folded in); run/ab_igpu_doa4: building 2.9 ms vs 1.1.0's 2.5, 2026-12-12

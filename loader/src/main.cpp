@@ -416,6 +416,8 @@ bool parse_args()
     DWORD n = GetModuleFileNameW(nullptr, exe, MAX_PATH);
     std::wstring exe_path(exe, n);
     g_cfg.port_dir = exe_path.substr(0, exe_path.find_last_of(L"\\/"));
+    g_cfg.seed_dir = g_cfg.port_dir + L"\\seed\\" + g_stub->seed;
+    g_cfg.learned_dir = g_cfg.port_dir + L"\\cache\\" + g_stub->seed;
     // No game given (the program double-clicked rather than started by the launcher, which failed: the user's
     // friend, 2026-10-22): the game the launcher installed (launcher.ini beside the program: the program's key, and hdd
     // for the saves), else the program's own paths beside it (games/<game>/programs.cpp). Another program's game found
@@ -466,7 +468,7 @@ bool parse_args()
     g_cfg.game_dir = slash == std::wstring::npos ? L"." : target.substr(0, slash);
     if (g_cfg.hdd_dir.empty()) g_cfg.hdd_dir = g_cfg.port_dir + L"\\savedata";
     if (g_cfg.log_path.empty()) g_cfg.log_path = g_cfg.port_dir + L"\\" + kLogFile;
-    settings_load(); // hayabusa.ini in the port folder; flags given above keep their values
+    settings_load(g_stub->ini_section); // hayabusa.ini in the port folder, this game's section; flags given above keep their values
     if (g_cfg.symbols_path.empty() && GetFileAttributesW(L"notes\\functions.csv") != INVALID_FILE_ATTRIBUTES)
         g_cfg.symbols_path = L"notes\\functions.csv";
     return true;
@@ -869,6 +871,12 @@ int run(void *reserve, unsigned reserve_size)
 } // namespace
 
 extern "C" __declspec(dllexport) int __cdecl BlackMain(void *reserve, unsigned reserve_size);
+
+void make_learned_dir()
+{
+    CreateDirectoryW((g_cfg.port_dir + L"\\cache").c_str(), nullptr);
+    CreateDirectoryW(g_cfg.learned_dir.c_str(), nullptr);
+}
 
 // The stubs of Ninja Gaiden Black.exe (game 1) and Ninja Gaiden.exe (game 2): which game a start without one is for.
 extern "C" __declspec(dllexport) int __cdecl BlackMainFor(void *reserve, unsigned reserve_size, int game)

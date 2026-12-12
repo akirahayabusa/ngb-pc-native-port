@@ -126,7 +126,7 @@ def main():
     ap.add_argument('--shader-seed')
     ap.add_argument('--vsh-seed', help='seed/vertex_programs.bin: its programs count as in the shader seed')
     ap.add_argument('--check', action='store_true')
-    ap.add_argument('--seed', default=os.path.join(os.path.dirname(__file__), '..', 'seed', 'draw_states.bin'))
+    ap.add_argument('--seed', default=os.path.join(os.path.dirname(__file__), '..', 'seed', 'ninja_gaiden', 'draw_states.bin'))
     a = ap.parse_args()
     size, version, recs = None, None, set()
     for f in a.files:

@@ -42,7 +42,7 @@ def main():
     ap.add_argument('files', nargs='+')
     ap.add_argument('-o', '--out')
     ap.add_argument('--check', action='store_true')
-    ap.add_argument('--seed', default=os.path.join(os.path.dirname(__file__), '..', 'seed', 'cpu_textures.bin'))
+    ap.add_argument('--seed', default=os.path.join(os.path.dirname(__file__), '..', 'seed', 'ninja_gaiden', 'cpu_textures.bin'))
     a = ap.parse_args()
     tex = {}
     for f in a.files:

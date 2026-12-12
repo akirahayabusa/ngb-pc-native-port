@@ -352,7 +352,7 @@ IDirect3DBaseTexture9 *new_system_copy(Resource *r)
 // start took all 109 (texture time 34-40 -> 1.5-3 ms, that frame 74 -> 53 ms).
 // What each shape keeps: the most of it one burst made -- textures less than kQuietFrames apart, the gap the refill
 // waits for, so a burst is what the pool must hold without being filled in between (counted over 3 frames instead,
-// 26% of the textures in a 150 s run found none) -- from the seed shipped beside the program (texture_pool.txt,
+// 26% of the textures in a 150 s run found none) -- from the seed shipped in seed/<game> (texture_pool.txt,
 // tools/make_texture_seed.py) and what this player's runs needed beyond it (cache\texture_pool.txt).
 struct Shape {
     uint32_t w, h, levels;
@@ -750,7 +750,7 @@ unsigned pool_read_targets(const std::wstring &path)
     return shapes;
 }
 
-std::wstring learned_path() { return g_cfg.port_dir + L"\\cache\\texture_pool.txt"; }
+std::wstring learned_path() { return g_cfg.learned_dir + L"\\texture_pool.txt"; }
 
 // The targets this player's runs raised past the seed, written off the render thread
 void pool_save_learned()
@@ -765,7 +765,7 @@ void pool_save_learned()
     }
     std::wstring path = learned_path();
     std::thread([text, path] {
-        CreateDirectoryW((g_cfg.port_dir + L"\\cache").c_str(), nullptr);
+        make_learned_dir();
         std::wstring tmp = path + L".tmp";
         if (FILE *f = _wfopen(tmp.c_str(), L"wb")) {
             bool ok = fwrite(text.data(), 1, text.size(), f) == text.size();
@@ -776,7 +776,7 @@ void pool_save_learned()
 }
 } // namespace
 
-// At device creation: the targets (the seed beside the program, then what this player's runs learned) and the pool
+// At device creation: the targets (the seed in seed/<game>, then what this player's runs learned) and the pool
 // filled to them. The first start of a device reads the files; a new device keeps the targets.
 void texture_pool_start(IDirect3DDevice9 *dev)
 {
@@ -791,7 +791,7 @@ void texture_pool_start(IDirect3DDevice9 *dev)
     unsigned seed = 0, learned = 0;
     if (!read) {
         read = true;
-        seed = pool_read_targets(g_cfg.port_dir + L"\\texture_pool.txt");
+        seed = pool_read_targets(g_cfg.seed_dir + L"\\texture_pool.txt");
         learned = pool_read_targets(learned_path());
     }
     LARGE_INTEGER t0, t1, fq;

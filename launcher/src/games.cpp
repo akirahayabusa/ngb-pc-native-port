@@ -1,0 +1,140 @@
+#include "games.h"
+#include "app.h"
+
+namespace launcher {
+
+// Dead or Alive's shapes: 16:9 and 4:3 (hayabusa.ini widescreen; its loader keeps aspect 16:9: docs/07 of its port)
+const int kAspectsDoa[2] = {0, 3};
+
+const SeriesInfo kSeries[kSeriesCount] = {
+    {L"\x5FCD\x8005\x9F99\x5251\x4F20", L"NINJA GAIDEN", 26, Str::SeriesNg, L"last_ng", kBlack},
+    {nullptr, L"DEAD OR ALIVE", 25, Str::SeriesDoa, L"last_doa", kDoa2}, // 2 Ultimate first, as its launcher had it
+};
+
+// Ninja Gaiden's launcher.ini keys hold the default.xbe's path (game, game_ng04), Dead or Alive's the folder (game_dou,
+// game_doa3, game_doax): each as its launcher wrote them, so an older launcher.ini keeps working.
+const GameInfo kGames[kGameCount] = {
+    [] { // Ninja Gaiden Black
+        GameInfo g = {};
+        g.series = kSeriesNg; g.key = L"black"; g.section = "black"; g.exe = L"Ninja Gaiden Black.exe";
+        g.folder_key = L"game"; g.folder = L"game"; g.xbe = L"default.xbe"; g.title_id = L"5443000d";
+        g.backups = L"savedata_backups"; g.log = kLogFile; g.brand = L"NINJA GAIDEN BLACK";
+        g.kicker = L"NINJA GAIDEN BLACK  \x00B7  NATIVE PC PORT"; g.tab = Str::ModuleBlack; g.name = Str::GameNameBlack;
+        g.title = Str::Title; g.subtitle = Str::Subtitle; g.is_this = Str::GameIsBlack;
+        g.help_from_image = Str::HelpFromImage; g.hero = IDR_HERO; g.hero_h = 450; g.extra = Extra::None;
+        g.aspects = kAspectShown; g.aspect_count = kAspectCount; g.aspect_note = Str::AspectSoon; g.shadow_pixels = true;
+        g.move_flash = true; g.resign = L"system.dat save*.dat"; g.online = true; g.xrevive = true; g.same_number = true;
+        return g;
+    }(),
+    [] { // Ninja Gaiden (2004)
+        GameInfo g = {};
+        g.series = kSeriesNg; g.key = L"ng04"; g.section = "ng04"; g.exe = L"Ninja Gaiden.exe";
+        g.folder_key = L"game_ng04"; g.folder = L"game_ng04"; g.xbe = L"default.xbe"; g.title_id = L"54430003";
+        g.backups = L"savedata_backups_ng2004"; g.log = kLogFile; g.brand = L"NINJA GAIDEN";
+        g.kicker = L"NINJA GAIDEN  \x00B7  NATIVE PC PORT"; g.tab = Str::ModuleNg04; g.name = Str::GameNameNg04;
+        g.title = Str::TitleNg04; g.subtitle = Str::SubtitleNg04; g.is_this = Str::GameIsNg04;
+        g.help_from_image = Str::HelpFromImageNg04; g.hero = IDR_HERO_NG04; g.hero_h = 450;
+        g.extra = Extra::HurricanePacks; g.aspects = kAspectShown; g.aspect_count = kAspectCount;
+        g.aspect_note = Str::AspectSoon; g.shadow_pixels = true; g.move_flash = true; g.resign = L"system.dat save*.dat";
+        g.online = true;
+        return g;
+    }(),
+    [] { // Dead or Alive 1 Ultimate
+        GameInfo g = {};
+        g.series = kSeriesDoa; g.key = L"doa1"; g.section = "doa1u"; g.exe = L"Dead or Alive 1 Ultimate.exe";
+        g.folder_key = L"game_dou"; g.key_holds_folder = true; g.folder = L"game_dou"; g.xbe = L"Doa1.xbe";
+        g.title_id = L"54430006"; g.log = L"doa1.log"; g.brand = L"1 ULTIMATE";
+        g.kicker = L"DEAD OR ALIVE ULTIMATE  \x00B7  NATIVE PC PORT"; g.tab = Str::TabDoa1; g.name = Str::NameDoa1;
+        g.title = Str::TitleDoa1; g.subtitle = Str::SubDoa1; g.is_this = Str::GameIsDoaU;
+        g.help_from_image = Str::HelpFromImage; g.hero = IDR_HERO_DOA1; g.hero_h = 506; g.extra = Extra::TitleUpdate;
+        g.aspects = kAspectsDoa; g.aspect_count = 2; g.aspect_note = Str::AspectNote; g.tdata_saves = true;
+        g.pad_ports = true; g.online = true; g.voice = true; g.upnp = true;
+        return g;
+    }(),
+    [] { // Dead or Alive 2 Ultimate
+        GameInfo g = {};
+        g.series = kSeriesDoa; g.key = L"doa2"; g.section = "doa2u"; g.exe = L"Dead or Alive 2 Ultimate.exe";
+        g.folder_key = L"game_dou"; g.key_holds_folder = true; g.folder = L"game_dou"; g.xbe = L"DOA2.xbe";
+        g.title_id = L"54430006"; g.log = L"doa2.log"; g.brand = L"2 ULTIMATE";
+        g.kicker = L"DEAD OR ALIVE ULTIMATE  \x00B7  NATIVE PC PORT"; g.tab = Str::TabDoa2; g.name = Str::NameDoa2;
+        g.title = Str::TitleDoa2; g.subtitle = Str::SubDoa2; g.is_this = Str::GameIsDoaU;
+        g.help_from_image = Str::HelpFromImage; g.hero = IDR_HERO_DOA2; g.hero_h = 506; g.extra = Extra::TitleUpdate;
+        g.aspects = kAspectsDoa; g.aspect_count = 2; g.aspect_note = Str::AspectNote; g.tdata_saves = true;
+        g.resign = L"ups.dat"; g.pad_ports = true; g.online = true; g.voice = true; g.upnp = true;
+        g.english_for = 1u << 7 | 1u << 8 | 1u << 9; // Korean, Chinese, Portuguese
+        return g;
+    }(),
+    [] { // Dead or Alive 3
+        GameInfo g = {};
+        g.series = kSeriesDoa; g.key = L"doa3"; g.section = "doa3"; g.exe = L"Dead or Alive 3.exe";
+        g.folder_key = L"game_doa3"; g.key_holds_folder = true; g.folder = L"game_doa3"; g.xbe = L"default.xbe";
+        g.title_id = L"54430001"; g.log = L"doa3.log"; g.brand = L"3";
+        g.kicker = L"DEAD OR ALIVE 3  \x00B7  NATIVE PC PORT"; g.tab = Str::TabDoa3; g.name = Str::NameDoa3;
+        g.title = Str::TitleDoa3; g.subtitle = Str::SubDoa3; g.is_this = Str::GameIsDoa3;
+        g.help_from_image = Str::HelpFromImage; g.hero = IDR_HERO_DOA3; g.hero_h = 506; g.extra = Extra::None;
+        g.aspects = kAspectsDoa; g.aspect_count = 2; g.aspect_note = Str::AspectNote; g.tdata_saves = true;
+        g.pad_ports = true;
+        return g;
+    }(),
+    [] { // Dead or Alive Xtreme Beach Volleyball
+        GameInfo g = {};
+        g.series = kSeriesDoa; g.key = L"doax"; g.section = "doax"; g.exe = L"Dead or Alive Xtreme Beach Volleyball.exe";
+        g.folder_key = L"game_doax"; g.key_holds_folder = true; g.folder = L"game_doax"; g.xbe = L"default.xbe";
+        g.title_id = L"54430007"; g.log = L"doax.log"; g.brand = L"XTREME";
+        g.kicker = L"DEAD OR ALIVE XTREME  \x00B7  NATIVE PC PORT"; g.tab = Str::TabDoax; g.name = Str::NameDoax;
+        g.title = Str::TitleDoax; g.subtitle = Str::SubDoax; g.is_this = Str::GameIsDoax;
+        g.help_from_image = Str::HelpFromImage; g.hero = IDR_HERO_DOAX; g.hero_h = 506; g.extra = Extra::None;
+        g.aspects = kAspectsDoa; g.aspect_count = 2; g.aspect_note = Str::AspectNote; g.tdata_saves = true;
+        g.resign = L"doaxuser.dat"; g.pad_ports = true;
+        g.english_for = 1u << 7 | 1u << 8 | 1u << 9; // Korean, Chinese, Portuguese
+        return g;
+    }(),
+};
+
+const GameInfo &game() { return kGames[g.module]; }
+const SeriesInfo &series() { return kSeries[game().series]; }
+
+int game_by_key(const wchar_t *key)
+{
+    for (int i = 0; i < kGameCount; i++)
+        if (!wcscmp(key, kGames[i].key)) return i;
+    return kBlack;
+}
+
+unsigned games_of(install::Edition e)
+{
+    using install::Edition;
+    switch (e) {
+    case Edition::None: return 0;
+    case Edition::Ng04:
+    case Edition::Ng04Europe:
+    case Edition::Ng04JpDemo: return 1u << kNg04;
+    case Edition::Ultimate: return 1u << kDoa1 | 1u << kDoa2;
+    case Edition::Doa3:
+    case Edition::Doa3Europe:
+    case Edition::Doa3Japan:
+    case Edition::Doa3Asia: return 1u << kDoa3;
+    case Edition::Xtreme: return 1u << kDoax;
+    default: return 1u << kBlack; // Black's editions
+    }
+}
+
+int first_game(unsigned games)
+{
+    for (int i = 0; i < kGameCount; i++)
+        if (games & 1u << i) return i;
+    return kBlack;
+}
+
+int game_for(unsigned games)
+{
+    if (games & 1u << g.module) return g.module;
+    const int first = first_game(games);
+    const GameId s = kSeries[kGames[first].series].first;
+    return games & 1u << s ? s : first; // Ultimate's disc: 2 Ultimate, as its launcher
+}
+
+// Dead or Alive 3's European disc keeps its saves under a title of its own (its launcher's game_title)
+std::wstring saves_title() { return g.game_edition == install::Edition::Doa3Europe ? L"4D53002D" : game().title_id; }
+
+} // namespace launcher

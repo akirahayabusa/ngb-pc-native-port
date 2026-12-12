@@ -1,0 +1,527 @@
+#include "app.h"
+#include <knownfolders.h>
+#include <shlobj.h>
+
+namespace launcher {
+
+
+// A game program's options as Play gives them (a desktop shortcut too): launcher.ini's hdd = the Xbox hard disk (default
+// savedata next to the program); args = extra options (development: a log and a command file elsewhere), which then
+// replace the default log in logs\; then the game. Display settings come from hayabusa.ini.
+std::wstring game_options(int m, const std::wstring &game)
+{
+    std::wstring hdd = ini_get(L"hdd", (g.dir + L"\\savedata").c_str()), args = ini_get(L"args");
+    std::wstring cmd = L"--hdd \"" + hdd + L"\" ";
+    if (args.empty()) {
+        CreateDirectoryW((g.dir + L"\\logs").c_str(), nullptr);
+        cmd += L"--log \"" + g.dir + L"\\logs\\" + kGames[m].log + L"\" ";
+    } else {
+        cmd += args + L" ";
+    }
+    return cmd + L"\"" + game + L"\"";
+}
+
+// A shortcut that starts game m as Play does, without the launcher: on the desktop (dir empty) or in dir, named by the
+// game (its name in the language shown); replaces one of that name
+bool make_shortcut(int m, const std::wstring &dir)
+{
+    std::wstring where = dir;
+    if (where.empty()) {
+        PWSTR desk = nullptr;
+        if (FAILED(SHGetKnownFolderPath(FOLDERID_Desktop, 0, nullptr, &desk))) return false;
+        where = desk;
+        CoTaskMemFree(desk);
+    }
+    std::wstring name = S(kGames[m].name);
+    for (wchar_t &c : name)
+        if (wcschr(L"\\/:*?\"<>|", c)) c = L' ';
+    const std::wstring exe = game_exe_of(m), args = game_options(m, game_path(m));
+    IShellLinkW *sl = nullptr;
+    IPersistFile *pf = nullptr;
+    bool ok = SUCCEEDED(CoCreateInstance(CLSID_ShellLink, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&sl))) &&
+              SUCCEEDED(sl->SetPath(exe.c_str())) && SUCCEEDED(sl->SetArguments(args.c_str())) &&
+              SUCCEEDED(sl->SetWorkingDirectory(g.dir.c_str())) && SUCCEEDED(sl->SetIconLocation(exe.c_str(), 0)) &&
+              SUCCEEDED(sl->SetDescription(S(kGames[m].name))) && SUCCEEDED(sl->QueryInterface(IID_PPV_ARGS(&pf))) &&
+              SUCCEEDED(pf->Save((where + L"\\" + name + L".lnk").c_str(), TRUE));
+    if (pf) pf->Release();
+    if (sl) sl->Release();
+    return ok;
+}
+
+// Moving in: a folder chosen, read into a plan, the plan confirmed (kAskMigrate), then done
+void migrate_pick()
+{
+    std::wstring dir;
+    if (!pick(true, &dir, nullptr)) return;
+    std::wstring why;
+    g.migrate_result.clear();
+    if (!migrate::scan(dir, &g.migrate, &why)) {
+        g.migrate_result = why, g.migrate_bad = true;
+        return;
+    }
+    g.ask = kAskMigrate;
+}
+void migrate_now()
+{
+    if (game_running()) {
+        g.migrate_result = S(Str::GameRunning), g.migrate_bad = true;
+        return;
+    }
+    HCURSOR old = SetCursor(LoadCursorW(nullptr, IDC_WAIT));
+    g.migrate_bad = !migrate::apply(g.migrate, &g.migrate_result);
+    SetCursor(old);
+}
+
+void launch_game()
+{
+    if (!exists(game_exe()) || !exists(g.game) || g.game_other) {
+        MessageBeep(MB_ICONWARNING);
+        return;
+    }
+    std::wstring cmd = L"\"" + game_exe() + L"\" " + game_options(g.module, g.game);
+    STARTUPINFOW si = {sizeof si};
+    PROCESS_INFORMATION pi = {};
+    if (CreateProcessW(nullptr, &cmd[0], nullptr, nullptr, FALSE, 0, nullptr, g.dir.c_str(), &si, &pi)) {
+        AllowSetForegroundWindow(pi.dwProcessId); // the game's window comes to the front (d3d/host.cpp ui_thread)
+        CloseHandle(pi.hThread);
+        CloseHandle(pi.hProcess);
+        PostQuitMessage(0); // the game's window takes over
+    }
+}
+
+// --- install --------------------------------------------------------------------------------------------------------
+
+std::wstring folder_of(const std::wstring &p) { return p.substr(0, p.find_last_of(L"\\/")); }
+
+// The game folder's check (SHA-256 of default.xbe and its programs), redone only when the folder changes
+void check_game()
+{
+    std::wstring dir = folder_of(g.game);
+    if (dir == g.checked_game) return;
+    g.checked_game = dir;
+    g.game_check = exists(g.game) ? install::check_game(dir) : install::GameCheck{};
+    g.game_ok = g.game_check.ok();
+    g.game_edition = g.game_ok ? g.game_check.edition : install::Edition::None;
+    g.game_other = g.game_ok && !(games_of(g.game_edition) & 1u << g.module);
+    if (g.game_other) g.game_ok = false;
+    saves::set_title(saves_title(), game().tdata_saves); // Dead or Alive 3's European disc files its saves under a title of its own
+}
+
+// What a check found wrong, in the player's language
+std::wstring fault_text(const install::GameCheck &c)
+{
+    wchar_t b[160];
+    switch (c.fault) {
+    case install::Fault::Ok: return L"";
+    case install::Fault::NoXbe: return S(Str::FaultNoXbe);
+    case install::Fault::UnknownXbe: return S(Str::FaultUnknownXbe);
+    case install::Fault::MissingFile: swprintf(b, 160, S(Str::FaultMissing), c.file.c_str()); return b;
+    case install::Fault::OtherFile: swprintf(b, 160, S(Str::FaultOther), c.file.c_str()); return b;
+    }
+    return L"";
+}
+
+// A folder or a file (filter: the file types offered first, default disc images)
+bool pick(bool folder, std::wstring *out, const COMDLG_FILTERSPEC *filter)
+{
+    IFileOpenDialog *d = nullptr;
+    if (FAILED(CoCreateInstance(CLSID_FileOpenDialog, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&d)))) return false;
+    DWORD opt = 0;
+    d->GetOptions(&opt);
+    d->SetOptions(opt | FOS_FORCEFILESYSTEM | (folder ? FOS_PICKFOLDERS : FOS_FILEMUSTEXIST));
+    COMDLG_FILTERSPEC spec[] = {filter ? *filter : COMDLG_FILTERSPEC{S(Str::ImageFilter), L"*.iso"}, {L"*.*", L"*.*"}};
+    if (!folder) d->SetFileTypes(2, spec);
+    bool ok = false;
+    IShellItem *item = nullptr;
+    PWSTR path = nullptr;
+    if (SUCCEEDED(d->Show(g.hwnd)) && SUCCEEDED(d->GetResult(&item)) && SUCCEEDED(item->GetDisplayName(SIGDN_FILESYSPATH, &path))) {
+        *out = path;
+        ok = true;
+    }
+    if (path) CoTaskMemFree(path);
+    release(item);
+    release(d);
+    return ok;
+}
+bool room_by_write(const std::wstring &dir)
+{
+    static std::wstring last_dir;
+    static ULONGLONG last_at;
+    static bool last_room;
+    ULONGLONG now = GetTickCount64();
+    if (dir == last_dir && last_at && now - last_at < 10000) return last_room;
+    last_dir = dir, last_at = now ? now : 1;
+    std::wstring path = dir + L"\\ngb_space_probe.tmp";
+    HANDLE h = CreateFileW(path.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS,
+                           FILE_ATTRIBUTE_TEMPORARY | FILE_FLAG_DELETE_ON_CLOSE | FILE_FLAG_WRITE_THROUGH, nullptr);
+    if (h == INVALID_HANDLE_VALUE) return last_room = false;
+    std::vector<uint8_t> block(1u << 20);
+    DWORD wrote = 0;
+    last_room = WriteFile(h, block.data(), (DWORD)block.size(), &wrote, nullptr) && wrote == block.size() && FlushFileBuffers(h);
+    CloseHandle(h);
+    DeleteFileW(path.c_str());
+    return last_room;
+}
+uint64_t free_space(std::wstring dir)
+{
+    ULARGE_INTEGER avail, size, free_on_disk;
+    while (!dir.empty()) {
+        if (GetDiskFreeSpaceExW(dir.c_str(), &avail, &size, &free_on_disk)) {
+            if (avail.QuadPart) return avail.QuadPart; // free to us, as before (a quota / root-reserved space does not count)
+            break;
+        }
+        size_t s = dir.find_last_of(L"\\/");
+        if (s == std::wstring::npos) break;
+        dir.resize(s);
+    }
+    return !dir.empty() && room_by_write(dir) ? kSpaceUnknown : 0;
+}
+
+bool installing() { return g.prog.state == 1; }
+
+// The image chosen: checked inside before anything is written (install::identify_image). Only a good copy of this
+// page's game can be installed; anything else says what it is and where it goes instead.
+void set_image(const std::wstring &p)
+{
+    g.iso = p;
+    g.offer_delete = false;
+    const install::ImageInfo im = install::identify_image(p);
+    g.iso_need = 0;
+    g.status_bad = true;
+    if (im.kind == install::ImageKind::NotXbox) g.status = S(Str::NotAnImage);
+    else if (im.kind == install::ImageKind::DlcInstaller) g.status = S(Str::ImageIsDlc);
+    else if (im.kind != install::ImageKind::Game) g.status = S(Str::ImageNotGame);
+    else if (games_of(im.check.edition) && !(games_of(im.check.edition) & 1u << g.module)) {
+        // another game's image: that game shown, the image chosen there (it installs into that game's folder), as Dead or
+        // Alive's launcher did; Ninja Gaiden's asked the player to switch (docs/37 §4)
+        const int m = game_for(games_of(im.check.edition));
+        switch_module(m);
+        if (g.module != m) { // not switched (an install running)
+            g.status = S(kGames[m].is_this);
+            return;
+        }
+        set_image(p);
+        if (!g.status_bad) g.status = S(Str::ImageOther);
+    }
+    else if (!im.check.ok()) {
+        wchar_t b[256];
+        swprintf(b, 256, S(Str::ImageBroken), fault_text(im.check).c_str());
+        g.status = b;
+    } else {
+        g.iso_need = im.bytes;
+        g.status = S(checked_text(im.check.edition));
+        g.status_bad = false;
+    }
+}
+
+void choose_image()
+{
+    std::wstring p;
+    if (installing() || !pick(false, &p)) return;
+    HCURSOR old = SetCursor(LoadCursorW(nullptr, IDC_WAIT)); // reads default.xbe and its programs out of the image
+    set_image(p);
+    SetCursor(old);
+}
+
+// Bytes in a folder (all files below it)
+uint64_t folder_size(const std::wstring &dir)
+{
+    uint64_t total = 0;
+    WIN32_FIND_DATAW fd;
+    HANDLE h = FindFirstFileW((dir + L"\\*").c_str(), &fd);
+    if (h == INVALID_HANDLE_VALUE) return 0;
+    do {
+        if (!wcscmp(fd.cFileName, L".") || !wcscmp(fd.cFileName, L"..")) continue;
+        if (fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) total += folder_size(dir + L"\\" + fd.cFileName);
+        else total += ((uint64_t)fd.nFileSizeHigh << 32) | fd.nFileSizeLow;
+    } while (FindNextFileW(h, &fd));
+    FindClose(h);
+    return total;
+}
+
+bool folder_empty(const std::wstring &dir)
+{
+    WIN32_FIND_DATAW fd;
+    HANDLE h = FindFirstFileW((dir + L"\\*").c_str(), &fd);
+    if (h == INVALID_HANDLE_VALUE) return true;
+    bool empty = true;
+    do {
+        if (wcscmp(fd.cFileName, L".") && wcscmp(fd.cFileName, L"..")) empty = false;
+    } while (empty && FindNextFileW(h, &fd));
+    FindClose(h);
+    return empty;
+}
+
+// The space the install still needs: an existing copy's files are replaced in place
+uint64_t space_needed() { return g.iso_need > g.dest_size ? g.iso_need - g.dest_size : 0; }
+
+void set_dest(const std::wstring &d)
+{
+    g.dest = d;
+    g.dest_size = folder_size(d);
+}
+
+// "Install" pressed: ask first when the folder already holds a game or other files
+void request_install()
+{
+    if (installing() || !g.iso_need || free_space(g.dest) < space_needed()) return;
+    if (exists(g.dest + L"\\default.xbe") && install::check_game(g.dest).ok()) g.ask = kAskOverwrite;
+    else if (!folder_empty(g.dest)) g.ask = kAskNonEmpty;
+    else start_install();
+}
+
+void start_install()
+{
+    if (installing() || !g.iso_need || free_space(g.dest) < space_needed()) return;
+    if (g.worker.joinable()) g.worker.join();
+    g.prog.done = 0;
+    g.prog.files = 0;
+    g.prog.cancel = false;
+    g.prog.state = 1;
+    g.status.clear();
+    g.offer_delete = false;
+    std::wstring iso = g.iso, dest = g.dest;
+    g.worker = std::thread([iso, dest] { install::extract(iso, dest, g.prog); });
+    SetTimer(g.hwnd, kTimerInstall, 100, nullptr);
+}
+
+// The worker stopped (timer): take the result
+void install_finished()
+{
+    KillTimer(g.hwnd, kTimerInstall);
+    if (g.worker.joinable()) g.worker.join();
+    int st = g.prog.state;
+    if (st == 2) {
+        g.game = game_in(g.dest);
+        remember_game_folder(g.dest);
+        g.status = S(Str::InstallDone);
+        g.status_bad = false;
+        g.offer_delete = true;
+    } else if (st == 4) {
+        g.status = S(Str::InstallCancelled);
+        g.status_bad = false;
+    } else if (g.prog.check_failed) { // every file written, the copy does not check out (a bad write)
+        wchar_t b[256];
+        swprintf(b, 256, S(Str::InstallCheckFailed), fault_text(install::check_game(g.dest)).c_str());
+        g.status = std::wstring(S(Str::InstallFailed)) + b;
+        g.status_bad = true;
+    } else {
+        std::lock_guard<std::mutex> l(g.prog.lock);
+        g.status = std::wstring(S(Str::InstallFailed)) + g.prog.message;
+        g.status_bad = true;
+    }
+    g.checked_game.clear(); // the folder changed, whatever the result: its line below is checked again
+    check_game();
+}
+
+void delete_image()
+{
+    if (!g.offer_delete) return;
+    std::wstring from = g.iso;
+    from.push_back(L'\0'); // a double-null-terminated list
+    SHFILEOPSTRUCTW op = {};
+    op.hwnd = g.hwnd;
+    op.wFunc = FO_DELETE;
+    op.pFrom = from.c_str();
+    op.fFlags = FOF_ALLOWUNDO | FOF_NOCONFIRMATION | FOF_SILENT; // to the Recycle Bin: the player can take it back
+    if (SHFileOperationW(&op) == 0 && !op.fAnyOperationsAborted) {
+        g.status = S(Str::ImageDeleted);
+        g.offer_delete = false;
+        g.iso.clear();
+        g.iso_need = 0;
+    }
+}
+
+// About: the shader cache can grow over upgrades; deleting it is safe (the next start compiles again).
+void clear_shader_cache()
+{
+    std::wstring dir = g.dir + L"\\cache\\shaders";
+    if (GetFileAttributesW(dir.c_str()) == INVALID_FILE_ATTRIBUTES) {
+        MessageBoxW(g.hwnd, S(Str::ClearCacheDone), S(Str::ClearCache), MB_OK | MB_ICONINFORMATION);
+        return;
+    }
+    if (MessageBoxW(g.hwnd, S(Str::ClearCacheConfirm), S(Str::ClearCache), MB_YESNO | MB_ICONWARNING) != IDYES) return;
+    std::wstring from = dir;
+    from.push_back(L'\0');
+    SHFILEOPSTRUCTW op = {};
+    op.hwnd = g.hwnd;
+    op.wFunc = FO_DELETE;
+    op.pFrom = from.c_str();
+    op.fFlags = FOF_NOCONFIRMATION | FOF_SILENT | FOF_NOERRORUI;
+    bool ok = SHFileOperationW(&op) == 0 && !op.fAnyOperationsAborted;
+    MessageBoxW(g.hwnd, ok ? S(Str::ClearCacheDone) : S(Str::ClearCacheFailed), S(Str::ClearCache),
+                MB_OK | (ok ? MB_ICONINFORMATION : MB_ICONWARNING));
+}
+
+// The game folder ("Change"): where an install goes and where the game starts from
+void set_game_folder(const std::wstring &dir)
+{
+    g.game = game_in(dir);
+    remember_game_folder(dir);
+    set_dest(dir);
+    g.checked_game.clear();
+    check_game();
+}
+
+// The game shown (the switches under the brand): its folder, check, saves and install page. remember: launcher.ini keeps
+// the choice (not with --module, a test's)
+void switch_module(int m, bool remember)
+{
+    if (m == g.module || installing()) return;
+    g.module = m;
+    g_text_doa = game().series == kSeriesDoa;
+    if (remember) {
+        ini_set(L"module", kGames[m].key);
+        ini_set(series().last_key, kGames[m].key);
+    }
+    update_title();
+    g.game = saved_game();
+    set_dest(folder_of(g.game));
+    g.checked_game.clear();
+    check_game();
+    g.iso.clear();
+    g.iso_need = 0;
+    g.status.clear();
+    g.offer_delete = false;
+    g.saves_read = false;
+    g.save_status.clear();
+    g.restore_index = -1;
+    g.dlc_read = false;
+    g.dlc_result.clear();
+    g.dlc_dir.clear();
+    g.list_open = 0;
+    g.help = 0;
+}
+
+// The series switch: the series' game shown last (launcher.ini), else its first
+void switch_series(int s)
+{
+    if (s == game().series) return;
+    int m = game_by_key(ini_get(kSeries[s].last_key).c_str());
+    if (kGames[m].series != s) m = kSeries[s].first;
+    switch_module(m, true);
+}
+
+// The title update on the 2004 hard disk by whose it is (install.cpp DlcStatus): the US disc's 1.06, the European 1.14
+Str update_label()
+{
+    switch (g.dlc.update_for) {
+    case install::Edition::Ng04: return Str::DlcUpdate;
+    case install::Edition::Ng04Europe: return Str::DlcUpdateEu;
+    default: return Str::DlcUpdateUnknown;
+    }
+}
+
+// Whether that update is not the installed disc's (the disc does not run it: the loader's title_update.h)
+bool update_not_ours() { return g.dlc.update && g.dlc.update_for != g.game_edition && install::is_ng04(g.game_edition); }
+
+// Ninja Gaiden 2004: the Hurricane Packs installer chosen as a disc image. A game's image, or no Xbox image at all, is
+// turned away here, before Install (install.cpp identify_image).
+void set_dlc_image(const std::wstring &p)
+{
+    const install::ImageKind k = install::identify_image(p).kind;
+    g.dlc_result.clear();
+    g.dlc_bad = k == install::ImageKind::NotXbox || k == install::ImageKind::Game;
+    if (g.dlc_bad) {
+        g.dlc_result = S(k == install::ImageKind::Game ? Str::DlcIsGame : Str::NotAnImage);
+        g.dlc_dir.clear();
+    } else {
+        g.dlc_dir = p;
+    }
+}
+
+// Ninja Gaiden 2004: the Hurricane Packs' installer content onto the Xbox hard disk (install.cpp install_dlc)
+void install_dlc_now()
+{
+    if (!g.game_ok) return; // the update is chosen by the installed disc's region (the card's button is off then)
+    HCURSOR old = SetCursor(LoadCursorW(nullptr, IDC_WAIT));
+    const install::DlcResult r = install::install_dlc(g.dlc_dir, save_hdd(), g.game_edition);
+    SetCursor(old);
+    g.dlc_read = false;
+    if (r.state == install::DlcResult::NotInstaller) g.dlc_result = S(Str::DlcNotInstaller);
+    else if (r.state == install::DlcResult::Failed) g.dlc_result = std::wstring(S(Str::DlcFailed)) + r.error;
+    else if (!r.update) g.dlc_result = S(Str::DlcDonePacksOnly);
+    else {
+        wchar_t b[256];
+        swprintf(b, 256, S(Str::DlcDone), S(g.game_edition == install::Edition::Ng04Europe ? Str::DlcUpdateEu : Str::DlcUpdate));
+        g.dlc_result = b;
+    }
+    g.dlc_bad = r.state != install::DlcResult::Done;
+}
+
+std::wstring content_size_text(uint64_t bytes)
+{
+    wchar_t b[32];
+    if (bytes >= (1ull << 20)) swprintf(b, 32, L"%.1f MB", bytes / 1048576.0);
+    else swprintf(b, 32, L"%u KB", (unsigned)((bytes + 1023) / 1024));
+    return b;
+}
+
+// Ninja Gaiden 2004: everything installed, into a folder another player installs from (install.cpp export_dlc)
+void export_dlc_now()
+{
+    std::wstring dir, made, err;
+    if (!pick(true, &dir)) return;
+    HCURSOR old = SetCursor(LoadCursorW(nullptr, IDC_WAIT));
+    bool ok = install::export_dlc(save_hdd(), dir, &made, &err);
+    SetCursor(old);
+    wchar_t b[1024];
+    swprintf(b, 1024, S(ok ? Str::DlcExported : Str::DlcExportFailed), ok ? made.c_str() : err.c_str());
+    g.dlc_result = b;
+    g.dlc_bad = !ok;
+}
+
+// One installed item off the Xbox hard disk (2004: the update, a pack, content the game downloaded; Dead or Alive
+// Ultimate: its update)
+void uninstall_now()
+{
+    std::wstring err;
+    bool ok = install::remove_content(save_hdd(), game().title_id, g.uninstall_id, &err);
+    g.dlc_read = false;
+    wchar_t b[1024];
+    swprintf(b, 1024, S(ok ? Str::UninstallDone : Str::UninstallFailed), ok ? g.uninstall_name.c_str() : err.c_str());
+    g.dlc_result = b;
+    g.dlc_bad = !ok;
+}
+
+// An installed item's name in the list: the update by whose it is, else the name its package gives
+std::wstring content_label(const install::ContentItem &c)
+{
+    if (c.id != L"$u") return c.name;
+    return S(game().extra == Extra::TitleUpdate ? Str::TuRow : update_label());
+}
+
+// Dead or Alive Ultimate: its title update from a folder onto the Xbox hard disk (install.cpp install_update)
+void install_update_now()
+{
+    std::wstring err;
+    HCURSOR old = SetCursor(LoadCursorW(nullptr, IDC_WAIT));
+    bool ok = install::install_update(g.dlc_dir, save_hdd(), &err);
+    SetCursor(old);
+    g.dlc_read = false;
+    g.dlc_result = ok ? std::wstring(S(Str::TuDone)) : std::wstring(S(Str::TuFailed)) + err;
+    g.dlc_bad = !ok;
+}
+
+// Dead or Alive Ultimate: the update into a folder another player installs from (install.cpp export_update). dir: asked
+// when empty
+void export_update_now(std::wstring dir)
+{
+    std::wstring made, err;
+    if (dir.empty() && !pick(true, &dir)) return;
+    HCURSOR old = SetCursor(LoadCursorW(nullptr, IDC_WAIT));
+    bool ok = install::export_update(save_hdd(), dir, &made, &err);
+    SetCursor(old);
+    wchar_t b[1024];
+    swprintf(b, 1024, S(ok ? Str::TuExported : Str::TuExportFailed), ok ? made.c_str() : err.c_str());
+    g.dlc_result = b;
+    g.dlc_bad = !ok;
+}
+
+void choose_existing()
+{
+    std::wstring dir;
+    if (!installing() && pick(true, &dir)) set_game_folder(dir);
+}
+
+} // namespace launcher

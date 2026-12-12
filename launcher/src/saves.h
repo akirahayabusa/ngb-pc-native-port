@@ -24,10 +24,13 @@ struct Backup {
 
 // The game whose saves these are: its title id folder name ("5443000d" Ninja Gaiden Black, the default; "54430003"
 // Ninja Gaiden 2004). Downloadable content in TDATA ($u, $c) is no save: nothing here copies or moves it.
-void set_title(const std::wstring &title);
+// The title the functions below work on; tdata_saves: its files in TDATA are saves too (Dead or Alive: 3 keeps its one
+// save there), else TDATA holds the system save (Ninja Gaiden: system.dat)
+void set_title(const std::wstring &title, bool tdata_saves);
 std::wstring our_root(const std::wstring &hdd);           // <hdd>\Partition1
 std::wstring xrevive_root(const std::wstring &folder);    // <xRevive folder>\SaveData\Ninja Gaiden_ Black\HddData
 bool has_saves(const std::wstring &root);                 // a slot or the system save there (not just icons)
+std::wstring find_root(const std::wstring &folder);       // where the title's saves are in a chosen folder: it, its Partition1 ...; "" none
 std::vector<Slot> slots(const std::wstring &root);        // newest first
 std::vector<Backup> backups(const std::wstring &backup_root); // newest first
 
@@ -65,6 +68,9 @@ bool replace(const std::wstring &from, const std::wstring &to, const std::wstrin
 // Xbox, in xemu or by another player, or with online play on before 1.2.1, has another signature and reads as damaged.
 // resign signs every such file again; when any is to change, the title's saves are first copied into a backup
 // ("before-resign", *made). *count: files signed again (0: all were right).
-bool resign(const std::wstring &root, const std::wstring &backup_root, int *count, std::wstring *made, std::wstring *error);
+// files: the names signed again, space-separated, * a wildcard (Ninja Gaiden "system.dat save*.dat"; Dead or Alive 2
+// Ultimate "ups.dat", not 1's doasave.sav in the same folder: games.h GameInfo::resign), in TDATA and in each slot.
+bool resign(const std::wstring &root, const std::wstring &backup_root, const wchar_t *files, int *count, std::wstring *made,
+            std::wstring *error);
 
 } // namespace saves

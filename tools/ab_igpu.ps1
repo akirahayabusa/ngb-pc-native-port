@@ -33,7 +33,7 @@ function Run-One($tag, $side, $exeName, $xbe, $hdd, $sec) {
     New-Item -ItemType Directory -Force $w | Out-Null
     $exeSrc = if (Test-Path -LiteralPath "$side\$exeName") { "$side\$exeName" } else { "$Bin\$exeName" }
     Copy-Item -LiteralPath $exeSrc, (Get-Runtime $side) $w
-    foreach ($s in 'shader_seed.bin', 'texture_pool.txt', 'draw_states.bin', 'vertex_programs.bin', 'cpu_textures.bin') { Copy-Item -LiteralPath "$root\seed\$s" $w }
+    Copy-Item -Recurse -LiteralPath "$root\seed" "$w\seed" # seed\<game>\ (project\docs\35 section 5d)
     $exe = "$w\$exeName"
     $o = "$Out\$tag"
     Remove-Item -Recurse -Force -LiteralPath $o -ErrorAction SilentlyContinue

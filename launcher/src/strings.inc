@@ -2,10 +2,8 @@
 // this list and strings.cpp the texts a table, so a name and its texts cannot come apart (docs/33 stage 4: they were
 // two lists matched by position). Runs the code counts on (Str::NavStart + page, Str::InA + input) are in order here.
 
-X(WindowTitle, L"忍者龙剑传 黑之章 · PC 原生移植 启动器",
-  L"Ninja Gaiden Black · native PC port launcher")
-X(WindowTitleNg04, L"忍者龙剑传（2004）· PC 原生移植 启动器",
-  L"Ninja Gaiden (2004) · native PC port launcher")
+X(WindowTitle, L"隼龙 · 初代 Xbox 合集", // the product (docs/37 §16; the file name says x); the window title adds the game
+  L"XBOX OG NINJA×DOA PC Launcher")
 X(Edition, L"PC 原生移植",
   L"Native PC port")
 X(NavStart, L"开始游戏",
@@ -286,8 +284,8 @@ X(ResetPage, L"恢复默认",
   L"Restore defaults")
 X(ResetTitle, L"恢复默认设定",
   L"Restore the defaults")
-X(ResetDisplay, L"把「显示」页恢复为默认：窗口模式、16:9、自动窗口大小、全屏分辨率跟随屏幕、亮度与伽马 1.00。\n\n按「保存」后才会生效；其他页的设定不受影响。",
-  L"Back to the Display page's defaults: window mode, 16:9, automatic window size, fullscreen at the screen\u2019s size, brightness and gamma 1.00.\n\nIt takes effect once saved; the other pages keep their settings.")
+X(ResetDisplay, L"把「显示」页恢复为默认：窗口模式、16:9、自动窗口大小、全屏分辨率跟随屏幕、亮度与伽马 1.00；主机设置（全部游戏共用，六作都变）：系统语言英文、立体声、数字输出关。\n\n按「保存」后才会生效；其他页的设定不受影响。",
+  L"Back to the Display page's defaults: window mode, 16:9, automatic window size, fullscreen at the screen\u2019s size, brightness and gamma 1.00; and the console settings (all games share them): English, stereo, digital output off.\n\nIt takes effect once saved; the other pages keep their settings.")
 X(ResetGraphics, L"把「图形」页恢复为默认：渲染 3×、阴影「中」、影子柔化开、抗锯齿 FXAA、纹理过滤关、垂直同步关、全屏时用 60 Hz 开、低延迟呈现关、填补接缝关、特效原尺寸关、屏幕白光开、性能参数关、编译预算关、显卡高性能。\n\n按「保存」后才会生效；其他页的设定不受影响。",
   L"Back to the Graphics page's defaults: 3\u00D7 rendering, medium shadows, soft shadows on, FXAA anti-aliasing, texture filtering off, vertical sync off, 60 Hz in fullscreen on, low-latency present off, seam fill off, effects at Xbox size off, screen flashes on, performance overlay off, compile budget off, the high-performance graphics card.\n\nIt takes effect once saved; the other pages keep their settings.")
 X(ResetYes, L"恢复",
@@ -409,8 +407,8 @@ X(AboutAuthorLabel, L"作者",
   L"Author")
 X(AboutSourceLabel, L"发布页",
   L"Downloads")
-X(AboutGithubLabel, L"源码",
-  L"Source")
+X(AboutGithubLabel, L"源码（忍龙）", L"Source (NG)")
+X(AboutDoaSourceLabel, L"源码（DOA）", L"Source (DOA)")
 X(AboutBilibiliLabel, L"B 站",
   L"bilibili")
 X(AboutEmailLabel, L"邮箱",
@@ -622,6 +620,9 @@ X(HelpGpuCard, L"选择游戏用哪张显卡（Windows「图形设置」里按�
   L"Which graphics card the game uses (Windows\u2019 per-program graphics preference). Only the cards that can be chosen are listed; the default is the high-performance one.\n\nPerformance: a dedicated card is usually much faster but uses more power and runs hotter on a laptop; integrated graphics saves power but stutters sooner at high render scales.")
 X(OnlineCard, L"联网排行榜",
   L"Online leaderboards")
+X(OnlineNotThisGame,
+  L"这一作原版没有 Xbox Live，不能联网。下面的主机和 DNS 是各作共用的，也可以在这里管理。",
+  L"This game had no Xbox Live and cannot go online. The console and DNS below are shared by the games, and can be managed here too.")
 X(OnlineSwitch, L"联网",
   L"Online")
 X(OnlineEeprom, L"xemu EEPROM",
@@ -1147,3 +1148,213 @@ X(HelpMoveFlash, L"默认开启，和原版一样。\n\n"
     L"Black and NG2004.")
 X(SpaceUnknown, L"将安装到下方的游戏安装路径 · 需要 %.1f GB · 可用空间未知",
   L"Installs to the game folder below · %.1f GB needed · free space unknown") // %.1f GB needed, free space unknown (the system gave none: Wine on some Linux mounts)
+
+// ---- Dead or Alive (its port's launcher 1.1.0, docs/37 §18 5.4): the names only it has. Its wording of names both
+// launchers have is in strings_doa.inc.
+X(PadHintPlayer,
+  L"玩家 %d 的手柄（下面列表里的 %dP）。左边是游戏收到的按钮，右边选由手柄的哪个按钮触发；十字键与摇杆不能改。",
+  L"Player %d\u2019s controller (%dP in the list below). Left: the button the game gets; right: the controller button that presses it. Not the D-pad and sticks.")
+X(TabDoa1, L"DOA1U", L"DOA1U")
+X(TabDoa2, L"DOA2U", L"DOA2U")
+X(TabDoa3, L"DOA3", L"DOA3")
+X(TabDoax, L"DOAX", L"DOAX")
+X(NameDoa1, L"死或生 1 终极版", L"Dead or Alive 1 Ultimate")
+X(TitleDoa1, L"死或生 1 终极版", L"DEAD OR ALIVE 1 ULTIMATE") // the Start page's title: Dead or Alive's capitals
+X(NameDoa2, L"死或生 2 终极版", L"Dead or Alive 2 Ultimate")
+X(TitleDoa2, L"死或生 2 终极版", L"DEAD OR ALIVE 2 ULTIMATE") // the Start page's title: Dead or Alive's capitals
+X(NameDoa3, L"死或生 3", L"Dead or Alive 3")
+X(TitleDoa3, L"死或生 3", L"DEAD OR ALIVE 3") // the Start page's title: Dead or Alive's capitals
+X(NameDoax, L"死或生 沙滩排球", L"DOA Xtreme Beach Volleyball")
+X(TitleDoax, L"死或生 沙滩排球", L"DOA XTREME BEACH VOLLEYBALL") // the Start page's title: Dead or Alive's capitals
+X(SubDoa1, L"PC 原生移植 · 初代的终极版，4:3 画面", L"Native PC port · the first game, remastered; a 4:3 picture")
+X(SubDoa2, L"PC 原生移植 · 本地对战，每个手柄一位玩家", L"Native PC port · local versus, a controller for each player")
+X(SubDoa3, L"PC 原生移植 · 单人与双打，13 个场地", L"Native PC port · single and tag battles over 13 stages")
+X(SubDoax, L"PC 原生移植 · 沙滩排球与岛上假期", L"Native PC port · beach volleyball and a holiday on the island")
+X(ImageOther,
+  L"这是另一作的镜像：已切换到那一作，装到它自己的文件夹。",
+  L"This image is another game's: the launcher changed to that game, to install it into its own folder.")
+X(ImageUnknown,
+  L"是 Xbox 镜像，但不是支持的版本：支持美版零售原版光盘和《死或生 3》欧、日、亚洲版（其他版本、改过的镜像都不行）",
+  L"An Xbox image, but not a supported one: the original US retail discs and Dead or Alive 3's European, Japanese and Asian ones are (not other versions or modified images)")
+X(GameCheckedUltimate, L"已核对：死或生 终极版（1 与 2 都能玩）", L"Checked: Dead or Alive Ultimate (both 1 and 2)")
+X(GameCheckedDoa3, L"已核对：死或生 3（美版）", L"Checked: Dead or Alive 3 (US)")
+X(GameCheckedDoa3Eu, L"已核对：死或生 3（欧版，存档单独存放）", L"Checked: Dead or Alive 3 (Europe; its saves are its own)")
+X(GameCheckedDoa3Jp,
+  L"已核对：死或生 3（日版，和美版共用存档）",
+  L"Checked: Dead or Alive 3 (Japan; saves shared with the US disc)")
+X(GameCheckedDoa3As, L"已核对：死或生 3（亚洲版，和美版共用存档）", L"Checked: Dead or Alive 3 (Asia; saves shared with the US disc)")
+X(GameCheckedXtreme, L"已核对：死或生 沙滩排球（美版）", L"Checked: Dead or Alive Xtreme Beach Volleyball (US)")
+X(AllGames, L"六作一览（点一行切换过去）", L"The six games (click one to show it)")
+X(AllGamesTag, L"全部游戏", L"All games")
+X(HelpAllGames,
+  L"标着「全部游戏」的设定，六个游戏共用一份：在哪一作里改，六作都跟着变。\n\n共用的有：联网的主机、账号、DNS、UPnP、麦克风和语音输出；显卡；主机的系统语言、声音、数字输出；CPU 核心、固定游戏时钟。\n\n其余设定（画面、图形、键位、联网开关、语音开关）每作各存一份，只对左上选中的这一作生效；想让几作一样，用页头的「复制自…」。",
+  L"Settings marked All games are one for all six games: change one in any game and every game has it.\n\nShared: the online console, its accounts, DNS, UPnP, the microphone and voice output; the graphics card; the console\u2019s language, sound and digital output; CPU cores and the fixed game clock.\n\nEvery other setting (picture, graphics, keys, the online and voice switches) is kept for each game and applies to the game chosen at the top left; to make games alike, use Copy from at the top of the page.")
+X(CopyFrom, L"复制自", L"Copy from")
+X(CopyFromNote, L"把那一作这一页的设定复制过来（先确认，按「保存」后才生效）",
+  L"Takes that game\u2019s settings on this page (asked first; they take effect once saved)")
+X(CopyNotSame, L"按键布局不同", L"other controls")
+X(AskCopyTitle, L"复制设定", L"Copy settings")
+X(AskCopy,
+  L"把《%s》「%s」页的设定复制到《%s》。%s\n\n复制后要按「保存」才生效；不想要就按「放弃更改」。标着「全部游戏」的设定本来就共用，不在其中。",
+  L"Copy %s\u2019s %s settings to %s?%s\n\nThey take effect once saved; Discard undoes them. Settings marked All games are shared already and not part of this.")
+X(CopySkipped, L"\n不复制：%s（%s 没有这一项）。", L"\nNot copied: %s (%s does not have it).")
+X(CopyYes, L"复制", L"Copy")
+X(ListComma, L"、", L", ")
+X(LangEnglish, L"%s 没有这种语言：会用英文（实测）", L"%s has no such language: it shows English (tested)")
+X(StateInstalled, L"已安装", L"Installed")
+X(MigrateCard, L"从旧版文件夹迁移", L"Move in from an older folder")
+X(MigrateNote,
+  L"以前用过忍龙 3.x 或 DOA 1.x 的移植？选那个文件夹：设定、存档、备份、联网主机搬过来，装好的游戏直接用那里的，不用重装。旧文件夹不会被改动。",
+  L"Played an older Ninja Gaiden 3.x or Dead or Alive 1.x port? Choose its folder: settings, saves, backups and the online console move in; its installed games are used where they are. The old folder is not changed.")
+X(MigrateButton, L"选旧文件夹…", L"Choose the folder\u2026")
+X(HelpMigrate,
+  L"选旧移植的文件夹（有它的游戏程序的那个），先列出要做的事，确认后才动：\n\n• 设定：旧的 hayabusa.ini（或更早的 black.ini）给那个系列的每一作，这一作没有的项不搬；全部游戏共用的设定只在这里还没设过时才搬。\n• 存档：每作的存档复制过来，这里原有的先存进备份；旧的备份这里没有的也复制过来。\n• 游戏：不复制，这里没装的直接指到旧文件夹里装好的。\n• 联网主机：这里还没有就复制过来（连同 Xbox Live 仪表盘）；两边各有一台时选留哪台，默认注册过的、账号多的、忍龙那台，另一台的文件存进存档目录的 online_console_before_migrate。另一台的账号现在还不能并过来。\n• 缓存不复制：游戏会自己重建。\n\n同一个文件夹里直接覆盖旧包的不用这个：设定会自动接着用。",
+  L"Choose the older port\u2019s folder (the one with its game program). What will happen is listed first; nothing moves until you confirm:\n\n\u2022 Settings: its hayabusa.ini (or the older black.ini) goes to each game of that series, without what a game does not have; a setting all games share moves only if it is not set here yet.\n\u2022 Saves: each game\u2019s are copied in, the ones here going into a backup first; its backups not here yet are copied too.\n\u2022 Games: not copied; the ones not installed here are used where they are installed there.\n\u2022 The online console: copied in when there is none here (with the Xbox Live dashboard); when both have one, choose which stays (by default the registered one, then the one with more accounts, then Ninja Gaiden\u2019s); the other\u2019s files go into online_console_before_migrate in the save folder. Its accounts cannot be merged in yet.\n\u2022 Caches are not copied: the games build them again.\n\nA new package unpacked over an old one in the same folder needs none of this: its settings carry on by themselves.")
+X(MigrateSame, L"那就是现在这个文件夹", L"That is this folder")
+X(MigrateNotPort, L"那里没有忍龙或 DOA 的移植（找不到它们的游戏程序）", L"No Ninja Gaiden or Dead or Alive port there (none of their game programs)")
+X(MigrateNothing, L"那里没有可以搬过来的东西", L"Nothing there to move in")
+X(MigrateFrom, L"从：%s", L"From: %s")
+X(MigrateSettings, L"\u2022 设定：给%s的每一作（共用的设定只在这里还没设过时才搬）", L"\u2022 Settings: for each %s game (a shared one only if not set here yet)")
+X(MigrateSaves, L"\u2022 存档：%s（这里原有的先存进备份）", L"\u2022 Saves: %s (the ones here go into a backup first)")
+X(MigrateBackups, L"\u2022 备份：%s 份", L"\u2022 Backups: %s")
+X(MigrateGames, L"\u2022 游戏：%s，用旧文件夹里装好的", L"\u2022 Games: %s, used where they are installed there")
+X(MigrateConsoleCopy, L"\u2022 联网主机：复制过来（%s；这里还没有）", L"\u2022 The online console: copied in (%s; there is none here)")
+X(MigrateConsoleSame, L"\u2022 联网主机：两边是同一台，不用动%s", L"\u2022 The online console: the same one in both, nothing to do%s")
+X(MigrateConsoleBoth, L"\u2022 联网主机：两边各有一台，只能留一台（在下面选）%s", L"\u2022 The online console: each folder has one; one stays (choose below)%s")
+X(MigrateUntouched, L"旧文件夹不会被改动；缓存不复制（游戏会自己重建）。", L"The old folder is not changed; caches are not copied (the games build them again).")
+X(MigrateUnsaved, L"\n这里有未保存的设定，会先保存。", L"\nUnsaved settings here are saved first.")
+X(MigrateWhichConsole, L"留哪一台主机：", L"Which console stays:")
+X(MigrateKeepHere, L"这里的（%s）", L"This folder\u2019s (%s)")
+X(MigrateKeepOld, L"旧文件夹的（%s）", L"The old folder\u2019s (%s)")
+X(ConsoleRegistered, L"已注册", L"registered")
+X(ConsoleNotRegistered, L"未注册", L"not registered")
+X(ConsoleAccounts, L"，%d 个账号", L", %d accounts")
+X(MigrateYes, L"迁移", L"Move in")
+X(MigratedSettings, L"设定", L"settings")
+X(MigratedSaves, L"存档", L"saves")
+X(MigratedBackups, L"备份", L"backups")
+X(MigratedGames, L"游戏位置", L"game folders")
+X(MigratedConsole, L"联网主机", L"the online console")
+X(MigrateDone, L"已迁移：%s。", L"Moved in: %s.")
+X(MigrateFailed, L"没有全部完成，失败的是：%s（其余已迁移）", L"Not all done; these failed: %s (the rest moved in)")
+X(ShortcutButton, L"快捷方式", L"Shortcut")
+X(ShortcutMade, L"已放到桌面", L"On the desktop")
+X(ShortcutFailed, L"没能创建", L"Failed")
+X(HelpLibrary,
+  L"六个游戏一行一个：装没装、点一行就切到那一作。\n\n已装的旁边有「快捷方式」：在桌面放一个直接开始那一作的图标，不经过启动器（存档、设定和从这里按「开始游戏」完全一样）。改了设定照样在启动器里改；整个文件夹搬了地方，重新点一次就好。",
+  L"One row for each of the six games: installed or not; click a row to show that game.\n\nAn installed game has Shortcut: an icon on the desktop that starts that game without the launcher (the same saves and settings as Play here). Settings are still changed in the launcher; if the folder moves, click it again.")
+X(AspectNote,
+  L"1 终极版是 4:3 的游戏，这里选什么都按 4:3 显示",
+  L"1 Ultimate is a 4:3 game and shown so whatever is chosen here")
+X(LangDefault, L"默认", L"default")
+X(TabPlayer1, L"1P 键盘", L"1P keys")
+X(TabPlayer2, L"2P 键盘", L"2P keys")
+X(PadsNow, L"已连接的手柄", L"Controllers connected")
+X(PortsCard, L"手柄分配", L"Controller ports")
+X(PortsEach, L"每个手柄一位玩家", L"A player each")
+X(PortsOne, L"都控制玩家 1", L"All are player 1")
+X(ImportCard, L"从别处导入存档", L"Import saves")
+X(ImportNote,
+  L"选一个放着本作存档的文件夹：以前的 savedata，或 Xbox 硬盘里解出的文件夹。",
+  L"Choose a folder with this game's saves: an earlier savedata folder, or one taken from an Xbox hard disk.")
+X(ImportNone, L"这个文件夹里没有本作的存档。", L"There are no saves of this game in that folder.")
+X(AboutNgLabel, L"忍者龙剑传", L"Ninja Gaiden")
+X(HelpImportCard,
+  L"把另一个文件夹里本作的存档拿来用。可以选：以前用过的 savedata 文件夹，或里面有 UDATA 的文件夹。只导入左上角选中的这一作。\n"
+  L"\n"
+  L"从实机或 xemu 取出的存档可以复制进来，但游戏会用主机的密钥检查存档，别的主机做的存档可能会显示损坏。",
+  L"Takes this game's saves from another folder: an earlier savedata folder, or a folder with UDATA in it."
+  L" Only the game chosen at the top left.\n"
+  L"\n"
+  L"Saves taken from a console or from xemu can be copied in, but the games check them with the console's "
+  L"key: saves made on another console may show as damaged.")
+X(AskImportFolder,
+  L"用这个文件夹里的存档替换本作现在的存档吗？\n"
+  L"\n"
+  L"现在的存档不会被删除，会先移到一份新的备份里（标注「导入前自动备份的存档」）。",
+  L"Replace this game's saves with the ones in that folder?\n"
+  L"\n"
+  L"The saves now in use are not deleted: they are first moved into a new backup (“saves before an import”).")
+X(HelpPorts,
+  L"下面列出现在接着的手柄和它们是几 P，按一下手柄上的键，对应的那一行会亮。\n\n"
+  L"怎么分：Xbox 类手柄在前，PS、Switch 和其他手柄在后，依次是 1P、2P、3P、4P。游戏中途接上的手柄拿空着的最小号码；拔掉的位置空出来，其他人不变，再插回来会补上。\n\n"
+  L"「交换 1P / 2P」：第一个手柄当 2P，第二个当 1P。只有一个手柄时，它就是 2P，1P 用键盘。\n\n"
+  L"「都控制玩家 1」：所有手柄都按玩家 1 的按钮。\n\n"
+  L"键盘的两位玩家（1P 和 2P）始终有效，不受这里影响，所以一个手柄加键盘也能两个人玩。",
+  L"Below are the controllers connected now and whose they are; press a button and its line lights up.\n\n"
+  L"The rule: Xbox-type controllers first, then PlayStation, Switch and others, as players 1, 2, 3 and 4. One plugged in during a game takes the lowest free number; "
+  L"unplugged, its place is free and the others stay, and plugged in again it fills it.\n\n"
+  L"“Swap 1P / 2P”: the first controller is player 2, the second player 1. A single controller is then player 2, with player 1 on the keyboard.\n\n"
+  L"“All are player 1”: every controller presses player 1’s buttons.\n\n"
+  L"The keyboard’s two players are always there, whatever is chosen, so one controller and the keyboard are enough for two.")
+X(TabPad, L"%dP 手柄", L"%dP pad")
+X(PadHintOff,
+  L"下面选了「都控制玩家 1」，玩家 %d 的手柄设置现在不起作用。",
+  L"“All are player 1” is chosen below: player %d\u2019s controller settings have no effect now.")
+X(PadSwap, L"交换 1P / 2P", L"Swap 1P / 2P")
+X(PadSwapped, L"已交换（点一下换回）", L"Swapped (click: back)")
+X(PadsNone,
+  L"没有接手柄。接上后会显示在这里，按键时会亮。",
+  L"No controller connected. One plugged in shows here and lights up when pressed.")
+X(PadXbox, L"Xbox 手柄", L"Xbox controller")
+X(PadExtra, L"超过四个，不用", L"more than four: not used")
+X(PadTry, L"按一下试试", L"press a button")
+X(PadStick, L"摇杆", L"stick")
+X(VoiceSwitch, L"语音聊天", L"Voice chat")
+X(VoiceNote,
+  L"电脑的麦克风和扬声器当 Xbox 耳机用，联网对战时和对手说话。没有麦克风时游戏当作没插耳机。",
+  L"The PC’s microphone and speakers as the Xbox headset, to talk with opponents online. Without a microphone the game sees no headset.")
+X(VoiceMicRow, L"麦克风", L"Microphone")
+X(VoiceOutRow, L"语音输出", L"Voice output")
+X(VoiceDefaultDev, L"Windows 默认（通信设备）", L"Windows default (communications)")
+X(UpnpRow, L"UPnP 开端口", L"UPnP")
+X(UpnpNote,
+  L"联网时请路由器把 Xbox Live 端口转到这台电脑，异地对手更容易连进来。路由器不支持时没有影响。",
+  L"Asks the router to forward Xbox Live’s port here while online, so opponents elsewhere reach you; harmless without UPnP.")
+X(TuRow, L"游戏更新", L"Title update")
+X(TuCard, L"游戏更新（可选）", L"Title update (optional)")
+X(TuSource, L"更新包", L"Update")
+X(TuInstall, L"安装更新", L"Install")
+X(TuExport, L"导出", L"Export")
+X(TuNone, L"未安装：运行光盘原版", L"Not installed: the disc’s programs run")
+X(TuHave, L"已安装：1、2 Ultimate 更新版", L"Installed: 1 and 2 Ultimate’s update")
+X(TuOther, L"硬盘上的更新不是已知版本，不会运行", L"The update on the disk is another build: it does not run")
+X(TuDone, L"更新已安装。开始游戏时会自动运行更新版。", L"Installed. The game now starts with the update.")
+X(TuFailed, L"安装失败：", L"Could not install: ")
+X(TuExported,
+  L"已导出到 %s，别的玩家在「更新包」选这个文件夹即可安装",
+  L"Exported to %s: another player chooses that folder as the update and installs")
+X(TuExportFailed, L"导出失败：%s", L"Could not export: %s")
+X(HelpTu,
+  L"《死或生 Ultimate》的游戏更新：1、2 Ultimate 各一个更新版程序，是 Insignia 联网要求的版本。\n\n"
+  L"装了：开始游戏时自动运行更新版，单机也一样。没装：运行光盘原版，可以正常单机游玩；登录 Insignia 时游戏会要求先更新。\n\n"
+  L"安装有两种方式：\n"
+  L"· 在游戏里登录 Insignia，游戏提示更新时按 A，自动下载安装（和真机一样）。\n"
+  L"· 在这里安装：点「选择…」，选别的玩家用「导出」做出的「Dead or Alive Ultimate Update」文件夹"
+  L"（也可以选另一个 Xbox 硬盘里的 TDATA\\54430006 或其中的 $u），再点「安装更新」。安装前会核对两个程序的 SHA-256，不是这个版本不会装。\n\n"
+  L"更新装在存档所在的 Xbox 硬盘（TDATA\\54430006\\$u），两张光盘共用。\n\n"
+  L"「导出」：把装好的更新复制到一个文件夹，给别的玩家安装。\n"
+  L"「卸载内容」：删掉更新，之后运行光盘原版；随时可以再装回来。",
+  L"Dead or Alive Ultimate’s title update: an updated program for each of 1 and 2 Ultimate, the build Insignia asks for.\n\n"
+  L"Installed: the game starts with the update, offline too. Not installed: the disc’s programs run, fine for playing on your own; "
+  L"signing in to Insignia then asks for the update first.\n\n"
+  L"Two ways to install it:\n"
+  L"· In the game: sign in to Insignia and press A when it asks for the update; it downloads and installs, as on the console.\n"
+  L"· Here: press “Choose…” and choose the “Dead or Alive Ultimate Update” folder another player made with Export "
+  L"(or TDATA\\54430006 of another Xbox hard disk, or the $u in it), then press Install. Both programs’ SHA-256 are checked first; "
+  L"another build is not installed.\n\n"
+  L"The update goes onto the Xbox hard disk with the saves (TDATA\\54430006\\$u), for both discs.\n\n"
+  L"Export: the installed update copied into a folder, for another player to install.\n"
+  L"Uninstall: the update deleted; the disc’s programs run again. It can be installed again at any time.")
+
+// ---- the merged launcher (docs/37 §2, §16)
+X(SeriesNg, L"忍者龙剑传", L"Ninja Gaiden")
+X(SeriesDoa, L"死或生", L"Dead or Alive")
+X(GameNameBlack, L"忍者龙剑传 黑之章", L"Ninja Gaiden Black")
+X(GameNameNg04, L"忍者龙剑传（2004）", L"Ninja Gaiden (2004)")
+X(GameIsDoaU, L"这是死或生 终极版：请在左上角切换到「DOA1U」或「DOA2U」",
+  L"This is Dead or Alive Ultimate: switch to DOA1U or DOA2U at the top left")
+X(GameIsDoa3, L"这是死或生 3：请在左上角切换到「DOA3」",
+  L"This is Dead or Alive 3: switch to DOA3 at the top left")
+X(GameIsDoax, L"这是死或生 沙滩排球：请在左上角切换到「DOAX」",
+  L"This is Dead or Alive Xtreme Beach Volleyball: switch to DOAX at the top left")

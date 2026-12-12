@@ -38,3 +38,13 @@ given (828x1124); the Alipay one is the given 1708x2560 image halved to 854x1280
 with the WeChat code's centre picture (x 365-461, y 420-515; the WeChat badge over its corner filled from the neighbouring
 pixels), scaled into the box with rounded corners; no pixel outside the box changed, so the code's modules are as given. SHA-256 (first 20
 hex): `pay_wechat.jpg` `d05784b833486a388ebf`, `pay_alipay.jpg` `768f8ad648ed09abcc85`.
+
+## `hero_doa1.jpg`, `hero_doa2.jpg`, `hero_doa3.jpg`, `hero_doax.jpg`: Dead or Alive's four games
+
+The Dead or Alive port's launcher's backgrounds (its `launcher_doa/art/doa1.jpg` ... `doax.jpg`, 1800x1012): screenshots of the
+author's own games running in that port (2026-12-04), cropped and saved as JPEG; in its package and repository at the
+author's decision the same day ("发布带图"). Copied unchanged when the two launchers became one (docs/37 §18 5.3), now built
+into the launcher as Ninja Gaiden's pictures are (that launcher read them from an `art` folder beside it). SHA-256 (first
+20 hex): `hero_doa1.jpg` `cdd5430d21e97fec756d`, `hero_doa2.jpg` `a7c258cd8c29bf0af82d`, `hero_doa3.jpg`
+`20cd142f6bea3aa84791`, `hero_doax.jpg` `ab3b99a290862b757f00`. The artwork is Koei Tecmo's, used here only as the
+interface of a non-commercial fan port.

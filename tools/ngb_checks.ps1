@@ -91,8 +91,10 @@ try {
     }
     $l = "$work\launcher"
     New-Item -ItemType Directory -Force $l | Out-Null
-    Copy-Item -LiteralPath "$Bin\Ninja Gaiden Black&2004 PC Launcher.exe" $l
-    $exe = "$l\Ninja Gaiden Black&2004 PC Launcher.exe"
+    $name = 'XBOX OG NINJA x DOA PC Launcher.exe' # docs/37 section 16; a build from before 2026-12-12: the old name
+    if (-not (Test-Path -LiteralPath "$Bin\$name")) { $name = 'Ninja Gaiden Black&2004 PC Launcher.exe' }
+    Copy-Item -LiteralPath "$Bin\$name" $l
+    $exe = "$l\$name"
     # Each picture: a page, and with -LauncherFull also what opens over the pages (every "?" panel, every confirmation,
     # every drop-down list on the pages that hold them, the pad tab): what a change to the launcher's clicks must keep
     $shots = [System.Collections.Generic.List[object]]::new()
@@ -193,10 +195,9 @@ try {
             New-Item -ItemType Directory -Force $d | Out-Null
             Copy-Item -LiteralPath "$Bin\$($r.exe)", $runtime $d
             if ($seeds) {
-                foreach ($s in 'shader_seed.bin', 'texture_pool.txt', 'draw_states.bin', 'vertex_programs.bin', 'cpu_textures.bin') {
-                    $f = if (Test-Path -LiteralPath "$Bin\$s") { "$Bin\$s" } else { "$root\seed\$s" }
-                    Copy-Item -LiteralPath $f $d
-                }
+                # seed\<game>\ (project\docs\35 section 5d): the package's own when -Bin is one, else the repository's
+                $f = if (Test-Path -LiteralPath "$Bin\seed") { "$Bin\seed" } else { "$root\seed" }
+                Copy-Item -Recurse -LiteralPath $f "$d\seed"
             }
             if ($r.hdd) { Copy-Item -Recurse -LiteralPath $r.hdd "$d\hdd" } else { New-Item -ItemType Directory -Force "$d\hdd" | Out-Null }
             $prog = "$d\$($r.exe)"

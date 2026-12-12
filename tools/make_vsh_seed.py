@@ -68,7 +68,7 @@ def main():
     ap.add_argument('-o', '--out')
     ap.add_argument('--xbe', action='append', default=[])
     ap.add_argument('--check', action='store_true')
-    ap.add_argument('--seed', default=os.path.join(os.path.dirname(__file__), '..', 'seed', 'vertex_programs.bin'))
+    ap.add_argument('--seed', default=os.path.join(os.path.dirname(__file__), '..', 'seed', 'ninja_gaiden', 'vertex_programs.bin'))
     a = ap.parse_args()
     progs = {}
     for f in a.recs:

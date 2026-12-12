@@ -236,8 +236,8 @@ bool g_loaded, g_dirty;
 uint32_t g_new;
 std::atomic<bool> g_saving;
 
-std::wstring learned_path() { return g_cfg.port_dir + L"\\cache\\draw_states.bin"; }
-std::wstring seed_path() { return g_cfg.port_dir + L"\\draw_states.bin"; }
+std::wstring learned_path() { return g_cfg.learned_dir + L"\\draw_states.bin"; }
+std::wstring seed_path() { return g_cfg.seed_dir + L"\\draw_states.bin"; }
 
 // *version: the file's (empty when it could not be read). same_version: a file of another version is not taken.
 bool read_file(const std::wstring &path, std::vector<Rec> &out, Version *version, bool same_version)
@@ -293,7 +293,7 @@ void save_learned()
     std::vector<Rec> copy = g_learned;
     std::wstring path = learned_path();
     std::thread([copy = std::move(copy), path] {
-        CreateDirectoryW((g_cfg.port_dir + L"\\cache").c_str(), nullptr);
+        make_learned_dir();
         std::wstring tmp = path + L".tmp";
         bool ok = false;
         if (FILE *f = _wfopen(tmp.c_str(), L"wb")) {

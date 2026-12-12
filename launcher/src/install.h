@@ -20,12 +20,17 @@ struct Progress {
     bool check_failed = false; // failed: every file written, but the copy's check did not pass (state 3 set after it)
 };
 
-// The supported builds (shared/known_xbes.inc): the user's Hurricane edition x2.1 in Chinese / English and in
+// The supported builds (shared/known_xbes.inc). Ninja Gaiden Black: the user's Hurricane edition x2.1 in Chinese / English and in
 // Japanese / English, the basic edition x2 (Chinese / English), the original US release they are all made from and
 // the Japan / Korea release (the US build signed for its region), the European release (compiled anew, five languages);
 // and Ninja Gaiden (2004)'s discs (Ng04, Ng04Europe), a game of its own in the launcher.
 // Ng04JpDemo: 2004's Japanese shop demo (one stage, no saves, no Xbox Live: no Hurricane Packs).
-enum class Edition { None, X21, X21Jp, BasicX2, Us, Ng04, JapanKorea, Europe, Ng04Europe, Ng04JpDemo };
+// Dead or Alive's discs: Ultimate (either of its two; each holds 1 and 2), 3 (the US, European, Japanese and Asian
+// discs), Xtreme Beach Volleyball.
+enum class Edition {
+    None, X21, X21Jp, BasicX2, Us, Ng04, JapanKorea, Europe, Ng04Europe, Ng04JpDemo,
+    Ultimate, Doa3, Doa3Europe, Doa3Japan, Doa3Asia, Xtreme
+};
 // Whether an edition is Ninja Gaiden (2004)'s (the US disc, the European one, the Japanese demo), not Black's
 inline bool is_ng04(Edition e) { return e == Edition::Ng04 || e == Edition::Ng04Europe || e == Edition::Ng04JpDemo; }
 
@@ -87,21 +92,34 @@ struct DlcResult {
 };
 DlcResult install_dlc(const std::wstring &src, const std::wstring &hdd, Edition edition);
 
-// What is installed there, to uninstall: the title update (id "$u", no name: the launcher names it) first, then each
-// content folder of $c (its id, the name its ContentMeta.xbx gives, e.g. "Hurricane 1" or a notice downloaded in the
-// game), with its size on disk.
+// What is installed for a title (TDATA\<title>: 2004's 54430003, Dead or Alive Ultimate's 54430006), to uninstall: the
+// title update (id "$u", no name: the launcher names it) first, then each content folder of $c (its id, the name its
+// ContentMeta.xbx gives, e.g. "Hurricane 1" or a notice downloaded in the game), with its size on disk.
 struct ContentItem {
     std::wstring id, name;
     uint64_t bytes = 0;
 };
-std::vector<ContentItem> installed_content(const std::wstring &hdd);
+std::vector<ContentItem> installed_content(const std::wstring &hdd, const std::wstring &title);
 // Deletes one of them (its whole folder). *error: why not.
-bool remove_content(const std::wstring &hdd, const std::wstring &id, std::wstring *error);
+bool remove_content(const std::wstring &hdd, const std::wstring &title, const std::wstring &id, std::wstring *error);
 
 // Everything installed there (the update $u and every content folder of $c: the Hurricane Packs and what the game
 // downloaded) copied into <dest>\Ninja Gaiden DLC Installer\content, the installer's layout, so another player installs it
 // with install_dlc. The game signs content for its own console when it starts, so the copies work anywhere.
 // *made: the folder written. *error: why not.
 bool export_dlc(const std::wstring &hdd, const std::wstring &dest, std::wstring *made, std::wstring *error);
+
+// Dead or Alive Ultimate's title update on the Xbox hard disk (<hdd>\Partition1\TDATA\54430006\$u: doa2.xbe and doa1.xbe,
+// the programs the loader runs instead of the disc's: shared/known_xbes.inc TitleUpdate). The game's own updater installs it
+// when Insignia asks at the first sign-in; the launcher installs it from a folder, exports and uninstalls it, as it does
+// 2004's Hurricane Packs (from the Dead or Alive port's launcher 1.1.0, docs/37 5.4).
+enum class UpdateState { None, Known, Other }; // none; both programs the known build; something else there
+UpdateState update_state(const std::wstring &hdd);
+// Copies an update folder into the hard disk: one holding $u (the export's "content" or its parent "Dead or Alive Ultimate
+// Update", or a TDATA\54430006 folder), or $u itself; both programs must be the known build. *error: why not.
+bool install_update(const std::wstring &src, const std::wstring &hdd, std::wstring *error);
+// The update (and any $c content) copied into <dest>\Dead or Alive Ultimate Update\content, which install_update takes, so
+// another player installs it. *made: the folder written. *error: why not.
+bool export_update(const std::wstring &hdd, const std::wstring &dest, std::wstring *made, std::wstring *error);
 
 } // namespace install

@@ -2,13 +2,13 @@ cmake_minimum_required(VERSION 3.24)
 if(POLICY CMP0184)
   cmake_policy(SET CMP0184 NEW) # MSVC_RUNTIME_CHECKS property
 endif()
-project(black_loader VERSION 3.0.0 LANGUAGES C CXX) # the release number (About box, first log line); a 4th part for a fix release
+project(black_loader VERSION 1.0.0 LANGUAGES C CXX) # XBOX OG NINJA x DOA from 1.0.0 (the user, 2026-12-12; Ninja Gaiden alone ended at 3.0.0): the release number (About box, first log line); a 4th part for a fix release
 if(PROJECT_VERSION_TWEAK STREQUAL "")
   set(NGB_VERSION_TWEAK 0)
 else()
   set(NGB_VERSION_TWEAK ${PROJECT_VERSION_TWEAK})
 endif()
-set(NGB_VERSION_STRING "3.0.0") # test packages carry -tN (1.1.5-t..1.1.8-t, 2.2.0-t1, -t2); releases none
+set(NGB_VERSION_STRING "1.0.0") # test packages carry -tN (1.1.5-t..1.1.8-t, 2.2.0-t1, -t2); releases none
 
 if(NOT CMAKE_SIZEOF_VOID_P EQUAL 4)
   message(FATAL_ERROR "The loader must be 32-bit: configure with -A Win32 (or use the 'win32' preset).")
@@ -65,6 +65,7 @@ add_library(hayabusa SHARED
   src/games/black/input/mouselook.cpp
   src/games/black/input/autoaim.cpp
   src/games/black/input/bindings.cpp
+  ../shared/hayabusa_ini.cpp
   ../shared/keynames.cpp
   ../shared/sha256.cpp
   src/input/padkeys.cpp
@@ -223,13 +224,25 @@ ngb_game_program(doax 7 "Dead or Alive Xtreme Beach Volleyball" "Dead or Alive X
 add_custom_target(doa DEPENDS doa1 doa2 doa3 doax)
 
 # The launcher (project/docs/08): installs and starts the game, display / graphics card / controls / saves.
-add_executable(launcher WIN32 ../launcher/src/main.cpp ../launcher/src/strings.cpp ../launcher/src/install.cpp
-  ../launcher/src/saves.cpp ../launcher/src/keys.cpp ../shared/keynames.cpp ../shared/sha256.cpp
+add_executable(launcher WIN32 ../launcher/src/main.cpp ../launcher/src/ui.cpp ../launcher/src/prefs.cpp ../launcher/src/game.cpp
+  ../launcher/src/games.cpp ../launcher/src/online.cpp ../launcher/src/save_actions.cpp ../launcher/src/page_start.cpp ../launcher/src/page_install.cpp
+  ../launcher/src/page_display.cpp ../launcher/src/page_graphics.cpp ../launcher/src/page_controls.cpp
+  ../launcher/src/page_saves.cpp ../launcher/src/page_online.cpp ../launcher/src/page_about.cpp
+  ../launcher/src/strings.cpp ../launcher/src/install.cpp ../launcher/src/migrate.cpp
+  ../launcher/src/saves.cpp ../launcher/src/keys.cpp ../shared/keynames.cpp ../shared/sha256.cpp ../shared/hayabusa_ini.cpp
   ../launcher/src/launcher.rc)
 target_include_directories(launcher PRIVATE ../shared) # known_xbes.inc, padlayout.h, keynames: what the loader reads too
+# The Controls page's live pad list (launcher/src/pads.cpp) reads the pads with the game program's own reader and port
+# rules, built a second time here: pad_shim's common.h stands in for the loader's (what sdlpad.cpp needs of it)
+add_library(launcher_pads OBJECT ../launcher/src/pads.cpp src/input/sdlpad.cpp src/input/ports.cpp)
+target_include_directories(launcher_pads PRIVATE ../launcher/src/pad_shim src)
+target_compile_definitions(launcher_pads PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX _CRT_SECURE_NO_WARNINGS _WIN32_WINNT=0x0A00 WINVER=0x0A00)
+target_compile_options(launcher_pads PRIVATE /W3 /utf-8 /EHsc)
+target_link_libraries(launcher_pads PRIVATE SDL3::SDL3-static)
+target_link_libraries(launcher PRIVATE launcher_pads)
 # Tests of the code the loader and the launcher share, run by every build (a failure fails it; docs/34): the key names
 # and the layout (tests/shared_tests.cpp). Not packed.
-add_executable(shared_tests ../tests/shared_tests.cpp ../shared/keynames.cpp ../shared/sha256.cpp)
+add_executable(shared_tests ../tests/shared_tests.cpp ../shared/keynames.cpp ../shared/sha256.cpp ../shared/hayabusa_ini.cpp)
 target_link_libraries(shared_tests PRIVATE bcrypt)
 target_include_directories(shared_tests PRIVATE ../shared)
 target_compile_options(shared_tests PRIVATE /W3 /utf-8 /EHsc)
@@ -241,10 +254,20 @@ target_include_directories(ports_test PRIVATE src)
 target_compile_options(ports_test PRIVATE /W3 /utf-8 /EHsc)
 add_custom_command(TARGET ports_test POST_BUILD COMMAND ports_test COMMENT "ports test")
 add_dependencies(hayabusa ports_test)
-set_target_properties(launcher PROPERTIES OUTPUT_NAME "Ninja Gaiden Black&2004 PC Launcher") # the user's name, 2026-11-18
-ngb_version_info(launcher VFT_APP "Ninja Gaiden Black & 2004 PC Launcher" "Ninja Gaiden Black&2004 PC Launcher.exe")
+# The keyboard's two players and the players' pad remapping (input/padkeys.cpp), alone, with a keyboard of its own
+# (tests/padkeys_test.cpp, from doa-native: DOA's release ran it)
+add_executable(padkeys_test ../tests/padkeys_test.cpp src/input/padkeys.cpp ../shared/keynames.cpp)
+target_include_directories(padkeys_test PRIVATE src ../shared)
+target_compile_definitions(padkeys_test PRIVATE _USER32_ GetAsyncKeyState=test_key _CRT_SECURE_NO_WARNINGS) # the test presses the keys itself
+                                                                                   # (_USER32_: declared without dllimport)
+target_compile_options(padkeys_test PRIVATE /W3 /utf-8 /EHsc)
+add_custom_command(TARGET padkeys_test POST_BUILD COMMAND padkeys_test COMMENT "padkeys test")
+add_dependencies(hayabusa padkeys_test)
+# The name: docs/37 §16 (the user's wish, named by the Ninja Gaiden session, 2026-12-12; shared/port_files.h kLauncherFile)
+set_target_properties(launcher PROPERTIES OUTPUT_NAME "XBOX OG NINJA x DOA PC Launcher")
+ngb_version_info(launcher VFT_APP "XBOX OG NINJA x DOA PC Launcher" "XBOX OG NINJA x DOA PC Launcher.exe")
 target_compile_definitions(launcher PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX _CRT_SECURE_NO_WARNINGS _WIN32_WINNT=0x0A00 WINVER=0x0A00
   GAME_VERSION="${NGB_VERSION_STRING}") # the game program's release number, for the About page
 target_compile_options(launcher PRIVATE /W3 /utf-8 /EHsc)
-target_link_libraries(launcher PRIVATE d2d1 dwrite windowscodecs ole32 shell32 user32 advapi32 bcrypt dxgi ws2_32 iphlpapi)
+target_link_libraries(launcher PRIVATE d2d1 dwrite windowscodecs ole32 shell32 user32 advapi32 bcrypt dxgi ws2_32 iphlpapi SDL3::SDL3-static)
 ngb_icon(launcher "${PORT_ICON}") # the same icon as the game

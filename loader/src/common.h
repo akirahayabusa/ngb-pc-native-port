@@ -49,6 +49,9 @@ struct Config {
     std::wstring hdd_dir;      // host folder backing \Device\Harddisk0\PartitionN (default port_dir\savedata)
     std::wstring cache_dir;    // --cache-dir D: the hard disk's cache partitions (3-5) and partition table there instead: games
                                // that keep files of the same names in them can share the saves (games.h StubProgram::cache)
+    std::wstring seed_dir;     // port_dir\seed\<StubProgram::seed>: the package's files made ahead for this game (shaders,
+                               // draw states, texture pool, vertex programs); a folder that is not there: none
+    std::wstring learned_dir;  // port_dir\cache\<StubProgram::seed>: what this game's runs learned beyond its seed
     std::wstring log_path;     // default port_dir\hayabusa.log
     std::wstring launch_data;  // --launch-data FILE: the 4 KB XLAUNCH_DATA_PAGE the previous XBE left (XLaunchNewImage)
     std::vector<std::wstring> args; // the command line as given (without the program), for relaunching another XBE
@@ -284,6 +287,7 @@ void log_init(const std::wstring &path);
 void logf(const char *fmt, ...); // the log file (and the console with --verbose)
 void logv(const char *fmt, va_list ap);
 void logc(const char *fmt, ...); // the log file and the console: startup, setup errors, exit, crashes
+void make_learned_dir(); // g_cfg.learned_dir, before a learned file is written there
 void error_box(const std::string &text); // logc + a message box (not with --background); Chinese lines left out without a Chinese font
 [[noreturn]] void fatal(const char *fmt, ...);
 std::string narrow(const std::wstring &w);

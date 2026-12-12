@@ -114,6 +114,16 @@ std::wstring join(const std::vector<std::wstring> &v)
     return s;
 }
 
+// Windows' graphics preference for a program (Settings > Display > Graphics: "GpuPreference=n;"), kept by its path
+const wchar_t kGpuKey[] = L"Software\\Microsoft\\DirectX\\UserGpuPreferences";
+std::wstring gpu_pref(const std::wstring &exe)
+{
+    wchar_t v[128] = L"";
+    DWORD size = sizeof v - sizeof(wchar_t), type = 0;
+    if (RegGetValueW(HKEY_CURRENT_USER, kGpuKey, exe.c_str(), RRF_RT_REG_SZ, &type, v, &size)) return L"";
+    return v;
+}
+
 } // namespace
 
 bool scan(const std::wstring &dir_in, Plan *p, std::wstring *why)
@@ -170,6 +180,14 @@ bool scan(const std::wstring &dir_in, Plan *p, std::wstring *why)
         p->games.push_back({m, gi.key_holds_folder ? xbe.substr(0, xbe.size() - wcslen(gi.xbe) - 1) : xbe});
     }
 
+    // the graphics preference: each game's old program's (Ninja Gaiden Black's oldest package: "Ninja Gaiden Black Any.exe")
+    for (int m = 0; m < kGameCount; m++) {
+        if (!in_series(m) || !gpu_pref(game_exe_of(m)).empty()) continue;
+        std::wstring v = gpu_pref(dir + L"\\" + kGames[m].exe);
+        if (v.empty() && m == kBlack) v = gpu_pref(dir + L"\\Ninja Gaiden Black Any.exe");
+        if (!v.empty()) p->gpu.push_back({m, v});
+    }
+
     // the online console
     p->old_console = console_in(p->hdd);
     p->here_console = console_in(save_hdd());
@@ -187,7 +205,7 @@ bool scan(const std::wstring &dir_in, Plan *p, std::wstring *why)
         else if (o.accounts >= 0 && h.accounts >= 0 && o.accounts != h.accounts) p->keep_old = o.accounts > h.accounts;
         else p->keep_old = p->series[kSeriesNg];
     }
-    if (!p->setting_lines && p->saves.empty() && p->backups.empty() && p->games.empty() && p->consoles != Consoles::OnlyOld &&
+    if (!p->setting_lines && p->saves.empty() && p->backups.empty() && p->games.empty() && p->gpu.empty() && p->consoles != Consoles::OnlyOld &&
         p->consoles != Consoles::Both)
         return *why = S(Str::MigrateNothing), false;
     return true;
@@ -221,6 +239,11 @@ std::wstring describe(const Plan &p)
             for (int m = 0; m < kGameCount; m++)
                 if (!wcscmp(kGames[m].folder_key, kGames[t.first].folder_key)) names.push_back(S(kGames[m].name));
         line(Str::MigrateGames, join(names));
+    }
+    if (!p.gpu.empty()) {
+        std::vector<std::wstring> names;
+        for (const auto &t : p.gpu) names.push_back(S(kGames[t.first].name));
+        line(Str::MigrateGpu, join(names));
     }
     if (p.consoles == Consoles::OnlyOld) line(Str::MigrateConsoleCopy, console_words(p.old_console));
     if (p.consoles == Consoles::Same) line(Str::MigrateConsoleSame, L"");
@@ -287,6 +310,15 @@ bool apply(const Plan &p, std::wstring *report)
         }
     }
     if (!p.games.empty()) done.push_back(S(Str::MigratedGames));
+
+    // the graphics preference: by the program's path, so the old folder's does not hold for this one's
+    if (!p.gpu.empty()) {
+        bool ok = true;
+        for (const auto &t : p.gpu)
+            ok = !RegSetKeyValueW(HKEY_CURRENT_USER, kGpuKey, game_exe_of(t.first).c_str(), REG_SZ, t.second.c_str(),
+                                  (DWORD)((t.second.size() + 1) * sizeof(wchar_t))) && ok;
+        (ok ? done : failed).push_back(S(Str::MigratedGpu));
+    }
 
     // the online console: the old one copied in (when none is here, or the player kept it over this one: this one's
     // files moved into savedata\online_console_before_migrate first); the dashboard when there is none here

@@ -211,6 +211,7 @@ void ask_yes(int ask)
     else if (ask == kAskRebuildConsole) rebuild_console();
     else if (ask == kAskCopy) copy_settings(g.page, g.copy_from, true);
     else if (ask == kAskMigrate) migrate_now();
+    else if (ask == kAskCloseInstalling) g.close_anyway = true, PostMessageW(g.hwnd, WM_CLOSE, 0, 0);
     else start_install();
 }
 
@@ -545,6 +546,7 @@ void Painter::ask_panel()
     if (g.ask == kAskRebuildConsole) title = Str::AskRebuildTitle, body = Str::AskRebuild;
     if (g.ask == kAskCopy) title = Str::AskCopyTitle, body = Str::AskCopy;
     if (g.ask == kAskMigrate) title = Str::MigrateCard;
+    if (g.ask == kAskCloseInstalling) title = Str::AskCloseInstallTitle, body = Str::AskCloseInstall;
     std::wstring body_text = S(body);
     if (g.ask == kAskCopy && can_copy(g.page, g.copy_from)) {
         std::wstring skipped;
@@ -581,7 +583,7 @@ void Painter::ask_panel()
     D2D1_RECT_F p = {px, py, px + pw, py + ph};
     fill(p, 0x16141a, 0.98f, 6);
     stroke(p, kInk3, 1.0f, 6);
-    fill({p.left, p.top + 6, p.left + 3, p.bottom - 6}, g.ask == kAskDelete || g.ask == kAskUninstall || g.ask == kAskRemoveDup ? kBlood : kGold, 0.85f);
+    fill({p.left, p.top + 6, p.left + 3, p.bottom - 6}, g.ask == kAskDelete || g.ask == kAskUninstall || g.ask == kAskRemoveDup || g.ask == kAskCloseInstalling ? kBlood : kGold, 0.85f);
     g_hits.push_back({kHitNone, p});
     text(S(title), {p.left + 34, p.top + 22, p.right - 30, p.top + 58}, 19, kBone, 1.0f, DWRITE_FONT_WEIGHT_BOLD);
     fill({p.left + 34, p.top + 62, p.left + 64, p.top + 64}, kBlood);
@@ -602,13 +604,15 @@ void Painter::ask_panel()
                   g.migrate.keep_old ? 1 : 0, [](int i) { g.migrate.keep_old = i == 1; }, (pw - 68 - 6) / 2);
     }
     bool unsaved_ask = g.ask == kAskUnsavedStart || g.ask == kAskUnsavedClose; // save / don't save; outside cancels
-    button(unsaved_ask ? kHitAskAlt : kHitAskNo, {p.right - 34 - 120 - 12 - 160, p.bottom - 56, p.right - 34 - 120 - 12, p.bottom - 20},
-           S(unsaved_ask ? Str::DontSave : Str::Cancel), false, [ask = g.ask, unsaved_ask] {
+    const bool closing = g.ask == kAskCloseInstalling;
+    const float yw = closing ? 180.0f : 120.0f; // its yes says what it stops
+    button(unsaved_ask ? kHitAskAlt : kHitAskNo, {p.right - 34 - yw - 12 - 160, p.bottom - 56, p.right - 34 - yw - 12, p.bottom - 20},
+           S(unsaved_ask ? Str::DontSave : closing ? Str::KeepInstalling : Str::Cancel), false, [ask = g.ask, unsaved_ask] {
                g.ask = 0;
                if (unsaved_ask) ask_alt(ask); // don't save, then go on
            });
-    button(kHitAskYes, {p.right - 34 - 120, p.bottom - 56, p.right - 34, p.bottom - 20},
-           S(g.ask == kAskDelete ? Str::MoveToBin : g.ask == kAskReset ? Str::ResetYes : unsaved_ask ? Str::Save
+    button(kHitAskYes, {p.right - 34 - yw, p.bottom - 56, p.right - 34, p.bottom - 20},
+           S(closing ? Str::CloseStopInstall : g.ask == kAskDelete ? Str::MoveToBin : g.ask == kAskReset ? Str::ResetYes : unsaved_ask ? Str::Save
              : g.ask == kAskRemoveDup ? Str::SavesDupRemove : g.ask == kAskCopy ? Str::CopyYes : g.ask == kAskMigrate ? Str::MigrateYes : Str::Continue), true, [ask = g.ask] {
                g.ask = 0;
                ask_yes(ask);

@@ -91,7 +91,7 @@ try {
     # The launcher tells it by the window class BlackLoaderWindow, which Dead or Alive's port uses too: a picture is taken
     # when no such window is open (waiting up to 10 minutes) and taken again when one opened meanwhile.
     Add-Type -Namespace NgbChecks -Name Win -MemberDefinition '[DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern System.IntPtr FindWindowW(string c, string t);'
-    function Game-Window { [NgbChecks.Win]::FindWindowW('BlackLoaderWindow', $null) -ne [IntPtr]::Zero }
+    function Game-Window { [NgbChecks.Win]::FindWindowW('BlackLoaderWindow', [NullString]::Value) -ne [IntPtr]::Zero }
     function Wait-NoGame {
         $until = (Get-Date).AddMinutes(10)
         while (Game-Window) {

@@ -8,6 +8,7 @@
 //   - the online console: copied when there is none here; when both have one, the player keeps one of them (the
 //     default: the registered one, then the one with more accounts, then Ninja Gaiden's, the user 2026-12-12) and the
 //     other's files go into a backup folder in the save folder
+//   - Windows' graphics preference (power saving / high performance) of each game's old program, where this one's has none
 //   - not the caches (the games build them again)
 #pragma once
 
@@ -35,6 +36,8 @@ struct Plan {
     std::vector<std::pair<int, std::wstring>> saves;  // a game and its saves title, for each title with saves there
     std::vector<std::wstring> backups;                // backup folders not here yet (relative to the folders)
     std::vector<std::pair<int, std::wstring>> games;  // games not installed here, installed there: launcher.ini's value
+    std::vector<std::pair<int, std::wstring>> gpu;    // a game and its old program's graphics preference (Windows', by
+                                                      // the program's path), for games whose program here has none
     Consoles consoles = Consoles::None;
     Console old_console, here_console;
     bool keep_old = false;           // Both: the old folder's console is kept (the default rule; the player may change it)

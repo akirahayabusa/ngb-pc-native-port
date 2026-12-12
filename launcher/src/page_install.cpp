@@ -47,8 +47,10 @@ void Painter::install_page()
         }
         wchar_t pct[64];
         swprintf(pct, 64, L"  \x00B7  %.1f / %.1f GB  \x00B7  %d%%", g.prog.done / 1073741824.0, g.prog.total / 1073741824.0, (int)(f * 100));
-        text(std::wstring(b) + pct + L"  \x00B7  " + cur, {c.left + 26, y + 18, c.right - 150, y + 44}, 12.5f, kAsh, 1.0f,
-             DWRITE_FONT_WEIGHT_NORMAL, nullptr, DWRITE_TEXT_ALIGNMENT_LEADING, 0.0f, true);
+        // a game switch asked for meanwhile says why it did not happen, in place of the file (switch_module)
+        const bool note = !g.install_note.empty();
+        text(std::wstring(b) + pct + L"  \x00B7  " + (note ? g.install_note : cur), {c.left + 26, y + 18, c.right - 150, y + 44}, 12.5f,
+             note ? kGold : kAsh, 1.0f, DWRITE_FONT_WEIGHT_NORMAL, nullptr, DWRITE_TEXT_ALIGNMENT_LEADING, 0.0f, true);
         button(kHitCancel, {c.right - 136, y - 6, c.right - 20, y + 26}, S(Str::Cancel), false, [] { g.prog.cancel = true; });
     } else {
         button(kHitInstall, {c.left + 26, y - 6, c.left + 206, y + 34}, S(Str::StartInstall), true, [] { request_install(); }, room);

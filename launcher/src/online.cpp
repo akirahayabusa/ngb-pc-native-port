@@ -118,10 +118,23 @@ void new_console()
 // *.old in the save folder (an earlier *.old replaced) and a new console is made, to be registered again
 void rebuild_console()
 {
-    std::wstring hdd = ini_get(L"hdd", (g.dir + L"\\savedata").c_str());
+    const std::wstring hdd = save_hdd(); // the game's save folder (a relative one is the launcher's, not the working folder's)
+    std::vector<std::wstring> moved;
     for (const wchar_t *f : {L"online_eeprom.bin", L"online_accounts.bin", L"online_accounts.bak", L"online_registered.txt"}) {
         std::wstring p = hdd + L"\\" + f;
-        if (exists(p)) MoveFileExW(p.c_str(), (p + L".old").c_str(), MOVEFILE_REPLACE_EXISTING);
+        if (!exists(p)) continue;
+        if (MoveFileExW(p.c_str(), (p + L".old").c_str(), MOVEFILE_REPLACE_EXISTING)) {
+            moved.push_back(p);
+            continue;
+        }
+        // a file in use (a game open) or not writable: the ones moved go back, the old console stays whole and no new
+        // one is made over it
+        for (const std::wstring &m : moved) MoveFileExW((m + L".old").c_str(), m.c_str(), MOVEFILE_REPLACE_EXISTING);
+        wchar_t b[512];
+        swprintf(b, 512, S(Str::RebuildMoveFailed), f);
+        g.local_result = b;
+        g.online_for.clear();
+        return;
     }
     new_console();
 }

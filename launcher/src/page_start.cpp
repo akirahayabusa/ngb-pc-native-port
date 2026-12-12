@@ -54,7 +54,10 @@ void Painter::start_page()
     text(S(game().subtitle), {x, 200, x + 760, 228}, 17, kAsh);
 
     // the start button
-    bool ready = exists(game_exe()) && exists(g.game) && !g.game_other;
+    // not during an install: the launcher closes when the game starts, and the install with it (half a folder; the
+    // game started from it when it is the game's own folder installed again)
+    const bool busy = installing(), have = exists(game_exe()) && exists(g.game) && !g.game_other;
+    bool ready = !busy && have;
     D2D1_RECT_F b = {x, 268, x + 236, 326};
     g_hits.push_back({kHitStart, b, [] {
                           if (unsaved()) g.ask = kAskUnsavedStart; // the game reads the saved settings
@@ -73,9 +76,16 @@ void Painter::start_page()
              icon_font());
     text(S(Str::Play), {b.left + 58, b.top, b.right - 16, b.bottom}, 20, ready ? kBone : kAsh, 1.0f, DWRITE_FONT_WEIGHT_BOLD,
          nullptr, DWRITE_TEXT_ALIGNMENT_LEADING, g_lang == Lang::Zh ? 4.0f : 1.0f);
+    if (ready && !g.launch_error.empty()) { // the last Play did not start the game (launch_game)
+        D2D1_RECT_F n = {b.right + 10, b.top - 6, kW - 28, b.bottom + 2}; // three lines, above the switches under Play
+        fill(n, kInk, 0.85f, 4);
+        fill({n.left, n.top + 4, n.left + 3, n.bottom - 4}, kBlood, 0.9f);
+        text(g.launch_error, {n.left + 14, n.top + 2, n.right - 10, n.bottom - 2}, 12.0f, kBone, 0.95f, DWRITE_FONT_WEIGHT_NORMAL, nullptr,
+             DWRITE_TEXT_ALIGNMENT_LEADING, 0.0f, false);
+    }
     if (!ready) {
         fill({b.right + 10, b.top, b.right + 430, b.bottom}, kInk, 0.78f, 4);
-        text(S(Str::NotReady), {b.right + 20, b.top, b.right + 420, b.bottom}, 13.5f, kAsh);
+        text(S(busy ? Str::InstallingNoPlay : Str::NotReady), {b.right + 20, b.top, b.right + 420, b.bottom}, 13.5f, kAsh);
     } else {
         // The fixed game clock (hayabusa.ini timer_vblank): the console's 59.94 Hz, never lined up with the screen. Since
         // 2.3 the clock never waits on the screen, so this is a way to rule the lining-up out, not a speed fix. Off the
@@ -88,7 +98,7 @@ void Painter::start_page()
     fill(c, kInk, 0.62f);
     stroke(c, kInk3);
     fill({c.left, c.top, c.left + 3, c.bottom}, kGold, 0.8f);
-    std::wstring rows[3][2] = {{S(Str::Game), ready ? folder_of(g.game) : S(Str::GameMissing)},
+    std::wstring rows[3][2] = {{S(Str::Game), have ? folder_of(g.game) : S(Str::GameMissing)},
                                {S(Str::Gpu), gpu_label(gpu_choices()[gpu_choice_index(true)])},
                                {S(Str::Display), display_summary()}};
     for (int i = 0; i < 3; i++) {

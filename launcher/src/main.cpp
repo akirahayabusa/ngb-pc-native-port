@@ -200,6 +200,11 @@ LRESULT CALLBACK wndproc(HWND h, UINT msg, WPARAM wp, LPARAM lp)
             InvalidateRect(h, nullptr, FALSE);
             return 0;
         }
+        if (installing() && !g.close_anyway) { // ask first: closing stops the install (minutes of a large game's copy)
+            g.ask = kAskCloseInstalling;
+            InvalidateRect(h, nullptr, FALSE);
+            return 0;
+        }
         if (installing()) { // stop the worker before the window goes (a half-written file stays: the next install overwrites it)
             g.prog.cancel = true;
             if (g.worker.joinable()) g.worker.join();
@@ -493,6 +498,15 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int show)
     g.hwnd = CreateWindowExW(0, wc.lpszClassName, window_title().c_str(), style, work.left + std::max(0, (int)(work.right - work.left - w) / 2),
                              work.top + std::max(0, (int)(work.bottom - work.top - hgt) / 2), w, hgt, nullptr, nullptr, inst, nullptr);
     ShowWindow(g.hwnd, show);
+    for (int i = 1; i < argc; i++) // tests (tools/launcher_busy.ps1): an install that only waits for Cancel or the window's close,
+        if (!wcscmp(argv[i], L"--test-install")) { // to try what the launcher allows meanwhile (nothing is written)
+            g.prog.total = 1ull << 30, g.prog.done = 1ull << 28, g.prog.file_count = 8, g.prog.files = 2, g.prog.cancel = false, g.prog.state = 1;
+            g.worker = std::thread([] {
+                while (!g.prog.cancel) Sleep(50);
+                g.prog.state = 4;
+            });
+            SetTimer(g.hwnd, kTimerInstall, 100, nullptr);
+        }
     MSG m;
     while (GetMessageW(&m, nullptr, 0, 0) > 0) {
         TranslateMessage(&m);

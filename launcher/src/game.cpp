@@ -75,19 +75,37 @@ void migrate_now()
 
 void launch_game()
 {
-    if (!exists(game_exe()) || !exists(g.game) || g.game_other) {
+    if (installing() || !exists(game_exe()) || !exists(g.game) || g.game_other) {
         MessageBeep(MB_ICONWARNING);
         return;
     }
     std::wstring cmd = L"\"" + game_exe() + L"\" " + game_options(g.module, g.game);
     STARTUPINFOW si = {sizeof si};
     PROCESS_INFORMATION pi = {};
-    if (CreateProcessW(nullptr, &cmd[0], nullptr, nullptr, FALSE, 0, nullptr, g.dir.c_str(), &si, &pi)) {
-        AllowSetForegroundWindow(pi.dwProcessId); // the game's window comes to the front (d3d/host.cpp ui_thread)
-        CloseHandle(pi.hThread);
-        CloseHandle(pi.hProcess);
-        PostQuitMessage(0); // the game's window takes over
+    if (!CreateProcessW(nullptr, &cmd[0], nullptr, nullptr, FALSE, 0, nullptr, g.dir.c_str(), &si, &pi)) {
+        // an antivirus' block, the program gone or damaged: Windows' words for it, and what to do
+        const DWORD e = GetLastError();
+        wchar_t *why = nullptr;
+        const DWORD flags = FORMAT_MESSAGE_ALLOCATE_BUFFER | FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS;
+        // in the launcher's language where Windows has it (an English launcher on a Chinese Windows), else Windows' own
+        if (g_lang != Lang::En || !FormatMessageW(flags, nullptr, e, MAKELANGID(LANG_ENGLISH, SUBLANG_ENGLISH_US), (wchar_t *)&why, 0, nullptr))
+            FormatMessageW(flags, nullptr, e, 0, (wchar_t *)&why, 0, nullptr);
+        std::wstring w = why ? why : L"";
+        if (why) LocalFree(why);
+        while (!w.empty() && (w.back() == L'\n' || w.back() == L'\r' || w.back() == L' ')) w.pop_back();
+        const size_t at = w.find(L"%1"); // some of Windows' texts name the program as %1
+        if (at != std::wstring::npos) w.replace(at, 2, kGames[g.module].exe);
+        wchar_t b[1024];
+        swprintf(b, 1024, S(Str::LaunchFailed), w.c_str(), (unsigned)e);
+        g.launch_error = b;
+        MessageBeep(MB_ICONWARNING);
+        return;
     }
+    g.launch_error.clear();
+    AllowSetForegroundWindow(pi.dwProcessId); // the game's window comes to the front (d3d/host.cpp ui_thread)
+    CloseHandle(pi.hThread);
+    CloseHandle(pi.hProcess);
+    PostQuitMessage(0); // the game's window takes over
 }
 
 // --- install --------------------------------------------------------------------------------------------------------
@@ -280,6 +298,7 @@ void start_install()
     g.prog.cancel = false;
     g.prog.state = 1;
     g.status.clear();
+    g.install_note.clear();
     g.offer_delete = false;
     std::wstring iso = g.iso, dest = g.dest;
     g.worker = std::thread([iso, dest] { install::extract(iso, dest, g.prog); });
@@ -291,6 +310,8 @@ void install_finished()
 {
     KillTimer(g.hwnd, kTimerInstall);
     if (g.worker.joinable()) g.worker.join();
+    g.install_note.clear();
+    if (g.ask == kAskCloseInstalling) g.ask = 0; // the install it asked about is over
     int st = g.prog.state;
     if (st == 2) {
         g.game = game_in(g.dest);
@@ -368,7 +389,12 @@ void set_game_folder(const std::wstring &dir)
 // the choice (not with --module, a test's)
 void switch_module(int m, bool remember)
 {
-    if (m == g.module || installing()) return;
+    if (m == g.module) return;
+    if (installing()) { // the install's folder and game are the shown game's (install_finished): its progress says why
+        g.install_note = S(Str::InstallingNoSwitch);
+        show_page(kInstall);
+        return;
+    }
     g.module = m;
     g_text_doa = game().series == kSeriesDoa;
     if (remember) {
@@ -390,6 +416,7 @@ void switch_module(int m, bool remember)
     g.dlc_read = false;
     g.dlc_result.clear();
     g.dlc_dir.clear();
+    g.launch_error.clear();
     g.list_open = 0;
     g.help = 0;
 }
@@ -431,10 +458,19 @@ void set_dlc_image(const std::wstring &p)
     }
 }
 
+// Content the game is using (TDATA, UDATA, its update) is not changed under it: false, with the reason on the card
+static bool content_free()
+{
+    if (!game_running()) return true;
+    g.dlc_result = S(Str::GameRunningContent);
+    g.dlc_bad = true;
+    return false;
+}
+
 // Ninja Gaiden 2004: the Hurricane Packs' installer content onto the Xbox hard disk (install.cpp install_dlc)
 void install_dlc_now()
 {
-    if (!g.game_ok) return; // the update is chosen by the installed disc's region (the card's button is off then)
+    if (!g.game_ok || !content_free()) return; // the update is chosen by the installed disc's region (the card's button is off then)
     HCURSOR old = SetCursor(LoadCursorW(nullptr, IDC_WAIT));
     const install::DlcResult r = install::install_dlc(g.dlc_dir, save_hdd(), g.game_edition);
     SetCursor(old);
@@ -476,6 +512,7 @@ void export_dlc_now()
 // Ultimate: its update)
 void uninstall_now()
 {
+    if (!content_free()) return;
     std::wstring err;
     bool ok = install::remove_content(save_hdd(), game().title_id, g.uninstall_id, &err);
     g.dlc_read = false;
@@ -495,6 +532,7 @@ std::wstring content_label(const install::ContentItem &c)
 // Dead or Alive Ultimate: its title update from a folder onto the Xbox hard disk (install.cpp install_update)
 void install_update_now()
 {
+    if (!content_free()) return;
     std::wstring err;
     HCURSOR old = SetCursor(LoadCursorW(nullptr, IDC_WAIT));
     bool ok = install::install_update(g.dlc_dir, save_hdd(), &err);

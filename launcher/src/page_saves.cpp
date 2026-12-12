@@ -84,7 +84,7 @@ void Painter::saves_page()
     for (int i = 0; i < shown; i++) {
         const saves::Backup &bk = g.backups[i];
         Str kind = bk.note == L"before-restore" ? Str::NoteBeforeRestore : bk.note == L"before-import" ? Str::NoteBeforeImport
-                 : bk.note == L"before-resign" ? Str::NoteBeforeResign
+                 : bk.note == L"before-resign" ? Str::NoteBeforeResign : bk.note == L"before-migrate" ? Str::NoteBeforeMigrate
                  : bk.note == L"xrevive-before-export" ? Str::NoteXreviveBefore
                                                        : Str::NoteByHand;
         wchar_t b[64];

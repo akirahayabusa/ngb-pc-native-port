@@ -873,6 +873,8 @@ X(ResignNone, L"所有存档的签名都正确，不需要重签。",
   L"Every save is signed right: nothing to re-sign.")
 X(NoteBeforeResign, L"重签前自动备份",
   L"Before re-signing")
+X(NoteBeforeMigrate, L"迁移前自动备份",
+  L"Before moving in")
 X(AskRemoveDupTitle, L"移除重复的存档",
   L"Remove a duplicate save")
 X(AskRemoveDup, L"移除：%ls（%ls，文件夹 %ls）\n保留：%ls\n\n移除的存档文件夹会放进 Windows 回收站，删错了可以从回收站还原。",
@@ -1208,8 +1210,8 @@ X(MigrateNote,
   L"Played an older Ninja Gaiden 3.x or Dead or Alive 1.x port? Choose its folder: settings, saves, backups and the online console move in; its installed games are used where they are. The old folder is not changed.")
 X(MigrateButton, L"选旧文件夹…", L"Choose the folder\u2026")
 X(HelpMigrate,
-  L"选旧移植的文件夹（有它的游戏程序的那个），先列出要做的事，确认后才动：\n\n• 设定：旧的 hayabusa.ini（或更早的 black.ini）给那个系列的每一作，这一作没有的项不搬；全部游戏共用的设定只在这里还没设过时才搬。\n• 存档：每作的存档复制过来，这里原有的先存进备份；旧的备份这里没有的也复制过来。\n• 游戏：不复制，这里没装的直接指到旧文件夹里装好的。\n• 联网主机：这里还没有就复制过来（连同 Xbox Live 仪表盘）；两边各有一台时选留哪台，默认注册过的、账号多的、忍龙那台，另一台的文件存进存档目录的 online_console_before_migrate。另一台的账号现在还不能并过来。\n• 缓存不复制：游戏会自己重建。\n\n同一个文件夹里直接覆盖旧包的不用这个：设定会自动接着用。",
-  L"Choose the older port\u2019s folder (the one with its game program). What will happen is listed first; nothing moves until you confirm:\n\n\u2022 Settings: its hayabusa.ini (or the older black.ini) goes to each game of that series, without what a game does not have; a setting all games share moves only if it is not set here yet.\n\u2022 Saves: each game\u2019s are copied in, the ones here going into a backup first; its backups not here yet are copied too.\n\u2022 Games: not copied; the ones not installed here are used where they are installed there.\n\u2022 The online console: copied in when there is none here (with the Xbox Live dashboard); when both have one, choose which stays (by default the registered one, then the one with more accounts, then Ninja Gaiden\u2019s); the other\u2019s files go into online_console_before_migrate in the save folder. Its accounts cannot be merged in yet.\n\u2022 Caches are not copied: the games build them again.\n\nA new package unpacked over an old one in the same folder needs none of this: its settings carry on by themselves.")
+  L"选旧移植的文件夹（有它的游戏程序的那个），先列出要做的事，确认后才动：\n\n• 设定：旧的 hayabusa.ini（或更早的 black.ini）给那个系列的每一作，这一作没有的项不搬；全部游戏共用的设定只在这里还没设过时才搬。\n• 存档：每作的存档复制过来，这里原有的先存进备份；旧的备份这里没有的也复制过来。\n• 游戏：不复制，这里没装的直接指到旧文件夹里装好的。\n• 联网主机：这里还没有就复制过来（连同 Xbox Live 仪表盘）；两边各有一台时选留哪台，默认注册过的、账号多的、忍龙那台，另一台的文件存进存档目录的 online_console_before_migrate。另一台的账号现在还不能并过来。\n• 显卡偏好：Windows 按程序位置记的「省电 / 高性能」，这里的游戏程序还没设过的，照旧文件夹里的设。\n• 缓存不复制：游戏会自己重建。\n\n同一个文件夹里直接覆盖旧包的不用这个：设定会自动接着用。",
+  L"Choose the older port\u2019s folder (the one with its game program). What will happen is listed first; nothing moves until you confirm:\n\n\u2022 Settings: its hayabusa.ini (or the older black.ini) goes to each game of that series, without what a game does not have; a setting all games share moves only if it is not set here yet.\n\u2022 Saves: each game\u2019s are copied in, the ones here going into a backup first; its backups not here yet are copied too.\n\u2022 Games: not copied; the ones not installed here are used where they are installed there.\n\u2022 The online console: copied in when there is none here (with the Xbox Live dashboard); when both have one, choose which stays (by default the registered one, then the one with more accounts, then Ninja Gaiden\u2019s); the other\u2019s files go into online_console_before_migrate in the save folder. Its accounts cannot be merged in yet.\n\u2022 Graphics preference: Windows keeps power saving / high performance by the program\u2019s path; a game program here with none set takes the old one\u2019s.\n\u2022 Caches are not copied: the games build them again.\n\nA new package unpacked over an old one in the same folder needs none of this: its settings carry on by themselves.")
 X(MigrateSame, L"那就是现在这个文件夹", L"That is this folder")
 X(MigrateNotPort, L"那里没有忍龙或 DOA 的移植（找不到它们的游戏程序）", L"No Ninja Gaiden or Dead or Alive port there (none of their game programs)")
 X(MigrateNothing, L"那里没有可以搬过来的东西", L"Nothing there to move in")
@@ -1218,6 +1220,7 @@ X(MigrateSettings, L"\u2022 设定：给%s的每一作（共用的设定只在�
 X(MigrateSaves, L"\u2022 存档：%s（这里原有的先存进备份）", L"\u2022 Saves: %s (the ones here go into a backup first)")
 X(MigrateBackups, L"\u2022 备份：%s 份", L"\u2022 Backups: %s")
 X(MigrateGames, L"\u2022 游戏：%s，用旧文件夹里装好的", L"\u2022 Games: %s, used where they are installed there")
+X(MigrateGpu, L"\u2022 显卡偏好（省电 / 高性能）：%s（这里还没设过的）", L"\u2022 Graphics preference (power saving / high performance): %s (where none is set here)")
 X(MigrateConsoleCopy, L"\u2022 联网主机：复制过来（%s；这里还没有）", L"\u2022 The online console: copied in (%s; there is none here)")
 X(MigrateConsoleSame, L"\u2022 联网主机：两边是同一台，不用动%s", L"\u2022 The online console: the same one in both, nothing to do%s")
 X(MigrateConsoleBoth, L"\u2022 联网主机：两边各有一台，只能留一台（在下面选）%s", L"\u2022 The online console: each folder has one; one stays (choose below)%s")
@@ -1234,10 +1237,21 @@ X(MigratedSettings, L"设定", L"settings")
 X(MigratedSaves, L"存档", L"saves")
 X(MigratedBackups, L"备份", L"backups")
 X(MigratedGames, L"游戏位置", L"game folders")
+X(MigratedGpu, L"显卡偏好", L"graphics preference")
 X(MigratedConsole, L"联网主机", L"the online console")
 X(MigrateDone, L"已迁移：%s。", L"Moved in: %s.")
 X(MigrateFailed, L"没有全部完成，失败的是：%s（其余已迁移）", L"Not all done; these failed: %s (the rest moved in)")
 X(ShortcutButton, L"快捷方式", L"Shortcut")
+X(InstallingNoPlay, L"正在安装：装完再开始游戏。", L"Installing: play when it is done.")
+X(AskCloseInstallTitle, L"安装还没完成", L"The install is not done")
+X(AskCloseInstall, L"现在关闭会取消安装，装了一半的游戏要重新安装。", L"Closing now cancels the install; the half-installed game must be installed again.")
+X(KeepInstalling, L"继续安装", L"Keep installing")
+X(CloseStopInstall, L"取消安装并关闭", L"Cancel install and close")
+X(GameRunningContent, L"游戏正在运行：请先关闭游戏，再安装或卸载内容。", L"The game is running: close it before installing or uninstalling content.")
+X(LaunchFailed, L"没能启动游戏：%ls（错误 %u）。杀毒软件可能拦下了它，或游戏程序已被删除：请把本文件夹加入杀毒软件的例外，或重新解压下载的压缩包。",
+  L"The game did not start: %ls (error %u). An antivirus may have blocked it, or the program is missing: add this folder to its exceptions, or unpack the download again.")
+X(RebuildMoveFailed, L"重建失败：存档目录里的 %ls 改不了名（游戏或别的程序正在用它？），旧主机保持原样。", L"Could not rebuild: %ls in the save folder cannot be renamed (in use by the game or another program?); the old console stays as it was.")
+X(InstallingNoSwitch, L"正在安装：装完再切换到别的游戏。", L"Installing: switch to another game when it is done.")
 X(ShortcutMade, L"已放到桌面", L"On the desktop")
 X(ShortcutFailed, L"没能创建", L"Failed")
 X(HelpLibrary,

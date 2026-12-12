@@ -122,6 +122,9 @@ struct App {
     std::wstring import_root; // the Saves page's import: where the chosen folder keeps the saves
     migrate::Plan migrate;     // the folder chosen to move in from (kAskMigrate)
     std::wstring migrate_result; // what moving in did, or why it could not
+    std::wstring launch_error;   // Play: why Windows did not start the game program (launch_game), beside the button
+    bool close_anyway = false;   // the close asked during an install was confirmed (kAskCloseInstalling)
+    std::wstring install_note;   // the install's progress line: why the game shown did not change (switch_module)
     bool migrate_bad = false;
     std::wstring save_status; // the last action's result
     bool save_status_bad = false;
@@ -155,7 +158,8 @@ struct App {
     bool dns_note_bad = false;
 };
 enum { kAskOverwrite = 1, kAskNonEmpty, kAskDelete, kAskReset, kAskUnsavedStart, kAskUnsavedClose, kAskRestore, kAskImport,
-       kAskExport, kAskResign, kAskUninstall, kAskNewConsole, kAskRebuildConsole, kAskRemoveDup, kAskImportFolder, kAskCopy, kAskMigrate };
+       kAskExport, kAskResign, kAskUninstall, kAskNewConsole, kAskRebuildConsole, kAskRemoveDup, kAskImportFolder, kAskCopy, kAskMigrate,
+       kAskCloseInstalling };
 
 // Hit ids: 0..kPageCount-1 the navigation, then these
 enum {

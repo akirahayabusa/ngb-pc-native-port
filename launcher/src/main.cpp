@@ -423,6 +423,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int show)
         if (!wcscmp(argv[i], L"--module") && i + 1 < argc) { // with --snap; the saved choice stays as it was
             switch_module(game_by_key(argv[i + 1]), false);
         }
+        if (!wcscmp(argv[i], L"--test-free") && i + 1 < argc) g.test_free_gb = _wtof(argv[i + 1]); // tests: before --migrate-ask
         if ((!wcscmp(argv[i], L"--migrate") || !wcscmp(argv[i], L"--migrate-ask")) && i + 1 < argc) {
             std::wstring why;
             if (!migrate::scan(argv[i + 1], &g.migrate, &why)) {

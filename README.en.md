@@ -90,8 +90,11 @@ this game does not have is not copied, and the confirmation lists it; Save then 
 
 **Moving in from an older version**: if you used the separate Ninja Gaiden port (3.x and earlier) or Dead or Alive port
 (1.x), choose its folder under "Move in from an older folder" on the Install or Online page: the settings, saves, backups
-and online console move in, and the games installed there are used where they are, with no reinstall; the old folder is
-not changed. When both folders have an online console you choose which stays (by default the registered one); the two
+and online console move in, and the games installed there are by default used where they are, with no reinstall; the old
+folder is not changed. You can instead choose "Move into this folder" in the confirmation: the games then sit with the
+launcher and the old folder can go, but the older launcher no longer finds them. On the same drive this is at once; to
+another drive the game is copied (with room for it: some 4 GB a Dead or Alive game), and the old folder goes to the Recycle
+Bin only once the copy checks out; if it does not, the copy is removed and the game stays where it was. When both folders have an online console you choose which stays (by default the registered one); the two
 consoles' accounts are not merged for now. Caches are not copied, so each area is prepared once more the first time.
 
 The Saves page backs up and restores saves and imports saves from another folder; the About page has the version, the

@@ -4,7 +4,10 @@
 //   - settings: its hayabusa.ini (or black.ini) for each game of its series, the lines that apply to that game (as the
 //     first write of a file without sections shares them out); a shared key only where this file has none yet
 //   - saves: each title's, over this folder's (which are moved into a backup first); backups not here yet
-//   - games: not copied; launcher.ini points at the games installed there (only for games not installed here)
+//   - games: launcher.ini points at the games installed there (only for games not installed here); or, when the player
+//     chooses so (the user 2026-12-12), they are moved into this folder's own game folders: on the same drive renamed at
+//     once, else copied on a worker, checked (install::check_game), pointed at, and only then the old folder put in the
+//     Recycle Bin; a game whose folder here is not empty, or that fails, stays where it is (and pointed at)
 //   - the online console: copied when there is none here; when both have one, the player keeps one of them (the
 //     default: the registered one, then the one with more accounts, then Ninja Gaiden's, the user 2026-12-12) and the
 //     other's files go into a backup folder in the save folder
@@ -12,6 +15,8 @@
 //   - not the caches (the games build them again)
 #pragma once
 
+#include "install.h"
+#include <cstdint>
 #include <string>
 #include <utility>
 #include <vector>
@@ -27,6 +32,20 @@ struct Console {
 
 enum class Consoles { None, OnlyHere, OnlyOld, Same, Both };
 
+// A game of the old folder that may move into this one (one per launcher.ini key: 1 and 2 Ultimate move together)
+struct GameMove {
+    int game = 0;            // kGames
+    std::wstring from, to;   // its folder there; its default folder here (default_game_folder's)
+    bool same_drive = false; // renamed at once; else copied (bytes), checked, then the old one into the Recycle Bin
+    uint64_t bytes = 0;      // its files, when copied
+    std::wstring blocked;    // why it cannot move (it stays where it is); "" it can
+};
+struct MoveResult {
+    int game = 0;
+    bool moved = false;
+    std::wstring note; // why it stayed; or, moved, what is left to do (the old folder not put in the Recycle Bin)
+};
+
 struct Plan {
     std::wstring dir;                // the old folder
     std::wstring settings;           // its settings file ("" none)
@@ -38,6 +57,10 @@ struct Plan {
     std::vector<std::pair<int, std::wstring>> games;  // games not installed here, installed there: launcher.ini's value
     std::vector<std::pair<int, std::wstring>> gpu;    // a game and its old program's graphics preference (Windows', by
                                                       // the program's path), for games whose program here has none
+    std::vector<GameMove> moves;    // for each of games: where it would move
+    uint64_t move_bytes = 0;        // to copy (the moves to another drive), and free here (free_space)
+    uint64_t move_free = 0;
+    bool move = false;              // the player's choice: the games move here (default: they stay where they are)
     Consoles consoles = Consoles::None;
     Console old_console, here_console;
     bool keep_old = false;           // Both: the old folder's console is kept (the default rule; the player may change it)
@@ -49,6 +72,11 @@ bool scan(const std::wstring &dir, Plan *p, std::wstring *why);
 std::wstring describe(const Plan &p);
 // Carries it over; *report says what was done (and what failed)
 bool apply(const Plan &p, std::wstring *report);
+// Whether the games can move: one of them can, and the copies fit
+bool can_move(const Plan &p);
+// The moves chosen (p.move): on the calling thread (a worker), progress into pr (cancel: a copy half made is removed,
+// the game stays). Each game moved is pointed at in launcher.ini at once (before its old folder goes).
+void move_games(const std::vector<GameMove> &moves, install::Progress &pr, std::vector<MoveResult> *out);
 // The console choice's words (here: false, the old folder's: true)
 std::wstring console_choice(const Plan &p, bool old);
 

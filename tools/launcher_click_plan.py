@@ -2,7 +2,7 @@
 whose middle is not covered by a later one (the topmost takes the click), except those that leave the launcher (a file
 dialog, the game, the browser, the network, an install): docs/33 stage 4.
 
-Usage: python -I tools/launcher_click_plan.py <hits folder> <launcher/src/main.cpp>
+Usage: python -I tools/launcher_click_plan.py <hits folder> <launcher/src/app.h (its kHit and kAsk enums)>
 Prints "state<TAB>id<TAB>x<TAB>y" lines; a hits file is named <state>.txt.
 """
 import os
@@ -42,11 +42,13 @@ def v(name):
 SKIP = {v(k) for k in ('kHitStart', 'kHitPickIso', 'kHitPickDest', 'kHitPickGame', 'kHitPickDlc', 'kHitPickXrevive',
                        'kHitPickEeprom', 'kHitPickHdd', 'kHitInstall', 'kHitInstallDlc', 'kHitExportDlc', 'kHitOpenSaves',
                        'kHitOpenBackups', 'kHitInsignia', 'kHitRegister', 'kHitDashboard', 'kHitImportXemu', 'kHitNetCheck',
-                       'kHitDnsFind') if k in val}
-SKIP |= {v('kHitWebsite') + i for i in range(5)}
+                       'kHitDnsFind', 'kHitPickDlcImage', 'kHitImportFolder', 'kHitMigrate') if k in val}
+SKIP |= {v('kHitWebsite') + i for i in range(v('kHitClearCache') - v('kHitWebsite'))} # the About page's links
+if 'kHitShortcut' in val: # a game's desktop shortcut (on the player's own desktop)
+    SKIP |= {v('kHitShortcut') + i for i in range(6)}
 # confirmations whose yes (or "don't save") starts something outside: an install, the game, the game program's own tasks
 ASK_YES_SKIP = {v(k) for k in ('kAskOverwrite', 'kAskNonEmpty', 'kAskUnsavedStart', 'kAskUninstall', 'kAskNewConsole',
-                               'kAskRebuildConsole')}
+                               'kAskRebuildConsole', 'kAskMigrate') if k in val}
 ASK_ALT_SKIP = {v('kAskUnsavedStart')}
 
 def read(state):

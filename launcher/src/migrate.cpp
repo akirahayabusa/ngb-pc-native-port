@@ -124,6 +124,95 @@ std::wstring gpu_pref(const std::wstring &exe)
     return v;
 }
 
+// The drive a path is on ("E:\", a mounted folder's own path): a folder moves on it by a rename
+std::wstring volume_of(const std::wstring &path)
+{
+    wchar_t v[MAX_PATH] = L"";
+    return GetVolumePathNameW(path.c_str(), v, MAX_PATH) ? std::wstring(v) : L"";
+}
+
+bool empty_folder(const std::wstring &dir)
+{
+    WIN32_FIND_DATAW fd;
+    HANDLE h = FindFirstFileW((dir + L"\\*").c_str(), &fd);
+    if (h == INVALID_HANDLE_VALUE) return true;
+    bool empty = true;
+    do
+        if (wcscmp(fd.cFileName, L".") && wcscmp(fd.cFileName, L"..")) empty = false;
+    while (empty && FindNextFileW(h, &fd));
+    FindClose(h);
+    return empty;
+}
+
+// a inside b, or the same (paths without a trailing backslash)
+bool within(const std::wstring &a, const std::wstring &b)
+{
+    return a.size() >= b.size() && !_wcsnicmp(a.c_str(), b.c_str(), b.size()) && (a.size() == b.size() || a[b.size()] == L'\\');
+}
+
+// A folder off the disk for good (a half-made copy of ours; never the player's)
+void remove_tree(const std::wstring &dir)
+{
+    std::wstring f = dir;
+    f.push_back(L'\0');
+    SHFILEOPSTRUCTW op = {};
+    op.wFunc = FO_DELETE;
+    op.pFrom = f.c_str();
+    op.fFlags = FOF_NOCONFIRMATION | FOF_NOERRORUI | FOF_SILENT;
+    SHFileOperationW(&op);
+}
+
+// The old folder into the Recycle Bin (as an image after its install: the player can take it back)
+bool recycle(const std::wstring &dir)
+{
+    std::wstring f = dir;
+    f.push_back(L'\0');
+    SHFILEOPSTRUCTW op = {};
+    op.wFunc = FO_DELETE;
+    op.pFrom = f.c_str();
+    op.fFlags = FOF_ALLOWUNDO | FOF_NOCONFIRMATION | FOF_NOERRORUI | FOF_SILENT;
+    return SHFileOperationW(&op) == 0 && !op.fAnyOperationsAborted && !exists(dir);
+}
+
+struct CopyState {
+    install::Progress *pr;
+    uint64_t base; // the bytes of the files before this one
+};
+DWORD CALLBACK copy_progress(LARGE_INTEGER, LARGE_INTEGER done, LARGE_INTEGER, LARGE_INTEGER, DWORD, DWORD, HANDLE, HANDLE, LPVOID c)
+{
+    CopyState *s = (CopyState *)c;
+    s->pr->done = s->base + (uint64_t)done.QuadPart;
+    return s->pr->cancel ? PROGRESS_CANCEL : PROGRESS_CONTINUE;
+}
+
+// Copies the files of from into to (made), counting the bytes into pr; false at the first failure (*why) or a cancel
+bool copy_tree(const std::wstring &from, const std::wstring &to, install::Progress &pr, std::wstring *why)
+{
+    if (!CreateDirectoryW(to.c_str(), nullptr) && GetLastError() != ERROR_ALREADY_EXISTS) return *why = to, false;
+    WIN32_FIND_DATAW fd;
+    HANDLE h = FindFirstFileW((from + L"\\*").c_str(), &fd);
+    if (h == INVALID_HANDLE_VALUE) return true;
+    bool ok = true;
+    do {
+        if (!wcscmp(fd.cFileName, L".") || !wcscmp(fd.cFileName, L"..")) continue;
+        const std::wstring f = from + L"\\" + fd.cFileName, t = to + L"\\" + fd.cFileName;
+        if (fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) {
+            ok = copy_tree(f, t, pr, why);
+            continue;
+        }
+        {
+            std::lock_guard<std::mutex> l(pr.lock);
+            pr.message = fd.cFileName;
+        }
+        CopyState s = {&pr, pr.done.load()};
+        BOOL cancel = FALSE;
+        if (!CopyFileExW(f.c_str(), t.c_str(), copy_progress, &s, &cancel, COPY_FILE_FAIL_IF_EXISTS)) ok = false, *why = f;
+        else pr.done = s.base + ((uint64_t)fd.nFileSizeHigh << 32 | fd.nFileSizeLow);
+    } while (ok && !pr.cancel && FindNextFileW(h, &fd));
+    FindClose(h);
+    return ok && !pr.cancel;
+}
+
 } // namespace
 
 bool scan(const std::wstring &dir_in, Plan *p, std::wstring *why)
@@ -178,6 +267,22 @@ bool scan(const std::wstring &dir_in, Plan *p, std::wstring *why)
         if (!exists(xbe)) continue;
         keys.push_back(gi.folder_key);
         p->games.push_back({m, gi.key_holds_folder ? xbe.substr(0, xbe.size() - wcslen(gi.xbe) - 1) : xbe});
+    }
+
+    // where each game would move: its default folder here, when that is empty (or not there) and apart from the old one
+    p->move_free = g.test_free_gb >= 0 ? (uint64_t)(g.test_free_gb * 1073741824.0) : free_space(g.dir);
+    for (const auto &t : p->games) {
+        GameMove mv;
+        mv.game = t.first;
+        mv.from = kGames[t.first].key_holds_folder ? t.second : t.second.substr(0, t.second.find_last_of(L"\\/"));
+        mv.to = g.dir + L"\\" + kGames[t.first].folder;
+        mv.same_drive = !_wcsicmp(volume_of(mv.from).c_str(), volume_of(g.dir).c_str());
+        if (mv.from.size() <= 3 || within(mv.from, mv.to) || within(mv.to, mv.from) || within(g.dir, mv.from))
+            mv.blocked = S(Str::MoveNotApart); // a drive's root, or the folders inside each other: nothing to move apart
+        else if (exists(mv.to) && !empty_folder(mv.to))
+            mv.blocked = S(Str::MoveNotEmpty);
+        if (mv.blocked.empty() && !mv.same_drive) mv.bytes = folder_size(mv.from), p->move_bytes += mv.bytes;
+        p->moves.push_back(mv);
     }
 
     // the graphics preference: each game's old program's (Ninja Gaiden Black's oldest package: "Ninja Gaiden Black Any.exe")
@@ -240,6 +345,28 @@ std::wstring describe(const Plan &p)
                 if (!wcscmp(kGames[m].folder_key, kGames[t.first].folder_key)) names.push_back(S(kGames[m].name));
         line(Str::MigrateGames, join(names));
     }
+    if (!p.moves.empty()) { // the choice is the confirmation's control (below); what each way does
+        for (const GameMove &mv : p.moves) {
+            std::wstring names; // every game in that folder (1 and 2 Ultimate share one)
+            for (int m = 0; m < kGameCount; m++)
+                if (!wcscmp(kGames[m].folder_key, kGames[mv.game].folder_key)) names += (names.empty() ? L"" : S(Str::ListComma)) + std::wstring(S(kGames[m].name));
+            wchar_t how[256];
+            if (!mv.blocked.empty()) swprintf(how, 256, S(Str::MoveCannot), mv.blocked.c_str());
+            else if (mv.same_drive) swprintf(how, 256, L"%ls", S(Str::MoveSameDrive));
+            else swprintf(how, 256, S(Str::MoveOtherDrive), mv.bytes / 1073741824.0);
+            swprintf(b, 1024, S(Str::MoveLine), names.c_str(), mv.to.c_str(), how);
+            s += b;
+            s += L"\n";
+        }
+        s += S(Str::MoveWarn);
+        s += L"\n";
+        if (p.move_bytes) {
+            swprintf(b, 1024, S(p.move_bytes <= p.move_free ? Str::MoveSpace : Str::MoveNoSpace), p.move_bytes / 1073741824.0,
+                     p.move_free == kSpaceUnknown ? 0.0 : p.move_free / 1073741824.0);
+            s += b;
+            s += L"\n";
+        }
+    }
     if (!p.gpu.empty()) {
         std::vector<std::wstring> names;
         for (const auto &t : p.gpu) names.push_back(S(kGames[t.first].name));
@@ -259,6 +386,63 @@ std::wstring console_choice(const Plan &p, bool old)
     wchar_t b[256];
     swprintf(b, 256, S(old ? Str::MigrateKeepOld : Str::MigrateKeepHere), console_words(old ? p.old_console : p.here_console).c_str());
     return b;
+}
+
+bool can_move(const Plan &p)
+{
+    bool any = false;
+    for (const GameMove &mv : p.moves) any = any || mv.blocked.empty();
+    return any && (p.move_bytes == 0 || p.move_free == kSpaceUnknown || p.move_bytes <= p.move_free);
+}
+
+void move_games(const std::vector<GameMove> &moves, install::Progress &pr, std::vector<MoveResult> *out)
+{
+    for (const GameMove &mv : moves) {
+        MoveResult r;
+        r.game = mv.game;
+        const GameInfo &gi = kGames[mv.game];
+        const std::wstring point = gi.key_holds_folder ? mv.to : mv.to + L"\\" + gi.xbe; // launcher.ini's value
+        if (!mv.blocked.empty() || pr.cancel) {
+            r.note = pr.cancel ? S(Str::MoveCancelled) : mv.blocked;
+        } else if (mv.same_drive) {
+            RemoveDirectoryW(mv.to.c_str()); // an empty folder of that name (made by an earlier package) is in the way
+            if (MoveFileExW(mv.from.c_str(), mv.to.c_str(), 0)) {
+                ini_set(gi.folder_key, point);
+                r.moved = true;
+            } else {
+                r.note = S(Str::MoveInUse); // a file open (the old launcher, a game), or the folder not ours to move
+            }
+        } else {
+            std::wstring why;
+            {
+                std::lock_guard<std::mutex> l(pr.lock);
+                pr.message.clear();
+            }
+            const bool made = !exists(mv.to);
+            if (!copy_tree(mv.from, mv.to, pr, &why)) {
+                remove_tree(mv.to); // the half-made copy (the folder was not there, or empty: as it was)
+                if (!made) CreateDirectoryW(mv.to.c_str(), nullptr);
+                wchar_t b[1024];
+                swprintf(b, 1024, S(Str::MoveCopyFailed), why.c_str());
+                r.note = pr.cancel ? S(Str::MoveCancelled) : b;
+            } else if (!install::check_game(mv.to).ok()) { // the copy does not check out: it goes, the game stays
+                remove_tree(mv.to);
+                if (!made) CreateDirectoryW(mv.to.c_str(), nullptr);
+                r.note = S(Str::MoveCheckFailed);
+            } else {
+                ini_set(gi.folder_key, point); // pointed at before the old one goes
+                r.moved = true;
+                if (!recycle(mv.from)) {
+                    wchar_t b[1024];
+                    swprintf(b, 1024, S(Str::MoveOldStays), mv.from.c_str());
+                    r.note = b;
+                }
+            }
+        }
+        pr.files = pr.files + 1;
+        out->push_back(r);
+    }
+    pr.state = pr.cancel ? 4 : 2;
 }
 
 bool apply(const Plan &p, std::wstring *report)

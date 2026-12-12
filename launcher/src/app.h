@@ -123,6 +123,9 @@ struct App {
     migrate::Plan migrate;     // the folder chosen to move in from (kAskMigrate)
     std::wstring migrate_result; // what moving in did, or why it could not
     std::wstring launch_error;   // Play: why Windows did not start the game program (launch_game), beside the button
+    double test_free_gb = -1;     // tests (--test-free GB, before --migrate-ask): the free space moving in sees
+    bool moving_games = false;   // the worker (prog) moves games in (migrate::move_games), not an install
+    std::vector<migrate::MoveResult> moved; // what it did, for each game (read when it is over: moves_finished)
     bool close_anyway = false;   // the close asked during an install was confirmed (kAskCloseInstalling)
     std::wstring install_note;   // the install's progress line: why the game shown did not change (switch_module)
     bool migrate_bad = false;
@@ -183,6 +186,7 @@ enum {
     kHitCopyFrom = 3030, // a settings page's Copy from list (+ 1 + row)
     kHitShortcut = 3040, // + GameId: its desktop shortcut (the Install page's list of the games)
     kHitMigrate = 3050, kHitMigrateKeep = 3052, // moving in from an older folder; its console choice (+ 0 here, 1 old)
+    kHitMigrateMove = 3054, // its games' choice (+ 0 they stay where they are, 1 they move here)
 };
 // The Start page's prominent toggles. One entry per card; the click handler and the card share this table,
 // so adding a second one does not duplicate the key or the geometry.

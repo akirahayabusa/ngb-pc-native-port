@@ -71,6 +71,52 @@ void migrate_now()
     HCURSOR old = SetCursor(LoadCursorW(nullptr, IDC_WAIT));
     g.migrate_bad = !migrate::apply(g.migrate, &g.migrate_result);
     SetCursor(old);
+    if (!g.migrate.move || !migrate::can_move(g.migrate)) return;
+    // the games chosen to move here: on the worker, as an install (Play, the game switches and moving in wait for it;
+    // closing asks); until each is moved, launcher.ini points at it where it was (apply)
+    g.moved.clear();
+    g.moving_games = true;
+    g.prog.total = std::max<uint64_t>(1, g.migrate.move_bytes), g.prog.done = 0;
+    g.prog.files = 0, g.prog.file_count = (int)g.migrate.moves.size();
+    g.prog.cancel = false;
+    g.prog.state = 1;
+    g.install_note.clear();
+    g.migrate_result += L"  " + std::wstring(S(Str::MoveStarted));
+    const std::vector<migrate::GameMove> moves = g.migrate.moves;
+    g.worker = std::thread([moves] { migrate::move_games(moves, g.prog, &g.moved); });
+    SetTimer(g.hwnd, kTimerInstall, 100, nullptr);
+}
+
+// The games' move is over (or stopped): the shown game read again where launcher.ini now points, and what happened
+static void moves_finished()
+{
+    g.moving_games = false;
+    std::wstring moved, stayed;
+    bool bad = false;
+    for (const migrate::MoveResult &r : g.moved) {
+        std::wstring names; // every game of that folder (1 and 2 Ultimate)
+        for (int m = 0; m < kGameCount; m++)
+            if (!wcscmp(kGames[m].folder_key, kGames[r.game].folder_key)) names += (names.empty() ? L"" : S(Str::ListComma)) + std::wstring(S(kGames[m].name));
+        if (r.moved) moved += (moved.empty() ? L"" : S(Str::ListComma)) + names;
+        wchar_t b[1024];
+        if (!r.note.empty()) {
+            swprintf(b, 1024, S(Str::MoveStayedLine), names.c_str(), r.note.c_str());
+            stayed += (stayed.empty() ? L"" : L" ") + std::wstring(b);
+            bad = true;
+        }
+    }
+    std::wstring report;
+    if (!moved.empty()) {
+        wchar_t b[1024];
+        swprintf(b, 1024, S(Str::MovedHere), moved.c_str());
+        report = b;
+    }
+    g.migrate_result = report + (report.empty() || stayed.empty() ? L"" : L" ") + stayed;
+    g.migrate_bad = bad;
+    g.game = saved_game(); // the shown game's folder, moved or not (as choosing a game does)
+    set_dest(folder_of(g.game));
+    g.checked_game.clear();
+    check_game();
 }
 
 void launch_game()
@@ -312,6 +358,7 @@ void install_finished()
     if (g.worker.joinable()) g.worker.join();
     g.install_note.clear();
     if (g.ask == kAskCloseInstalling) g.ask = 0; // the install it asked about is over
+    if (g.moving_games) return moves_finished(); // the worker moved games in (migrate_now), it installed nothing
     int st = g.prog.state;
     if (st == 2) {
         g.game = game_in(g.dest);
@@ -391,7 +438,7 @@ void switch_module(int m, bool remember)
 {
     if (m == g.module) return;
     if (installing()) { // the install's folder and game are the shown game's (install_finished): its progress says why
-        g.install_note = S(Str::InstallingNoSwitch);
+        g.install_note = S(g.moving_games ? Str::MovingNoSwitch : Str::InstallingNoSwitch);
         show_page(kInstall);
         return;
     }

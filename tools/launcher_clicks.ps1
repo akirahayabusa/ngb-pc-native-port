@@ -56,7 +56,7 @@ foreach ($module in $Modules) {
         Start-Process -FilePath $e -ArgumentList $a -WorkingDirectory $d -Wait | Out-Null
     }
     # 2: the clicks
-    $plan = & python -I "$root\tools\launcher_click_plan.py" $hd "$root\launcher\src\main.cpp"
+    $plan = & python -I "$root\tools\launcher_click_plan.py" $hd "$root\launcher\src\app.h"
     "${module}: $($plan.Count) clicks"
     if ($PlanOnly) { continue }
     $rd = "$Out\$module"

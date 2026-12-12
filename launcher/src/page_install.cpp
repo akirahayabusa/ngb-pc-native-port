@@ -39,7 +39,7 @@ void Painter::install_page()
         if (f > 0) gradient({bar.left, bar.top, bar.left + (float)((bar.right - bar.left) * f), bar.bottom}, {bar.left, 0},
                             rgb(kBlood), {bar.right, 0}, rgb(kGold));
         wchar_t b[160];
-        swprintf(b, 160, S(Str::Installing), g.prog.files.load(), g.prog.file_count.load());
+        swprintf(b, 160, S(g.moving_games ? Str::Moving : Str::Installing), g.prog.files.load(), g.prog.file_count.load());
         std::wstring cur;
         {
             std::lock_guard<std::mutex> l(g.prog.lock);

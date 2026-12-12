@@ -85,7 +85,7 @@ void Painter::start_page()
     }
     if (!ready) {
         fill({b.right + 10, b.top, b.right + 430, b.bottom}, kInk, 0.78f, 4);
-        text(S(busy ? Str::InstallingNoPlay : Str::NotReady), {b.right + 20, b.top, b.right + 420, b.bottom}, 13.5f, kAsh);
+        text(S(busy ? (g.moving_games ? Str::MovingNoPlay : Str::InstallingNoPlay) : Str::NotReady), {b.right + 20, b.top, b.right + 420, b.bottom}, 13.5f, kAsh);
     } else {
         // The fixed game clock (hayabusa.ini timer_vblank): the console's 59.94 Hz, never lined up with the screen. Since
         // 2.3 the clock never waits on the screen, so this is a way to rule the lining-up out, not a speed fix. Off the

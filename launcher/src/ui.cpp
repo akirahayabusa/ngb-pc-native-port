@@ -546,7 +546,8 @@ void Painter::ask_panel()
     if (g.ask == kAskRebuildConsole) title = Str::AskRebuildTitle, body = Str::AskRebuild;
     if (g.ask == kAskCopy) title = Str::AskCopyTitle, body = Str::AskCopy;
     if (g.ask == kAskMigrate) title = Str::MigrateCard;
-    if (g.ask == kAskCloseInstalling) title = Str::AskCloseInstallTitle, body = Str::AskCloseInstall;
+    if (g.ask == kAskCloseInstalling)
+        title = g.moving_games ? Str::AskCloseMoveTitle : Str::AskCloseInstallTitle, body = g.moving_games ? Str::AskCloseMove : Str::AskCloseInstall;
     std::wstring body_text = S(body);
     if (g.ask == kAskCopy && can_copy(g.page, g.copy_from)) {
         std::wstring skipped;
@@ -578,7 +579,10 @@ void Painter::ask_panel()
     }
     if (g.ask == kAskMigrate) body_text = migrate::describe(g.migrate);
     const bool choose_console = g.ask == kAskMigrate && g.migrate.consoles == migrate::Consoles::Both;
-    const float pw = g.ask == kAskMigrate ? 640.0f : 560.0f, ph = g.ask == kAskMigrate ? (choose_console ? 470.0f : 390.0f) : 300.0f;
+    const bool choose_move = g.ask == kAskMigrate && !g.migrate.moves.empty(); // the games stay, or move here
+    const float below = (choose_console ? 84.0f : 0.0f) + (choose_move ? 84.0f : 0.0f); // the choices under the text
+    const float pw = g.ask == kAskMigrate ? 680.0f : 560.0f,
+                ph = g.ask == kAskMigrate ? 390.0f + below + (choose_move ? 23.0f * g.migrate.moves.size() : 0.0f) : 300.0f;
     const float px = (kW - pw) / 2, py = (kH - ph) / 2;
     D2D1_RECT_F p = {px, py, px + pw, py + ph};
     fill(p, 0x16141a, 0.98f, 6);
@@ -595,8 +599,15 @@ void Painter::ask_panel()
         ID2D1SolidColorBrush *b = nullptr;
         rt->CreateSolidColorBrush(rgb(kBone, 0.92f), &b);
         const wchar_t *s = body_text.c_str();
-        if (b) rt->DrawText(s, (UINT32)wcslen(s), fmt, {p.left + 34, p.top + 78, p.right - 34, p.bottom - 74 - (choose_console ? 84 : 0)}, b), b->Release();
+        if (b) rt->DrawText(s, (UINT32)wcslen(s), fmt, {p.left + 34, p.top + 78, p.right - 34, p.bottom - 74 - below}, b), b->Release();
         fmt->Release();
+    }
+    if (choose_move) { // the default: they stay (the older launcher still finds them); moving needs room for the copies
+        const float my = p.bottom - 150 - (choose_console ? 84 : 0);
+        const bool can = migrate::can_move(g.migrate);
+        text(S(Str::MoveWhich), {p.left + 34, my, p.right - 34, my + 26}, 13, kAsh);
+        segmented(kHitMigrateMove, p.left + 34, my + 30, {S(Str::MoveKeep), S(Str::MoveHere)}, g.migrate.move && can ? 1 : 0,
+                  [](int i) { g.migrate.move = i == 1; }, (pw - 68 - 6) / 2, can);
     }
     if (choose_console) { // the default: registered, then more accounts, then Ninja Gaiden's (migrate::scan)
         text(S(Str::MigrateWhichConsole), {p.left + 34, p.bottom - 150, p.right - 34, p.bottom - 124}, 13, kAsh);
@@ -607,12 +618,12 @@ void Painter::ask_panel()
     const bool closing = g.ask == kAskCloseInstalling;
     const float yw = closing ? 180.0f : 120.0f; // its yes says what it stops
     button(unsaved_ask ? kHitAskAlt : kHitAskNo, {p.right - 34 - yw - 12 - 160, p.bottom - 56, p.right - 34 - yw - 12, p.bottom - 20},
-           S(unsaved_ask ? Str::DontSave : closing ? Str::KeepInstalling : Str::Cancel), false, [ask = g.ask, unsaved_ask] {
+           S(unsaved_ask ? Str::DontSave : closing ? (g.moving_games ? Str::KeepMoving : Str::KeepInstalling) : Str::Cancel), false, [ask = g.ask, unsaved_ask] {
                g.ask = 0;
                if (unsaved_ask) ask_alt(ask); // don't save, then go on
            });
     button(kHitAskYes, {p.right - 34 - yw, p.bottom - 56, p.right - 34, p.bottom - 20},
-           S(closing ? Str::CloseStopInstall : g.ask == kAskDelete ? Str::MoveToBin : g.ask == kAskReset ? Str::ResetYes : unsaved_ask ? Str::Save
+           S(closing ? (g.moving_games ? Str::CloseStopMove : Str::CloseStopInstall) : g.ask == kAskDelete ? Str::MoveToBin : g.ask == kAskReset ? Str::ResetYes : unsaved_ask ? Str::Save
              : g.ask == kAskRemoveDup ? Str::SavesDupRemove : g.ask == kAskCopy ? Str::CopyYes : g.ask == kAskMigrate ? Str::MigrateYes : Str::Continue), true, [ask = g.ask] {
                g.ask = 0;
                ask_yes(ask);

@@ -1,0 +1,2 @@
+96f730953305af7e
+proved 2026-12-12: Black x21 200 s run without a seed, 93 of 93 shaders in the seed (100%); 70 s run 9 of 9

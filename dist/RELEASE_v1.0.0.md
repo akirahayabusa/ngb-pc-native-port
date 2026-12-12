@@ -47,7 +47,26 @@
 
 ### 测试
 
-（打包时填写）
+以下都在发布包里的文件上跑过（打包时自动跑，全部通过才出 zip）。
+
+- **忍者龙剑传每个版本开机**：黑之章美版、零售美版、飓风 va-zh-x2 / vb-zh-x2.1 / 日文 x2.1、日韩版、欧版，2004 美版、欧版、日版体验版，
+  以及美版 + 1.06.04、欧版 + 1.14.05 两个更新，各从空硬盘开机 40 秒（附带的小游戏各 20 秒），没有异常，启动设置与 3.0.0 逐行相同。
+- **2004 的下载器（NEW NOTICE!）**：新加进检查，美版、欧版各在联网状态下跑 20 秒，没有异常；
+  和 3.0.0 逐张截图对比，只有选中账号名的闪烁不同（截图时刻不同）。
+- **死或生每作开机**：死或生 1、2 终极版，死或生 3 美、欧、日、亚洲版，沙滩排球，各跑 45 秒没有异常；
+  死或生 2 终极版另从光盘上的 `default.xbe` 开机，正常转到游戏程序。
+- **启动器**：两个系列 × 中英文 × 各页共 108 张截图；每个点击区域都有动作；共用代码里没有某一作的地址。
+- **性能**（集显 Iris Xe，旧版与新版交替跑，远程控制软件关闭）：
+  - 黑之章开场演示：平均帧时间 4.53 对 3.0.0 的 4.56 ms，p99 17.05 对 17.13 ms；2004 开场：2.29 对 2.33 ms。没有变慢。
+  - 死或生 1、3、沙滩排球：和 1.1.0 持平。
+  - 死或生 2 终极版：七对样本平均 6.21 对 1.1.0 的 6.01 ms，差别在局与局的波动范围内（这样的样本能分辨约 ±5%）；
+    我们这边每帧的各项（绘制、出图、贴图、编译）相同或更低，差别在随对手和场地变化的游戏计算里。
+  - 第一次进场景时现场编译着色器：死或生 2 是 3.1 对 1.1.0 的 2.8 ms，死或生 3 是 2.9 对 2.5 ms，都在两边各自的范围里。
+    预热文件按作品分开以后补录了剧情模式，没录过的对局里着色器有 94%–100% 已在预热文件里。
+  - **开机预热**：死或生 3 是 137 对 1.1.0 的 245 ms，沙滩排球 39 对 254 ms，比以前快。
+    死或生 1、2 终极版是 339 对 247 ms，开机多约 0.1 秒：它那份预热文件补录后比以前四作合起来还大。
+    预热在开机标志画面期间做，不影响进场景。
+- 发布包经 Windows Defender 扫描，8 个程序都没有威胁。
 
 ### 还没做到的
 
@@ -61,9 +80,12 @@
 
 ## 发布包
 
-（打包时填写）
+| 文件 | 大小 | SHA-256 |
+|---|---|---|
+| `xbox-og-ninja-x-doa-pc-launcher-1.0.0-win32.zip` | 6,070,328 字节 | `1c1ffe478cc9be9748cb5f7b1f6680294de381a4f6234ba516748299bcd985f4` |
+| `xbox-og-ninja-x-doa-pc-launcher-1.0.0-win32-symbols.zip`（调试符号，只用来看崩溃报告，玩家不需要） | 26,031,165 字节 | `448b1208d236c752c8b70c1b7cc6cfa7c9c48488ec19566b6c6d29bc9366a7ec` |
 
-不含任何游戏数据。
+解压后运行 `XBOX-OG-NINJA-x-DOA\XBOX OG NINJA x DOA PC Launcher.exe`。不含任何游戏数据。
 
 作者：b站 哈雅布撒（QQ：2682557218）
 
@@ -133,7 +155,32 @@ the first time, as on a new install; the warm-up files in the package cover most
 
 ### Tests
 
-(filled in when packing)
+All run on the package's own files (automatically when packing; no zip unless all pass).
+
+- **Every Ninja Gaiden build starts**: Black's US, US retail, Hurricane va-zh-x2 / vb-zh-x2.1 / Japanese x2.1, Japan / Korea and
+  European builds; 2004's US disc, European disc and Japanese demo; and the US disc with 1.06.04 and the European with 1.14.05:
+  each from an empty hard disk for 40 s (the bundled programs 20 s each), no faults, start-up setup line for line as in 3.0.0.
+- **2004's downloader (NEW NOTICE!)**: new in the checks, US and European, 20 s each online, no faults; compared picture by
+  picture with 3.0.0, only the blinking selected account name differs (captured at different moments).
+- **Every Dead or Alive game starts**: Dead or Alive 1 and 2 Ultimate, Dead or Alive 3 (US, European, Japanese, Asian) and
+  Xtreme Beach Volleyball, 45 s each, no faults; Dead or Alive 2 Ultimate also from the disc's `default.xbe`, which moves on to
+  the game's program as it should.
+- **Launcher**: 108 pictures (both series x Chinese / English x every page); every click area has an action; no game's address
+  in the shared code.
+- **Performance** (Iris Xe iGPU, old and new alternated, remote-control software off):
+  - Black's attract demo: average frame 4.53 vs 3.0.0's 4.56 ms, p99 17.05 vs 17.13 ms; 2004's opening: 2.29 vs 2.33 ms.
+    Nothing slower.
+  - Dead or Alive 1, 3 and Xtreme: as in 1.1.0.
+  - Dead or Alive 2 Ultimate: seven pairs, average 6.21 vs 1.1.0's 6.01 ms, within the spread from match to match (samples
+    like these tell about ±5% apart); our parts of each frame (drawing, presenting, textures, compiling) are the same or
+    lower, the difference is in the game's own work, which changes with the opponent and the stage.
+  - Shaders compiled on a first visit: Dead or Alive 2 3.1 vs 1.1.0's 2.8 ms, Dead or Alive 3 2.9 vs 2.5 ms, each within both
+    sides' spread. Story mode was recorded again after the warm-up files were split per game; in matches never recorded,
+    94%-100% of the shaders were already in the warm-up files.
+  - **Warm-up at start**: Dead or Alive 3 137 vs 1.1.0's 245 ms, Xtreme 39 vs 254 ms, faster than before. Dead or Alive 1 and 2
+    Ultimate 339 vs 247 ms, about 0.1 s more at start: its warm-up file, recorded again, is now larger than the four games'
+    together used to be. The warm-up runs during the start-up logos and does not touch entering a scene.
+- Scanned with Windows Defender: the 8 programs are clean.
 
 ### Not done yet
 
@@ -150,8 +197,11 @@ Please send the `logs` folder with any report.
 
 ## Package
 
-(filled in when packing)
+| File | Size | SHA-256 |
+|---|---|---|
+| `xbox-og-ninja-x-doa-pc-launcher-1.0.0-win32.zip` | 6,070,328 bytes | `1c1ffe478cc9be9748cb5f7b1f6680294de381a4f6234ba516748299bcd985f4` |
+| `xbox-og-ninja-x-doa-pc-launcher-1.0.0-win32-symbols.zip` (debug symbols, only to read crash reports; players don't need it) | 26,031,165 bytes | `448b1208d236c752c8b70c1b7cc6cfa7c9c48488ec19566b6c6d29bc9366a7ec` |
 
-No game data is included.
+Unzip and run `XBOX-OG-NINJA-x-DOA\XBOX OG NINJA x DOA PC Launcher.exe`. No game data is included.
 
 Author: bilibili 哈雅布撒 (QQ: 2682557218)

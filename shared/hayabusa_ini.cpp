@@ -84,7 +84,7 @@ std::string value_of(const std::string &line)
 
 std::vector<std::string> new_head()
 {
-    return {"# Hayabusa OG Xbox Collection settings (written by the launcher, the games' menus and on exit).",
+    return {"# XBOX OG NINJA x DOA settings (written by the launcher, the games' menus and on exit).",
             "# The lines before the first [section] are every game's; each [game] holds that game's own."};
 }
 

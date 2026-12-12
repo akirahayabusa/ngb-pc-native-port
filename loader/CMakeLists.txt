@@ -264,8 +264,8 @@ target_compile_options(padkeys_test PRIVATE /W3 /utf-8 /EHsc)
 add_custom_command(TARGET padkeys_test POST_BUILD COMMAND padkeys_test COMMENT "padkeys test")
 add_dependencies(hayabusa padkeys_test)
 # The name: docs/37 §16 (the user's wish, named by the Ninja Gaiden session, 2026-12-12; shared/port_files.h kLauncherFile)
-set_target_properties(launcher PROPERTIES OUTPUT_NAME "Hayabusa OG Xbox Collection PC Launcher")
-ngb_version_info(launcher VFT_APP "Hayabusa OG Xbox Collection PC Launcher" "Hayabusa OG Xbox Collection PC Launcher.exe")
+set_target_properties(launcher PROPERTIES OUTPUT_NAME "XBOX OG NINJA x DOA PC Launcher")
+ngb_version_info(launcher VFT_APP "XBOX OG NINJA x DOA PC Launcher" "XBOX OG NINJA x DOA PC Launcher.exe")
 target_compile_definitions(launcher PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX _CRT_SECURE_NO_WARNINGS _WIN32_WINNT=0x0A00 WINVER=0x0A00
   GAME_VERSION="${NGB_VERSION_STRING}") # the game program's release number, for the About page
 target_compile_options(launcher PRIVATE /W3 /utf-8 /EHsc)

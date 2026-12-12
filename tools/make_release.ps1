@@ -1,5 +1,5 @@
 # Packs a release zip: dist\ngb-hurricane-pc-<version>-win32.zip with one folder, NGB-Hurricane\, holding the
-# launcher (Hayabusa OG Xbox Collection PC Launcher.exe, the way in: it installs the game from the player's own image and
+# launcher (XBOX OG NINJA x DOA PC Launcher.exe, the way in: it installs the game from the player's own image and
 # starts it), the game programs Ninja Gaiden Black.exe and Ninja Gaiden.exe (2004), hayabusa.dll, README.md, README.en.md,
 # the Chinese and English smoothness guides and LICENSE.txt (2.2.37.4-2.2.37.8 shipped without the READMEs: the guides'
 # line had replaced theirs; the file list is checked below). The launcher's background art is inside its
@@ -38,7 +38,7 @@ if (-not $Bin) { $Bin = "$root\loader\build\win32\$Config" }
 $Bin = (Resolve-Path $Bin).Path
 # The game programs, one per game (2026-11-18; before: Ninja Gaiden Black Any.exe), and the launcher
 $games = @("$Bin\Ninja Gaiden Black.exe", "$Bin\Ninja Gaiden.exe")
-$launcher = "$Bin\Hayabusa OG Xbox Collection PC Launcher.exe"
+$launcher = "$Bin\XBOX OG NINJA x DOA PC Launcher.exe"
 foreach ($f in $games + @($launcher, "$Bin\hayabusa.dll")) { if (-not (Test-Path -LiteralPath $f)) { throw "missing ${f}: build first" } }
 $seed = "$root\seed\shader_seed.bin"
 if (-not (Test-Path $seed)) { throw "missing ${seed}: tools\make_shader_seed.py makes it" }
@@ -106,7 +106,7 @@ Copy-Item "$root\LICENSE" "$out\LICENSE.txt"
 Copy-Item "$Bin\hayabusa.pdb", "$Bin\hayabusa.map" $sym
 
 # The package's file list, checked: a change to the copies above (2.2.37.4 lost the READMEs that way) stops here.
-$expected = @('hayabusa.dll', 'cpu_textures.bin', 'draw_states.bin', 'LICENSE.txt', 'Hayabusa OG Xbox Collection PC Launcher.exe',
+$expected = @('hayabusa.dll', 'cpu_textures.bin', 'draw_states.bin', 'LICENSE.txt', 'XBOX OG NINJA x DOA PC Launcher.exe',
     'Ninja Gaiden Black.exe', 'Ninja Gaiden.exe', 'README.en.md', 'README.md', 'shader_seed.bin', 'Smoothness-Settings-CN.md',
     'Smoothness-Settings-EN.md', 'texture_pool.txt', 'vertex_programs.bin') | Sort-Object
 $staged = @(Get-ChildItem -LiteralPath $out -File | ForEach-Object Name) | Sort-Object

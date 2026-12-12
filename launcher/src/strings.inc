@@ -2,8 +2,8 @@
 // this list and strings.cpp the texts a table, so a name and its texts cannot come apart (docs/33 stage 4: they were
 // two lists matched by position). Runs the code counts on (Str::NavStart + page, Str::InA + input) are in order here.
 
-X(WindowTitle, L"隼龙 · 初代 Xbox 合集", // the product (docs/37 §16); the window title adds the game shown
-  L"Hayabusa OG Xbox Collection")
+X(WindowTitle, L"隼龙 · 初代 Xbox 合集", // the product (docs/37 §16; the file name says x); the window title adds the game
+  L"XBOX OG NINJA×DOA PC Launcher")
 X(Edition, L"PC 原生移植",
   L"Native PC port")
 X(NavStart, L"开始游戏",

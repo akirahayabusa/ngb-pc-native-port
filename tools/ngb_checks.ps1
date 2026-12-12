@@ -91,7 +91,7 @@ try {
     }
     $l = "$work\launcher"
     New-Item -ItemType Directory -Force $l | Out-Null
-    $name = 'Hayabusa OG Xbox Collection PC Launcher.exe' # docs/37 section 16; a build from before 2026-12-12: the old name
+    $name = 'XBOX OG NINJA x DOA PC Launcher.exe' # docs/37 section 16; a build from before 2026-12-12: the old name
     if (-not (Test-Path -LiteralPath "$Bin\$name")) { $name = 'Ninja Gaiden Black&2004 PC Launcher.exe' }
     Copy-Item -LiteralPath "$Bin\$name" $l
     $exe = "$l\$name"

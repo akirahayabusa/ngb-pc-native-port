@@ -277,8 +277,15 @@ bool apply(const Plan &p, std::wstring *report)
     }
     if (!p.backups.empty()) (backups_ok ? done : failed).push_back(S(Str::MigratedBackups));
 
-    // games: launcher.ini points at them
-    for (const auto &t : p.games) ini_set(kGames[t.first].folder_key, t.second);
+    // games: launcher.ini points at them; the shown game, when it is one of them, is read again (its Play button, the
+    // install folder), as choosing a game does
+    for (const auto &t : p.games) {
+        ini_set(kGames[t.first].folder_key, t.second);
+        if (!wcscmp(kGames[t.first].folder_key, game().folder_key)) {
+            g.game = saved_game();
+            set_dest(folder_of(g.game));
+        }
+    }
     if (!p.games.empty()) done.push_back(S(Str::MigratedGames));
 
     // the online console: the old one copied in (when none is here, or the player kept it over this one: this one's
@@ -305,6 +312,7 @@ bool apply(const Plan &p, std::wstring *report)
     g.online_for.clear(); // look again: the console, the saves, the games
     g.saves_read = false;
     g.dlc_read = false;
+    g.checked_game.clear(); // the game's folder may be the same path as before, with a game in it now
     check_game();
     wchar_t b[1024];
     if (failed.empty()) swprintf(b, 1024, S(Str::MigrateDone), join(done).c_str());

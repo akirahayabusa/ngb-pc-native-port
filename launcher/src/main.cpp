@@ -429,6 +429,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int show)
                 std::wstring report;
                 const bool ok = migrate::apply(g.migrate, &report);
                 wprintf(L"migrate: %ls\n", report.c_str());
+                wprintf(L"shown game: %ls (%ls)\n", g.game.c_str(), g.game_ok ? L"ready" : L"not ready"); // what Play sees now
                 return ok ? 0 : 1;
             }
         }

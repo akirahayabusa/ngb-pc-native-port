@@ -70,13 +70,14 @@ inline const BuildProfile kProfileDoa1Tu = {
     nullptr, true, &kVoiceDoa1Tu, true,
 };
 // default.xbe: 07e468c8e535696e69764404427729a11b41fe21233695bb227bcb1ff97fa288 (disc 1: 7d449965fd0a46f64befaad699efea62ccb3b7c9f700497ff6eea726390aad2e)
-// XAPI only: reads the marker file and starts DOA2.xbe or Doa1.xbe. No tables of its name: no library section to hook.
+// XAPI only: reads the marker file and starts DOA2.xbe or Doa1.xbe. No library section to hook, so no tables (nullptr: a
+// name the games do not register stops the program, d3d/dispatch.cpp install_d3d_hooks).
 inline const BuildProfile kProfileDoaBoot = {
     "DEAD OR ALIVE ULTIMATE: default.xbe (starts DOA2.xbe or Doa1.xbe)",
     0x54430006, 26, Game::DeadOrAlive2, Program::Boot,
     {{0, 0}, {0, 0}, {0, 0}},
     {nullptr},
-    0, 0, 0, nullptr, 0, 0, "DOABOOT", L"Dead or Alive Ultimate",
+    0, 0, 0, nullptr, 0, 0, nullptr, L"Dead or Alive Ultimate",
     false, nullptr, 0, nullptr, nullptr, nullptr, true, nullptr, true,
 };
 // update.xbe: e34e715e0078fea5d16ac65e8d368ed86f4c0ed8989d9ea1e9e43f6e1beb85fe

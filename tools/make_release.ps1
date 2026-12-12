@@ -153,8 +153,21 @@ try {
     & "$PSScriptRoot\doa_checks.ps1" @doaCheck
 } catch { Remove-Item -Recurse -Force $stage, $sym; throw "not packed: $($_.Exception.Message)" }
 
-Compress-Archive -Path "$stage\*" -DestinationPath "$dist\$name.zip" -Force
-Compress-Archive -Path "$sym\*" -DestinationPath "$dist\$name-symbols.zip" -Force
+# Entry names with '/', as the zip format says: Windows PowerShell 5.1's Compress-Archive writes '\', which unzip on
+# Linux / macOS (Steam Deck and Batocera players) and Python's zipfile take as one long file name (every package to 3.0.0).
+function Write-Zip([string]$folder, [string]$zip) {
+    Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
+    if (Test-Path -LiteralPath $zip) { Remove-Item -LiteralPath $zip }
+    $archive = [IO.Compression.ZipFile]::Open($zip, 'Create')
+    try {
+        foreach ($f in Get-ChildItem -LiteralPath $folder -File -Recurse) {
+            $entry = $f.FullName.Substring($folder.Length + 1) -replace '\\', '/'
+            [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($archive, $f.FullName, $entry, 'Optimal') | Out-Null
+        }
+    } finally { $archive.Dispose() }
+}
+Write-Zip $stage "$dist\$name.zip"
+Write-Zip $sym "$dist\$name-symbols.zip"
 Remove-Item -Recurse -Force $stage, $sym
 
 foreach ($z in "$dist\$name.zip", "$dist\$name-symbols.zip") {

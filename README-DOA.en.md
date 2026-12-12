@@ -68,9 +68,11 @@ Ordinary keyboards miss keys when many are held at once; for two players, at lea
 - The saves are in `savedata\Partition1` (the Xbox's own format), shared by the four games; the caches in `savedata\cache_dou`, `cache_doa3`
   and `cache_doax` can be deleted and are made again.
 - The European Dead or Alive 3 keeps its saves apart from the US disc's (another title id), so DOA2U does not find them, as on the console;
-  the Japanese and Asian discs share the US disc's.
-- Saves from another console or from xemu: DOA3 signs none and DOA1U's (`doasave.sav`) is not bound to a console, so they work as they are; DOA2U's (`ups.dat`) and DOAX's
-  (`doaxuser.dat`) are bound to their console, so after importing them press Re-sign saves on the Saves page.
+  the Japanese and Asian discs keep theirs in the same place as the US disc's (see Known issues).
+- Saves from another console or from xemu: the games check a save's signature when they load it, and this program signs with another key
+  than a console, so after importing them press Re-sign saves on the Saves page. Re-signing is needed for DOA1U's `doasave.sav`, DOA2U's
+  `ups.dat` and `br.dat`, the European, Japanese and Asian Dead or Alive 3's `DOA3SAVE.DAT` and DOAX's `doaxuser.dat`; the US Dead or
+  Alive 3 signs no save, so its saves work as they are.
 
 ## Supported versions
 
@@ -94,7 +96,11 @@ Ultimate's game update (title id 54430006, `doa2.xbe` and `doa1.xbe`) runs only 
 - Which language a game uses with a system language it does not have was tested only for Korean, Chinese and Portuguese: DOA2U and
   DOAX use English; DOA1U and Dead or Alive 3 do not fail, but their menus' language is not confirmed yet. German, French, Spanish and
   Italian on the US discs are not tested yet.
-- For DOA1U only `doasave.sav` was confirmed to need no re-signing; if a DOA1U save from another console is called damaged after importing, please report it.
+- The US Dead or Alive 3 and the Japanese and Asian discs keep their saves in the same place (the same title id) in different formats (the
+  US one is not signed), so neither takes the other's, as when changing discs on the console; re-signing does not help. Back the saves up on
+  the Saves page before playing another of these discs. The European disc keeps its saves apart and is not affected.
+- DOA2U's `system.dat` is not re-signed (how it is signed is not known yet); if one from another console is called damaged after importing,
+  please report it.
 
 ## Future plan
 

@@ -195,10 +195,9 @@ try {
             New-Item -ItemType Directory -Force $d | Out-Null
             Copy-Item -LiteralPath "$Bin\$($r.exe)", $runtime $d
             if ($seeds) {
-                foreach ($s in 'shader_seed.bin', 'texture_pool.txt', 'draw_states.bin', 'vertex_programs.bin', 'cpu_textures.bin') {
-                    $f = if (Test-Path -LiteralPath "$Bin\$s") { "$Bin\$s" } else { "$root\seed\$s" }
-                    Copy-Item -LiteralPath $f $d
-                }
+                # seed\<game>\ (project\docs\35 section 5d): the package's own when -Bin is one, else the repository's
+                $f = if (Test-Path -LiteralPath "$Bin\seed") { "$Bin\seed" } else { "$root\seed" }
+                Copy-Item -Recurse -LiteralPath $f "$d\seed"
             }
             if ($r.hdd) { Copy-Item -Recurse -LiteralPath $r.hdd "$d\hdd" } else { New-Item -ItemType Directory -Force "$d\hdd" | Out-Null }
             $prog = "$d\$($r.exe)"

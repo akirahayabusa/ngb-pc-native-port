@@ -60,7 +60,14 @@ def summarize(run, out):
         sound.append(hashlib.sha1(data[i:i + step]).hexdigest()[:16])
     shaders = sorted(f[:-4] for f in os.listdir(os.path.join(run, 'cache', 'shaders')) if f.endswith('.bin'))
     states = []
+    # cache\<game>\draw_states.bin (project/docs/35 section 5d); a build from before: cache\draw_states.bin
     p = os.path.join(run, 'cache', 'draw_states.bin')
+    if not os.path.exists(p):
+        found = [os.path.join(run, 'cache', d, 'draw_states.bin') for d in sorted(os.listdir(os.path.join(run, 'cache')))]
+        found = [f for f in found if os.path.exists(f)]
+        if len(found) > 1:
+            sys.exit('%s: more than one game learned draw states: %s' % (run, found))
+        p = found[0] if found else p
     if os.path.exists(p):
         d = open(p, 'rb').read()
         size, count = struct.unpack_from('<II', d, 8)

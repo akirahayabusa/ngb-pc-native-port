@@ -259,6 +259,46 @@ docs/16_DOA启动器功能清单.md。下表合成它们；〔忍〕〔D〕只�
 - [ ] 〔D〕ports_test、padkeys_test 用 ctest 跑；〔D〕doa_checks 的开机关口：每个游戏程序空硬盘开机 45 秒，没有未实现的函数和异常、
   跑到超时、至少 300 帧。推广到六作，作为发版前的硬关口。
 
+## 5d. 第 6 步的设计：一个包（2026-12-12，用户定的名字和仓库见 docs/37 §16）
+
+**包的样子**（发版仓库 xbox-og-ninja-x-doa-pc-launcher-release，从 1.0.0 起；源码仓库不发）
+
+```
+XBOX-OG-NINJA-x-DOA\
+  XBOX OG NINJA x DOA PC Launcher.exe     启动器（从这里进）
+  Ninja Gaiden Black.exe  Ninja Gaiden.exe  Dead or Alive 1 Ultimate.exe  Dead or Alive 2 Ultimate.exe
+  Dead or Alive 3.exe  Dead or Alive Xtreme Beach Volleyball.exe  hayabusa.dll
+  seed\ninja_gaiden\  seed\dou\  seed\doa3\  seed\doax\     每份：shader_seed.bin draw_states.bin texture_pool.txt
+                                                            vertex_programs.bin shader_generator.txt（忍龙另有 cpu_textures.bin）
+  README.md  README.en.md                 共同的部分：启动器、安装、共用设置、联网、存档、常见问题
+  README-Ninja-Gaiden.md  .en.md          忍龙独有的
+  README-DOA.md  .en.md                   DOA 独有的
+  Smoothness-Settings-CN.md  -EN.md       流畅度指南（共用设置，放共同部分）
+  LICENSE.txt
+```
+另有 -symbols 压缩包：hayabusa.pdb、hayabusa.map、启动器的 .pdb。
+
+**seed 按作品分文件夹**：以前 seed 文件直接放在程序旁边，文件名是写死的；忍龙和 DOA 两套同名，放进一个包就会互相覆盖。
+- 现在 `StubProgram::seed`（games/）给每作登记一个名字，加载器只读 `seed\<名字>\`，学到的放 `cache\<名字>\`。
+- 一份 seed 对应一起录的几作：
+  - 忍龙两作共用 `ninja_gaiden`，和 3.0.0 一样，所以忍龙的行为不变；
+  - DOA 分 `dou`（1U、2U，同一张盘）、`doa3`、`doax`。DOA 1.x 四作共用一份，每作开机都把四作的 2514 种状态全预热一遍；分开后每作只预热自己的。
+  - DOA3 的四个地区版共用 `doa3`，用不上的条目按 xbe 跳过。
+- 找不到文件夹就不预热，不去读别作的。
+- `cache\shaders` 仍是共用的：条目按 HLSL 哈希命名，互相不冲突，别作做过的着色器还能省一次编译。
+- 代价：从 3.0.0 或 DOA 1.x 原地覆盖升级的玩家，以前学到的 `cache\draw_states.bin`、`texture_pool.txt`、`cpu_textures.bin` 不再读，
+  某些地方第一次去会和新装一样。原因是旧文件分不清属于哪一作（覆盖的可能是忍龙文件夹，也可能是 DOA 文件夹）。seed 覆盖了大部分；发布说明里写明。
+- 工具（make_*_seed.py）默认写 `seed\ninja_gaiden\`，DOA 的用 `--seed seed\<名字>\...`。ab_igpu、ngb_checks 复制整个 seed\ 文件夹。
+  fingerprint.py 读 `cache\<名字>\draw_states.bin`，旧版的构建仍读 `cache\draw_states.bin`。
+
+**发版前的关口**（两边的合起来）：
+- ngb_checks：启动器点击、各页截图、忍龙各版本开机；
+- doa_checks：六作各开机 45 秒；
+- 每份 seed 都要 `shader_generator.py --check`，没盖戳的先用试跑证明再 `--stamp`；
+- 每个程序的 ProductVersion 等于发版号；
+- Windows Defender 扫描要干净；
+- 核显前后对比照旧（ab_igpu），用户的铁律 clean-release 照旧。
+
 ## 6. 两个会话怎么分工
 
 - 同一个仓库，**各自的分支**：忍龙会话在 `doa-merge` 上做 0–3、5 的前半、6；DOA 会话在 `doa-merge-games` 上做 4、5 的后半，

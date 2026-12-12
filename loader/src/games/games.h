@@ -50,6 +50,10 @@ struct StubProgram {
     uint32_t title_id;         // its game's; 0: any
     const wchar_t *ini_key;    // launcher.ini [launcher]'s key for the installed game's program
     const char *ini_section;   // hayabusa.ini's section for this game's own settings (shared/hayabusa_ini.h game_sections)
+    // the package's seed\<this>\ and the learned cache\<this>\ (common.h seed_dir, learned_dir): one per set of games
+    // recorded together (Ninja Gaiden's two as in 3.0.0; Dead or Alive Ultimate's disc; 3; Xtreme), so a game warms up
+    // only what is its own (project/docs/35 section 5d)
+    const wchar_t *seed;
     const wchar_t *const *paths; // else these beside the program, the first one if none is there
     size_t path_count;
     std::string (*not_found)(const std::string &path, const std::string &err);

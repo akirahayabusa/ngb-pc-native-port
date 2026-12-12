@@ -251,7 +251,7 @@ void vsh_record(const VertexShader *vs, uint32_t undivided, const char *profile,
 
 void vsh_seed_prewarm(IDirect3DDevice9 *d)
 {
-    std::wstring path = g_cfg.port_dir + L"\\vertex_programs.bin";
+    std::wstring path = g_cfg.seed_dir + L"\\vertex_programs.bin";
     FILE *f = _wfopen(path.c_str(), L"rb");
     if (!f) return;
     std::vector<uint8_t> s;

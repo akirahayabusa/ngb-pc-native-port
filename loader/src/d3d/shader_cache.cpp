@@ -474,7 +474,7 @@ void prewarm_shaders(IDirect3DDevice9 *d)
         } while (FindNextFileW(h, &fd));
         FindClose(h);
     }
-    // The seed shipped beside the program (shader_seed.bin, tools/make_shader_seed.py): entries recorded in test runs
+    // The seed shipped in seed/<game> (g_cfg.seed_dir: shader_seed.bin, tools/make_shader_seed.py): entries recorded in test runs
     // over the chapters, so a first start has them too -- a new player otherwise compiled every shader the first time
     // an area showed it, on the render thread (2-40 ms each, D3DCompile; ngbrecomp ships one for the same reason,
     // packaging/d3d-seed.bin). Read-only: it stays out of cache\shaders, and an entry the player's cache holds (the
@@ -482,7 +482,7 @@ void prewarm_shaders(IDirect3DDevice9 *d)
     // with their length. The game's own vertex programs are not in it (their HLSL is the game's code translated).
     {
         bool ok;
-        std::vector<uint8_t> s = read_all(g_cfg.port_dir + L"\\shader_seed.bin", &ok);
+        std::vector<uint8_t> s = read_all(g_cfg.seed_dir + L"\\shader_seed.bin", &ok);
         unsigned in_seed = 0, seed_bad = 0;
         if (ok && s.size() >= 12 && !memcmp(s.data(), "NGBSEED1", 8)) {
             uint32_t count;

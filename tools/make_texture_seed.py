@@ -1,7 +1,7 @@
 """The texture pool seed shipped beside the game program (texture_pool.txt, read by loader/src/d3d/texture.cpp
 texture_pool_start): for each texture shape, how many the pool keeps made ahead.
 
-  python -I tools/make_texture_seed.py -o seed/texture_pool.txt INPUT [INPUT ...]   (logs and / or target files)
+  python -I tools/make_texture_seed.py -o seed/ninja_gaiden/texture_pool.txt INPUT [INPUT ...]   (logs and / or target files)
 
 An input is either a hayabusa.log of a run with --hitch-detail, or a file of targets in this seed's format: an earlier
 seed (to add to it) or a player's cache\\texture_pool.txt (d3d/texture.cpp writes there every target its runs reached,

@@ -144,7 +144,7 @@ def main():
     ap.add_argument('--epoch', type=int, default=1, help='kShaderEpoch of shader_cache.cpp')
     ap.add_argument('--exclude', action='append', default=[])
     ap.add_argument('--check', action='store_true')
-    ap.add_argument('--seed', default=os.path.join(os.path.dirname(__file__), '..', 'seed', 'shader_seed.bin'))
+    ap.add_argument('--seed', default=os.path.join(os.path.dirname(__file__), '..', 'seed', 'ninja_gaiden', 'shader_seed.bin'))
     ap.add_argument('--base', help='a seed whose records are kept, the CACHE_DIRs\' entries added to them')
     a = ap.parse_args()
     why = {'unreadable': 0, 'name is not its hash': 0, 'another generator epoch': 0, 'the game\'s vertex program': 0,

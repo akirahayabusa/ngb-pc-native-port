@@ -30,10 +30,10 @@ const wchar_t *const kDoa3Paths[] = {L"game_doa3\\default.xbe"};
 const wchar_t *const kDoaxPaths[] = {L"game_doax\\default.xbe"};
 
 const StubProgram kPrograms[] = {
-    {4, "Dead or Alive 1 Ultimate.exe", 0, L"game_dou", "doa1u", kDoa1Paths, std::size(kDoa1Paths), doa_not_found, nullptr, L"Doa1.xbe", L"savedata", L"dou"},
-    {5, "Dead or Alive 2 Ultimate.exe", 0, L"game_dou", "doa2u", kDoa2Paths, std::size(kDoa2Paths), doa_not_found, nullptr, L"DOA2.xbe", L"savedata", L"dou"},
-    {6, "Dead or Alive 3.exe", 0, L"game_doa3", "doa3", kDoa3Paths, std::size(kDoa3Paths), doa_not_found, nullptr, L"default.xbe", L"savedata", L"doa3"},
-    {7, "Dead or Alive Xtreme Beach Volleyball.exe", 0, L"game_doax", "doax", kDoaxPaths, std::size(kDoaxPaths), doa_not_found, nullptr,
+    {4, "Dead or Alive 1 Ultimate.exe", 0, L"game_dou", "doa1u", L"dou", kDoa1Paths, std::size(kDoa1Paths), doa_not_found, nullptr, L"Doa1.xbe", L"savedata", L"dou"},
+    {5, "Dead or Alive 2 Ultimate.exe", 0, L"game_dou", "doa2u", L"dou", kDoa2Paths, std::size(kDoa2Paths), doa_not_found, nullptr, L"DOA2.xbe", L"savedata", L"dou"},
+    {6, "Dead or Alive 3.exe", 0, L"game_doa3", "doa3", L"doa3", kDoa3Paths, std::size(kDoa3Paths), doa_not_found, nullptr, L"default.xbe", L"savedata", L"doa3"},
+    {7, "Dead or Alive Xtreme Beach Volleyball.exe", 0, L"game_doax", "doax", L"doax", kDoaxPaths, std::size(kDoaxPaths), doa_not_found, nullptr,
      L"default.xbe", L"savedata", L"doax"},
 };
 

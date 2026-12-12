@@ -69,12 +69,12 @@ Key g_key;
 LARGE_INTEGER g_t0;
 uint32_t g_hits, g_made, g_verified, g_mismatched;
 
-std::wstring file_path() { return g_cfg.port_dir + L"\\cache\\cpu_textures.bin"; }
-// The package's seed beside the program (tools/make_cputex_seed.py from test runs' cache files): a new player's first
+std::wstring file_path() { return g_cfg.learned_dir + L"\\cpu_textures.bin"; }
+// The package's seed in seed/<game> (tools/make_cputex_seed.py from test runs' cache files): a new player's first
 // start then makes none of them either (it was the one fixed spike left on a first start: 10 textures, ~40 ms in one
 // frame, 4 of 4 runs from an empty cache, RTX 3060, 2026-11-16). Keys carry the constants' hash of the build that made
 // them, so another build's entries are never used.
-std::wstring seed_path() { return g_cfg.port_dir + L"\\cpu_textures.bin"; }
+std::wstring seed_path() { return g_cfg.seed_dir + L"\\cpu_textures.bin"; }
 std::set<Key> g_seed_keys; // in the seed: not written to the player's file again
 
 size_t read_file(const std::wstring &path, bool seed)
@@ -115,7 +115,7 @@ void save_async()
         if (!g_seed_keys.count(kv.first)) copy.insert(kv);
     std::wstring path = file_path();
     std::thread([copy = std::move(copy), path] {
-        CreateDirectoryW((g_cfg.port_dir + L"\\cache").c_str(), nullptr);
+        make_learned_dir();
         std::wstring tmp = path + L".tmp";
         bool ok = false;
         if (FILE *f = _wfopen(tmp.c_str(), L"wb")) {

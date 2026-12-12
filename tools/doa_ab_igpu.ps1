@@ -57,7 +57,13 @@ function Run-One($tag, $side, $j) {
         $p = Start-Process -FilePath $exe -WorkingDirectory $w -PassThru -ArgumentList @(
             "`"$($j.xbe)`"", '--hdd', "`"$o\hdd`"", '--log', "`"$o\run.log`"", '--background', '--offline', '--window', '1280x720',
             '--timeout', $j.end, '--shot-every', '100000000', '--hitch-detail', '--perf-at', $j.at, '--press', "`"$($j.keys)`"")
-        if (-not $p.WaitForExit(($j.end + 130) * 1000)) { Stop-Process -Id $p.Id -Force; Write-Warning "$tag did not end" }
+        # the game may start itself again (XLaunchNewImage: DOA2's default.xbe, a restart): wait for every process of this program
+        $until = (Get-Date).AddSeconds($j.end + 130)
+        $p.WaitForExit(($j.end + 130) * 1000) | Out-Null
+        while ($mine = @(Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $exe })) {
+            if ((Get-Date) -gt $until) { $mine | Stop-Process -Force -Confirm:$false; Write-Warning "$tag did not end"; Start-Sleep 2; break }
+            Start-Sleep 1
+        }
     } finally { Remove-ItemProperty $prefs -Name $exe -ErrorAction SilentlyContinue }
     $rec = Get-ChildItem "$w\perf" -Directory -ErrorAction SilentlyContinue | Select-Object -First 1
     if ($rec) { Move-Item -LiteralPath $rec.FullName "$o\perf" }

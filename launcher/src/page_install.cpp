@@ -233,7 +233,7 @@ float Painter::migrate_card(float x, float w, float top)
     float y = card(c, S(Str::MigrateCard), help_id(Str::MigrateCard));
     const float lx = c.left + 26, right = c.right - 26;
     text(S(Str::MigrateNote), {lx, y - 6, right - 180, y + 44}, 12.5f, kBone, 0.85f);
-    button(kHitMigrate, {right - 164, y - 2, right, y + 30}, S(Str::MigrateButton), false, [] { migrate_pick(); }, !game_running());
+    button(kHitMigrate, {right - 164, y - 2, right, y + 30}, S(Str::MigrateButton), false, [] { migrate_pick(); }, !installing() && !game_running()); // not during an install: it may change the game folder
     if (!g.migrate_result.empty())
         text(g.migrate_result, {lx, y + 44, right, y + 68}, 12.5f, g.migrate_bad ? kBlood : kGold, 1.0f, DWRITE_FONT_WEIGHT_NORMAL,
              nullptr, DWRITE_TEXT_ALIGNMENT_LEADING, 0.0f, true);

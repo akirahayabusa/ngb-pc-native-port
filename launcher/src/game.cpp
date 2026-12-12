@@ -52,7 +52,7 @@ bool make_shortcut(int m, const std::wstring &dir)
 void migrate_pick()
 {
     std::wstring dir;
-    if (!pick(true, &dir, nullptr)) return;
+    if (installing() || !pick(true, &dir, nullptr)) return;
     std::wstring why;
     g.migrate_result.clear();
     if (!migrate::scan(dir, &g.migrate, &why)) {
@@ -63,6 +63,7 @@ void migrate_pick()
 }
 void migrate_now()
 {
+    if (installing()) return; // the install takes g.dest when it ends (install_finished); migrating may change it
     if (game_running()) {
         g.migrate_result = S(Str::GameRunning), g.migrate_bad = true;
         return;

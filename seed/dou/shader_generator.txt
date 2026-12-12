@@ -1,0 +1,2 @@
+96f730953305af7e
+checked: run/seed_verify doa1_arcade3 12/12 (100%), doa2_story3 40/45 (89%: its 5 not in any of the 17 recording runs, a stage they did not reach), 2026-12-12

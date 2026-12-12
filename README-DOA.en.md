@@ -1,13 +1,5 @@
 [简体中文](README-DOA.md) | **English**
 
-<!-- Draft (the DOA session, 2026-12-12): only what is Dead or Alive's own; the launcher, installing, the shared settings, getting
-     ready for online play and the Saves page are README.en.md's. Open points:
-     - "a language the game does not have": tested to fall back to English in DOA2U and DOAX; in DOA1U and DOA3 only shown not to
-       fail, their menus' text not seen yet. Keep this note until that is checked.
-     - "DOA1U's saves need no re-signing": its doasave.sav is signed roamable (flags 0); a second signing path in DOA1U was not reached.
-     - The screenshots are in docs/screenshots/doa/: bring that folder over from doa-native.
-     - The version, download link and release repository are README.en.md's, not written here. -->
-
 # Dead or Alive · the four original Xbox games
 
 The Dead or Alive games of this collection are the four on the original Xbox:
@@ -35,7 +27,7 @@ Taken while running in this port, in [docs/screenshots/doa/](docs/screenshots/do
   the other's program takes over.
 - The four games share one save area as on the console, so DOA2U finds DOA3's and DOAX's saves. Their caches are kept apart and do not delete each other's.
 - The languages the games have: the US discs English and Japanese; Dead or Alive 3's European and Japanese discs also German, French, Spanish
-  and Italian (the Asian one has no Japanese). The language follows System language on the Display page; a language the game does not have is English.
+  and Italian (the Asian one has no Japanese). The language follows System language on the Display page.
 
 **Online play (1 and 2 Ultimate only)**
 
@@ -77,8 +69,8 @@ Ordinary keyboards miss keys when many are held at once; for two players, at lea
   and `cache_doax` can be deleted and are made again.
 - The European Dead or Alive 3 keeps its saves apart from the US disc's (another title id), so DOA2U does not find them, as on the console;
   the Japanese and Asian discs share the US disc's.
-- Saves from another console or from xemu: DOA1U's and DOA3's work as they are; DOA2U's and DOAX's are bound to their console, so after importing
-  them press Re-sign saves on the Saves page.
+- Saves from another console or from xemu: DOA3 signs none and DOA1U's (`doasave.sav`) is not bound to a console, so they work as they are; DOA2U's (`ups.dat`) and DOAX's
+  (`doaxuser.dat`) are bound to their console, so after importing them press Re-sign saves on the Saves page.
 
 ## Supported versions
 
@@ -96,6 +88,13 @@ the SHA-256 of its `default.xbe`; versions not in the table (other Japanese and 
 | Dead or Alive Xtreme Beach Volleyball | `053d44e885fa33c1d15d909a533f39dfbd976e97eeaf67e4fdef8438ea7e5c54` |
 
 Ultimate's game update (title id 54430006, `doa2.xbe` and `doa1.xbe`) runs only in the version Insignia hands out.
+
+## Known issues
+
+- Which language a game uses with a system language it does not have was tested only for Korean, Chinese and Portuguese: DOA2U and
+  DOAX use English; DOA1U and Dead or Alive 3 do not fail, but their menus' language is not confirmed yet. German, French, Spanish and
+  Italian on the US discs are not tested yet.
+- For DOA1U only `doasave.sav` was confirmed to need no re-signing; if a DOA1U save from another console is called damaged after importing, please report it.
 
 ## Future plan
 

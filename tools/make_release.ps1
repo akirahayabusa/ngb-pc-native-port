@@ -15,7 +15,7 @@
 # the exceptions to "no game assets", README, Legal). What the programs write stays in the folder (savedata\,
 # hayabusa.ini, cache\). hayabusa.pdb, hayabusa.map and the launcher's .pdb go into a separate -symbols zip, kept to read
 # crash reports.
-# Build first (PORT_ICON / DOA_ICON default to the series' icons):
+# Build first (PORT_ICON / DOA_ICON / LAUNCHER_ICON default to the series' and the launcher's icons):
 #   cmake -S loader -B ..\build\release -A Win32
 #   cmake --build ..\build\release --config RelWithDebInfo
 # then: tools\make_release.ps1 -Bin ..\build\release\RelWithDebInfo -GameFolder <folder of x21\ and ng04\>
@@ -73,7 +73,7 @@ foreach ($f in $programs) {
     if ($pv -ne $version) { throw "$f is version $pv, not ${version}: build again" }
 }
 
-# The programs' icon (icon group 1): a build made with PORT_ICON empty would ship without one
+# The programs' icon (icon group 1): a build made with PORT_ICON / DOA_ICON / LAUNCHER_ICON empty would ship without one
 Add-Type @"
 using System; using System.Runtime.InteropServices;
 public static class ReleaseRes {
@@ -82,12 +82,12 @@ public static class ReleaseRes {
   [DllImport("kernel32.dll")] public static extern bool FreeLibrary(IntPtr m);
 }
 "@
-foreach ($game in $games) {
-    $m = [ReleaseRes]::LoadLibraryExW($game, [IntPtr]::Zero, 0x22) # LOAD_LIBRARY_AS_DATAFILE | AS_IMAGE_RESOURCE
-    if ($m -eq [IntPtr]::Zero) { throw "cannot read the resources of $game" }
+foreach ($exe in @($launcher) + $games) {
+    $m = [ReleaseRes]::LoadLibraryExW($exe, [IntPtr]::Zero, 0x22) # LOAD_LIBRARY_AS_DATAFILE | AS_IMAGE_RESOURCE
+    if ($m -eq [IntPtr]::Zero) { throw "cannot read the resources of $exe" }
     $icon = [ReleaseRes]::FindResourceW($m, [IntPtr]1, [IntPtr]14) # RT_GROUP_ICON 1
     [ReleaseRes]::FreeLibrary($m) | Out-Null
-    if ($icon -eq [IntPtr]::Zero) { throw "$game has no icon (built with PORT_ICON empty): rebuild with the default" }
+    if ($icon -eq [IntPtr]::Zero) { throw "$exe has no icon (built with its icon empty): rebuild with the default" }
 }
 
 # Windows Defender scan of the programs: 1.1.11's launcher was a machine-learning false positive

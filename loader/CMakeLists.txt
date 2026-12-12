@@ -183,12 +183,16 @@ target_link_options(hayabusa PRIVATE /SAFESEH:NO /MAP) # hayabusa.map: port addr
 # the four of Dead or Alive (4-7).
 # Either runs either game given on the command line; started without one, each looks for its own (main.cpp).
 # The programs' icons (icon group 1, also the windows'); another .ico can be given, empty builds without one.
-# PORT_ICON, Ninja Gaiden's: the Dragon Sword from the game's weapons page, launcher/art/icon.ico, in the repository and
-# the release at the user's decision (2026-10-22; CLAUDE.md, README Legal).
+# PORT_ICON, Ninja Gaiden's: the Dragon Sword from the game's weapons page (launcher/art/sword.png), in the repository and
+# the release at the user's decision (2026-10-22; CLAUDE.md, README Legal); since 2026-12-12 over the launcher's steel bar on
+# Dead or Alive's plate: launcher/art/icon.ico, drawn by tools/make_icons.py.
 # DOA_ICON, Dead or Alive's: "DOA" on a plate, drawn by tools/make_doa_icon.ps1 (no game art), as in the DOA port
 # (the user, 2026-12-11: its own icon).
+# LAUNCHER_ICON, the launcher's: the character Hayabusa over a steel and a red bar crossed, drawn by tools/make_icons.py
+# (no game art; the user, 2026-12-12).
 set(PORT_ICON "${CMAKE_CURRENT_SOURCE_DIR}/../launcher/art/icon.ico" CACHE FILEPATH "Ninja Gaiden's .ico; empty: no icon")
 set(DOA_ICON "${CMAKE_CURRENT_SOURCE_DIR}/../launcher_doa/art/icon.ico" CACHE FILEPATH "Dead or Alive's .ico; empty: no icon")
+set(LAUNCHER_ICON "${CMAKE_CURRENT_SOURCE_DIR}/../launcher/art/launcher.ico" CACHE FILEPATH "The launcher's .ico; empty: no icon")
 # target: its icon from the .ico at path (none when path is empty or missing)
 function(ngb_icon target path)
   if(path AND EXISTS "${path}")
@@ -270,4 +274,4 @@ target_compile_definitions(launcher PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN
   GAME_VERSION="${NGB_VERSION_STRING}") # the game program's release number, for the About page
 target_compile_options(launcher PRIVATE /W3 /utf-8 /EHsc)
 target_link_libraries(launcher PRIVATE d2d1 dwrite windowscodecs ole32 shell32 user32 advapi32 bcrypt dxgi ws2_32 iphlpapi SDL3::SDL3-static)
-ngb_icon(launcher "${PORT_ICON}") # the same icon as the game
+ngb_icon(launcher "${LAUNCHER_ICON}")

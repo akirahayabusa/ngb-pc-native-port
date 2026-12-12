@@ -292,8 +292,9 @@ cmake --build build --config RelWithDebInfo
 **SDL3**：配置时 CMake 会下载 SDL3 3.4.18 的源码包（校验 SHA256）并与程序一起编译；已有解压好的源码时用
 `-DNGB_SDL3_DIR=<路径>`，不再下载。
 
-**图标**：忍者龙剑传的两个程序默认带 `launcher/art/icon.ico`（龙剑），死或生的四个带 `launcher_doa/art/icon.ico`（见"法律声明"）。要换别的图标或不要图标，配置时用
-`-DPORT_ICON=<.ico 路径>` / `-DDOA_ICON=<.ico 路径>`，或设为空。
+**图标**：忍者龙剑传的两个程序默认带 `launcher/art/icon.ico`（龙剑），死或生的四个带 `launcher_doa/art/icon.ico`，启动器带 `launcher/art/launcher.ico`（见"法律声明"；
+前一个和启动器的由 `tools/make_icons.py` 画）。要换别的图标或不要图标，配置时用
+`-DPORT_ICON=<.ico 路径>` / `-DDOA_ICON=<.ico 路径>` / `-DLAUNCHER_ICON=<.ico 路径>`，或设为空。
 
 **发布包**：运行 `tools\make_release.ps1 -Bin <构建目录>\RelWithDebInfo -GameFolder <忍者龙剑传的游戏> -DoaGameFolder <死或生的游戏>`，得到
 `dist\xbox-og-ninja-x-doa-pc-launcher-<版本>-win32.zip`（启动器、六个游戏程序、`hayabusa.dll`、`seed\`、三组中英文 README、LICENSE）与符号包。
@@ -363,7 +364,8 @@ Xbox 是 Microsoft 的商标。仓库和发布包都不含游戏代码或数据�
 例外是 `launcher/art/` 里的图和程序图标：
 - 启动器的背景图：忍者龙剑传的取自作者自己的网站，其中隼龙的主视觉版权属于 Koei Tecmo；死或生的是在本移植里运行游戏时截的图，
   版权属于 Koei Tecmo。
-- 程序图标：忍者龙剑传的是游戏里龙剑的贴图；死或生的是作者画的「DOA」字样（`tools/make_doa_icon.ps1`，不含游戏美术）。
+- 程序图标：忍者龙剑传的是游戏里龙剑的贴图，放在作者画的底板上（`tools/make_icons.py`）；死或生的是作者画的「DOA」字样
+  （`tools/make_doa_icon.ps1`）；启动器的是作者画的「隼」字和交叉的两条斜条（`tools/make_icons.py`）。后两个不含游戏美术。
 - 作者本人的两张收款码。
 
 它们都只用于这个非商业粉丝移植的界面和说明，出处见 `launcher/art/SOURCES.md`。各系列说明里的截图出处见

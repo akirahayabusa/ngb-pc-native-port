@@ -22,12 +22,25 @@ pixels feathered into the background's own dark red (58, 0, 0) that fills the re
 the top right as Ryu does in `hero.jpg`; then scaled to 1024x512 (JPEG quality 90). SHA-256 (first 20 hex):
 `816d4de76dc108fe0f54`. The artwork is Koei Tecmo's.
 
-## `icon.ico`: the programs' icon
+## `sword.png`, `icon.ico`: Ninja Gaiden's programs' icon
 
 The Dragon Sword from the game's pause menu (weapons page): its texture dumped from the user's own game with the
 loader's `trace`, made into an .ico (sizes 16 to 256) for the local builds on 2026-10-22, then put into the repository
-and the release at the author's decision the same day ("仍用龙剑图标"). SHA-256 (first 20 hex): `eb6e2b63165e62171b14`.
-Both programs carry it through PORT_ICON (loader/CMakeLists.txt). The artwork is Koei Tecmo's.
+and the release at the author's decision the same day ("仍用龙剑图标"; that icon's SHA-256, first 20 hex:
+`eb6e2b63165e62171b14`). The artwork is Koei Tecmo's.
+
+On 2026-12-12 the author had it put on Dead or Alive's plate ("给忍龙的icon图片加上背景改成和DOA对称的白色斜线"):
+`sword.png` is that icon's 256x256 picture as it was, kept as the source (SHA-256 `3e6ff407eab5e8a5ac5a`); `icon.ico` is
+drawn from it by `tools/make_icons.py`: the sword with a dark glow over a steel-grey bar mirroring Dead or Alive's red one, on
+the dark plate with the gold edge. The bar is the launcher icon's steel grey, to go with it (the author, the same day:
+"忍龙背景那个对称线要和启动器里那个灰色呼应"; SHA-256 `40b90f715984eec95efe`). Both Ninja Gaiden programs carry it through PORT_ICON
+(loader/CMakeLists.txt).
+
+## `launcher.ico`: the launcher's icon
+
+Drawn by `tools/make_icons.py`, no game art (the author's choice, 2026-12-12: "用C，字改成白色"): a steel bar (Ninja
+Gaiden) and a red one (Dead or Alive) crossed as an X under a bone-white 隼 (Microsoft YaHei Bold) with a dark outline, on
+the same plate. SHA-256 `12dba5ba13c0b73e8429`. Carried through LAUNCHER_ICON (loader/CMakeLists.txt).
 
 ## `pay_wechat.jpg`, `pay_alipay.jpg`: the author's payment codes
 

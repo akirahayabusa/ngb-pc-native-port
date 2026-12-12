@@ -77,7 +77,7 @@ powershell -File ngb-recomp-native\tools\make_release.ps1 -Bin build\ngb2\RelWit
   日志 / 截图 / trace 等证据可留；整批删旧 run 目录先列清单给用户勾选（2026-11-10 用户决定，取代旧的"一次只留一个"）。
 - 截图只截游戏窗口；只关自己开的测试进程。
 - git：白名单 `.gitignore`，`.gitattributes` 设 `* -text`；绝不提交游戏数据、镜像、解包文件、第三方字体或库。fork 许可 GPL-2.0-or-later；可引用 ngbrecomp 的 MIT 部分（保留声明），不抄 Cxbx / xemu / xboxrecomp 的 GPL 代码。
-  - 例外（用户 2026-10-22 决定）：`launcher/art/` 里的启动器背景图（取自用户自己的网站，隼龙主视觉版权属光荣特库摩）与程序图标 `icon.ico`（游戏里龙剑的贴图，用户同日决定「仍用龙剑图标」）进仓库与发布包，出处记在 `launcher/art/SOURCES.md`，README 法律声明已注明。不得据此扩大到其他游戏素材。
+  - 例外（用户 2026-10-22 决定）：`launcher/art/` 里的启动器背景图（取自用户自己的网站，隼龙主视觉版权属光荣特库摩）与程序图标 `icon.ico`（游戏里龙剑的贴图，用户同日决定「仍用龙剑图标」；2026-12-12 起放在自己画的底板上，剑的原图是 `sword.png`，`tools/make_icons.py` 生成）进仓库与发布包，出处记在 `launcher/art/SOURCES.md`，README 法律声明已注明。不得据此扩大到其他游戏素材。
 - 发布物写作者 "b站 哈雅布撒"、QQ 2682557218。GitHub 只经 `GH_CONFIG_DIR=E:\games\emu\ninja gaiden black local\tools\gh\config` 使用 gh。
 - 禁止阅读 `D:\NGB-hanhua`、`E:\games\emu\games\hanhua-project\`。
 

@@ -338,8 +338,9 @@ Visual Studio 2022 / 2026 presets.
 program; `-DNGB_SDL3_DIR=<path>` builds from an unpacked copy instead.
 
 **Icon**: Ninja Gaiden's two programs carry `launcher/art/icon.ico` (the Dragon Sword), Dead or Alive's four
-`launcher_doa/art/icon.ico` (see "Legal"). For another icon or none, configure with `-DPORT_ICON=<path to .ico>` /
-`-DDOA_ICON=<path to .ico>`, or set them empty.
+`launcher_doa/art/icon.ico`, the launcher `launcher/art/launcher.ico` (see "Legal"; the first and the launcher's are
+drawn by `tools/make_icons.py`). For another icon or none, configure with `-DPORT_ICON=<path to .ico>` /
+`-DDOA_ICON=<path to .ico>` / `-DLAUNCHER_ICON=<path to .ico>`, or set them empty.
 
 **Release zip**: run `tools\make_release.ps1 -Bin <build folder>\RelWithDebInfo -GameFolder <Ninja Gaiden's games>
 -DoaGameFolder <Dead or Alive's games>` for `dist\xbox-og-ninja-x-doa-pc-launcher-<version>-win32.zip` (the launcher,
@@ -413,8 +414,9 @@ data, or code from the Microsoft Xbox Development Kit. Please use your own legal
 The exceptions are the pictures in `launcher/art/` and the programs' icons:
 - the launcher's backgrounds: Ninja Gaiden's taken from the author's own website (its Ryu Hayabusa key art is Koei
   Tecmo's); Dead or Alive's screenshots of the games running in this port, Koei Tecmo's artwork;
-- the icons: Ninja Gaiden's the game's Dragon Sword texture; Dead or Alive's "DOA" lettering drawn by the author
-  (`tools/make_doa_icon.ps1`, no game art);
+- the icons: Ninja Gaiden's the game's Dragon Sword texture on a plate drawn by the author (`tools/make_icons.py`);
+  Dead or Alive's "DOA" lettering drawn by the author (`tools/make_doa_icon.ps1`) and the launcher's 隼 over two crossed
+  bars, drawn by the author (`tools/make_icons.py`), both with no game art;
 - the author's own two payment codes.
 
 They are used only for the interface and the description of this non-commercial fan port; the sources are in

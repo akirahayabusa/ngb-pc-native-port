@@ -37,6 +37,9 @@ try {
         $Games = (Resolve-Path -LiteralPath $Games).Path
         $runs = @(
             @{ exe = 'Dead or Alive 2 Ultimate.exe'; xbe = 'dou\DOA2.xbe'; name = 'DOA2U' },
+            # the disc's entry program, which only starts DOA2.xbe or Doa1.xbe: the launcher never gives it, but the game comes
+            # back to it after a title update (update.xbe) and from the Xbox Live dashboard (CdRom0;default.xbe)
+            @{ exe = 'Dead or Alive 2 Ultimate.exe'; xbe = 'dou\default.xbe'; name = 'DOA2U (the disc''s default.xbe)'; boot = $true },
             @{ exe = 'Dead or Alive 1 Ultimate.exe'; xbe = 'dou\Doa1.xbe'; name = 'DOA1U' },
             @{ exe = 'Dead or Alive 3.exe'; xbe = 'doa3\default.xbe'; name = 'DOA3 (US)' },
             @{ exe = 'Dead or Alive 3.exe'; xbe = 'doa3eu\Default.xbe'; name = 'DOA3 (Europe)' },
@@ -55,8 +58,20 @@ try {
             $log = "$d\game.log"
             $proc = Start-Process -FilePath "$d\$($r.exe)" -WorkingDirectory $d -PassThru -ArgumentList @(
                 '--background', '--offline', '--timeout', $Seconds, '--shot-every', '100000000', '--hdd', "`"$d\hdd`"", '--log', "`"$log`"", "`"$xbe`"")
-            if (-not $proc.WaitForExit(($Seconds + 90) * 1000)) { Stop-Process -Id $proc.Id -Force; throw "$($r.name): still running $($Seconds + 90) s after start" }
-            $text = if (Test-Path -LiteralPath $log) { Get-Content -LiteralPath $log -Raw } else { '' }
+            # the game may start itself again (XLaunchNewImage, a restart): wait for every process of this program, all logs
+            $until = (Get-Date).AddSeconds($Seconds + 90)
+            $proc.WaitForExit(($Seconds + 90) * 1000) | Out-Null
+            while ($mine = @(Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq "$d\$($r.exe)" })) {
+                if ((Get-Date) -gt $until) { $mine | Stop-Process -Force -Confirm:$false; throw "$($r.name): still running $($Seconds + 90) s after start" }
+                Start-Sleep 1
+            }
+            $first = if (Test-Path -LiteralPath $log) { Get-Content -LiteralPath $log -Raw } else { '' }
+            $text = (Get-ChildItem -LiteralPath $d -Filter 'game*.log' | ForEach-Object { Get-Content -LiteralPath $_.FullName -Raw }) -join "`n"
+            if ($r.boot -and $first -notmatch 'relaunched as process \d+.* on .*\\(DOA2|Doa1)\.xbe') {
+                New-Item -ItemType Directory -Force "$root\dist" | Out-Null
+                Copy-Item -LiteralPath $log "$root\dist\check-DOA2U_default_xbe.log" -ErrorAction SilentlyContinue
+                throw "$($r.name): did not start DOA2.xbe or Doa1.xbe (exit $($proc.ExitCode); its log in dist\)"
+            }
             $faults = [regex]::Matches($text, 'UNIMPLEMENTED (D3D|DSOUND|XPP|kernel)|VIOLATION|UNHANDLED').Count
             $frames = [regex]::Matches($text, 'frame (\d+) presented') | ForEach-Object { [int]$_.Groups[1].Value } | Measure-Object -Maximum
             $timeout = $text -match 'exit requested: timeout'

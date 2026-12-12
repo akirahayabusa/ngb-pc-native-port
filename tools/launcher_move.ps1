@@ -8,6 +8,8 @@
 #             pointed at, the old folder into the Recycle Bin (taken out again by the test: hard links only).
 #   badcopy:  another drive, the old folder's default.xbe altered: the copy does not check out, is removed, the game
 #             stays where it was (launcher.ini unchanged, the old folder whole).
+#   stop:     another drive, the window closed part way through the copy and "Stop and close" chosen: the half-made copy
+#             is removed, launcher.ini points at the old folder, which is whole.
 #   notempty: the folder here holds a file: the choice is off, the old folder untouched (a picture of the confirmation).
 #   nospace:  another drive with too little room (--test-free): the choice is off (a picture of the confirmation).
 # Needs some 4 GB free on -Out's drive for a while (the cross copy; the bad one is removed).
@@ -133,6 +135,34 @@ try {
     Check 'cross: the copy is in the new folder' (Test-Path -LiteralPath "$x\new\game_doa3\default.xbe")
     Check 'cross: the old folder went to the Recycle Bin' (-not (Test-Path -LiteralPath "$c\old\game_doa3"))
     Unrecycle "$c\old\game_doa3"
+    Remove-Item -Recurse -Force -LiteralPath $c, "$x\new"
+
+    $c = "$Out\stop"; Remove-Item -Recurse -Force -LiteralPath $c -ErrorAction SilentlyContinue
+    New-Old "$c\old"; New-Pkg "$x\new"
+    $hits = Ask-Hits "${Drive}:\new" "$c\old" @()
+    $p = Start-Process -FilePath "${Drive}:\new\$launcher" -ArgumentList @('--module', 'doa3', '--migrate-ask', "`"$c\old`"", '--page', '1') -WorkingDirectory "${Drive}:\new" -PassThru
+    $h = [IntPtr]::Zero
+    for ($i = 0; $i -lt 50 -and $h -eq [IntPtr]::Zero; $i++) { Start-Sleep -Milliseconds 100; $p.Refresh(); $h = $p.MainWindowHandle }
+    Start-Sleep -Milliseconds 1500
+    Click $h $hits.move
+    Click $h $hits.yes
+    $t0 = Get-Date; $part = 0
+    do { # until part of the game is copied
+        Start-Sleep -Milliseconds 300
+        $part = (Get-ChildItem -LiteralPath "$x\new\game_doa3" -Recurse -File -ErrorAction SilentlyContinue | Measure-Object Length -Sum).Sum
+    } until ($part -gt 300MB -or ((Get-Date) - $t0).TotalSeconds -gt 120)
+    $script:report += "stop: closed with $([int]($part / 1MB)) MB of $([int]((Get-ChildItem -LiteralPath $Game -Recurse -File | Measure-Object Length -Sum).Sum / 1MB)) MB copied"
+    [NgbMove.W]::PostMessage($h, 0x10, [IntPtr]0, [IntPtr]0) | Out-Null # WM_CLOSE
+    Start-Sleep -Milliseconds 1000
+    $p.Refresh(); Check 'stop: closing during the copy asks first' (-not $p.HasExited)
+    Shot $h "$Out\stop-1-close-asked.png"
+    Click $h @(656, 444, 836, 480) # ui.cpp ask_panel: its yes, 180 wide here ("Stop and close")
+    $p.WaitForExit(30000) | Out-Null
+    Check 'stop: Stop and close closes the launcher' $p.HasExited
+    Check 'stop: the half-made copy is removed' (-not (Test-Path -LiteralPath "$x\new\game_doa3"))
+    Check 'stop: launcher.ini points at the old folder' ((Ini "$x\new") -eq "$c\old\game_doa3")
+    $n = (Get-ChildItem -LiteralPath "$c\old\game_doa3" -Recurse -File).Count
+    Check "stop: the old folder whole ($n files)" ($n -eq (Get-ChildItem -LiteralPath $Game -Recurse -File).Count -and (Test-Path -LiteralPath "$c\old\game_doa3\default.xbe"))
     Remove-Item -Recurse -Force -LiteralPath $c, "$x\new"
 
     $c = "$Out\badcopy"; Remove-Item -Recurse -Force -LiteralPath $c -ErrorAction SilentlyContinue

@@ -17,6 +17,11 @@
 #      -GameBaseline <folder>.
 #      The bundled programs found beside them (shared/known_xbes.inc, need Bundled: Black's arcade game, the SNES trilogy)
 #      run too, for -BundledSeconds, started as their game starts them (a launch data page); no load meter needed there.
+#      -OnlineHdd <hdd>: a hard disk folder with the port's registered online console (online_*.bin in it). With it each
+#      2004 disc's downloader (NEW NOTICE!) runs too, online (Insignia), copied hard disk and a launch page as the game
+#      leaves it, for -BundledSeconds: it waits at its sign-in page, so the same rules as above. It is the one Ninja
+#      Gaiden program asking for supersampling (2x2; docs/35 section 8, the user 2026-12-12). Offline it goes back to the
+#      game at once, so without -OnlineHdd it is not run (a warning says so).
 #   4. with -SaveFingerprints <folder> or -FingerprintBaseline <folder>, each main program (and title update) runs again
 #      -FingerprintRuns times for -FingerprintSeconds: fixed game clock, videos played, no seed files, every frame's
 #      picture hashed, the sound recorded (tools/fingerprint.py: what a run shows, and whether a new run shows what all
@@ -26,8 +31,8 @@
 #      hard disk into chapter 1 ($Ng04Chapter1) and last 400 s at least.
 #      -Only <names> keeps the games whose folder names are given (e.g. x21,ng04).
 # The games run on the integrated GPU (-Gpu 1, Windows' per-program preference, removed afterwards; 2 = the dedicated one).
-#   tools\ngb_checks.ps1 -Bin <folder of the programs> -Games <folder> [-Ng04UpdateHdd <hdd>] [-NoGames] [-Seconds 40] [-BundledSeconds 20]
-param([Parameter(Mandatory = $true)][string]$Bin, [string]$Games, [string[]]$Ng04UpdateHdd, [switch]$NoGames, [int]$Seconds = 40,
+#   tools\ngb_checks.ps1 -Bin <folder of the programs> -Games <folder> [-Ng04UpdateHdd <hdd>] [-OnlineHdd <hdd>] [-NoGames] [-Seconds 40] [-BundledSeconds 20]
+param([Parameter(Mandatory = $true)][string]$Bin, [string]$Games, [string[]]$Ng04UpdateHdd, [string]$OnlineHdd, [switch]$NoGames, [int]$Seconds = 40,
       [int]$BundledSeconds = 20,
       [int]$Gpu = 1, [string]$LauncherBaseline, [string]$SaveLauncher, [switch]$LauncherFull,
       [string]$SaveGames, [string]$GameBaseline,
@@ -44,7 +49,12 @@ function Get-Runtime($dir) {
 $runtime = Get-Runtime $Bin
 # the games run from another folder: every path made absolute here
 if ($Games) { $Games = (Resolve-Path -LiteralPath $Games).Path }
-$Ng04UpdateHdd = @($Ng04UpdateHdd | Where-Object { $_ } | ForEach-Object { (Resolve-Path -LiteralPath $_).Path })
+# (split here too: powershell -File passes "a,b" as one string)
+$Ng04UpdateHdd = @($Ng04UpdateHdd | ForEach-Object { $_ -split ',' } | Where-Object { $_ } | ForEach-Object { (Resolve-Path -LiteralPath $_).Path })
+if ($OnlineHdd) {
+    $OnlineHdd = (Resolve-Path -LiteralPath $OnlineHdd).Path
+    if (-not (Test-Path -LiteralPath "$OnlineHdd\online_eeprom.bin")) { throw "-OnlineHdd: no online console in $OnlineHdd (online_eeprom.bin)" }
+}
 . "$PSScriptRoot\ng04_updates.ps1"
 # 2004 from an empty hard disk into chapter 1, timed in frames (the fixed game clock): at the title START (the pad used
 # once), START, NEW GAME, NORMAL; the opening CG plays (a first game cannot skip it), then A turns the Book of the
@@ -72,7 +82,7 @@ try {
     # 1b: no game address written into the loader's shared code (check_addresses.py; docs/33 stage 1)
     & python -I "$root\tools\check_addresses.py"
     if ($LASTEXITCODE) { throw "a game's address is written into the loader's shared code" }
-    # 1c: the loader's layers in their order (check_layers.py; docs/35 §2.1)
+    # 1c: the loader's layers in their order (check_layers.py; docs/35 section 2.1)
     & python -I "$root\tools\check_layers.py"
     if ($LASTEXITCODE) { throw "the loader's shared code reaches into a game's files or asks which game it runs" }
 
@@ -140,7 +150,7 @@ try {
     if ($Games) {
         # Every installed game under -Games (a folder with default.xbe and the game's files; one with the program alone is
         # skipped), each by its own program (the XBE's title ID: 54430003 Ninja Gaiden 2004, else Ninja Gaiden Black), so a
-        # build added to the port is run as soon as its files are there (docs/34 §3). 2004 also with its title update.
+        # build added to the port is run as soon as its files are there (docs/34 section 3). 2004 also with its title update.
         $runs = @()
         # The bundled programs (shared/known_xbes.inc, need Bundled), each run as its game starts it: with the launch data
         # page XAPI's XLaunchNewImage leaves (kernel/k_misc.cpp), the program's own title ID in it (with another the SNES
@@ -175,7 +185,13 @@ try {
             # with each title update it takes (tools\ng04_updates.ps1, the loader's rule)
             if ($ng04) {
                 foreach ($uh in Get-Ng04UpdateHdds $b $Ng04UpdateHdd) {
-                    $runs += @{ exe = $exe; xbe = "$($dir.Name)\default.xbe"; name = "$($dir.Name) title update"; hdd = $uh; ng04 = $true }
+                    $runs += @{ exe = $exe; xbe = "$($dir.Name)\default.xbe"; name = "$($dir.Name) title update"; hdd = $uh; ng04 = $true; tu = $true }
+                }
+                # its downloader, online (see the head: -OnlineHdd); a title update on that disk runs its own instead
+                if (Test-Path -LiteralPath (Join-Path $dir.FullName 'downloader.xbe')) {
+                    if ($OnlineHdd) {
+                        $runs += @{ exe = $exe; xbe = "$($dir.Name)\downloader.xbe"; name = "$($dir.Name) downloader"; hdd = $OnlineHdd; page = 'downloader.xbe'; title = [uint32]0x54430003; online = $true }
+                    } else { Write-Warning "$($dir.Name): its downloader was not run (no -OnlineHdd)" }
                 }
             }
             foreach ($f in Get-ChildItem -LiteralPath $dir.FullName -File -Filter *.xbe | Sort-Object Name) {
@@ -205,7 +221,7 @@ try {
             if ($r.page) { New-LaunchPage $r.page $r.title "$d\launch.bin"; $extra += @('--launch-data', "`"$d\launch.bin`"") }
             try {
                 $proc = Start-Process -FilePath $prog -WorkingDirectory $d -PassThru -ArgumentList (@(
-                    "`"$(Join-Path $Games $r.xbe)`"", '--background', '--offline', '--window', '1280x720', '--timeout', $secs,
+                    "`"$(Join-Path $Games $r.xbe)`"", '--background', $(if ($r.online) { '--online' } else { '--offline' }), '--window', '1280x720', '--timeout', $secs,
                     '--shot-every', '100000000', '--hdd', "`"$d\hdd`"", '--log', "`"$d\game.log`"") + $extra)
                 if (-not $proc.WaitForExit(($secs + 120) * 1000)) { Stop-Process -Id $proc.Id -Force; throw "$($r.name): still running $($secs + 120) s after start" }
             } finally { Remove-ItemProperty $prefs -Name $prog -ErrorAction SilentlyContinue }
@@ -222,7 +238,7 @@ try {
             $timed = if ($text -match 'the time of (\d+) Direct3D functions') { [int]$Matches[1] } else { 0 }
             $timeout = $text -match 'exit requested: timeout'
             # the title update's run must really be the update (main.cpp: the disc's program swapped for it)
-            if ($r.hdd -and $text -notmatch 'the title update on the hard disk runs instead') { throw "$($r.name): the disc's program ran, not the update in $($r.hdd)" }
+            if ($r.tu -and $text -notmatch 'the title update on the hard disk runs instead') { throw "$($r.name): the disc's program ran, not the update in $($r.hdd)" }
             # the load meter times the main programs' Direct3D only (the bundled ones have no loading)
             if ($faults -or -not $timeout -or $frames -lt 300 -or ($timed -lt 1 -and -not $r.page)) {
                 $keep = "$root\dist\check-$($r.name -replace '[^\w]', '_').log"
@@ -230,7 +246,7 @@ try {
                 throw "$($r.name): $faults faults, $([int]$frames) frames, $timed Direct3D functions timed, ran to the timeout: $timeout (exit $exit; log $keep)"
             }
             # What the program was given before it started: its build, tables, patches and hooks, as the log's setup lines say
-            # (docs/34 §3: a patch quietly not installed shows nowhere else). Kept with -SaveGames, compared with -GameBaseline.
+            # (docs/34 section 3: a patch quietly not installed shows nowhere else). Kept with -SaveGames, compared with -GameBaseline.
             $setup = @()
             foreach ($line in (Get-Content -LiteralPath $log)) {
                 $t = $line -replace '^\s*[\d.]+ \[\s*\d+\] ', ''

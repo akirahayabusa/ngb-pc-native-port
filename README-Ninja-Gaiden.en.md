@@ -776,7 +776,7 @@ drive the same character.
 from this layout:
 
 ```
-ngb-pc-native-port\
+xbox-og-ninja-x-doa-pc-native-port\
   run.bat
   build\RelWithDebInfo\Ninja Gaiden Black.exe   the build, with hayabusa.dll (see "Building")
   game\x21\default.xbe                                       your own extracted x2.1 image (all of its files)

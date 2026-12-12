@@ -657,7 +657,7 @@ VRR        → 不再被 n×60 带快或带慢
 **用 run.bat（开发用）**：仓库根目录的 `run.bat` 按下面的结构直接启动游戏，不经过启动器：
 
 ```
-ngb-pc-native-port\
+xbox-og-ninja-x-doa-pc-native-port\
   run.bat
   build\RelWithDebInfo\Ninja Gaiden Black.exe   构建产物，连同 hayabusa.dll（见"构建"）
   game\x21\default.xbe                                       你自己解包的 x2.1 镜像（整个镜像的文件）

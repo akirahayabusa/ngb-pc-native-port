@@ -33,7 +33,13 @@ function Run-One($tag, $side, $exeName, $xbe, $hdd, $sec) {
     New-Item -ItemType Directory -Force $w | Out-Null
     $exeSrc = if (Test-Path -LiteralPath "$side\$exeName") { "$side\$exeName" } else { "$Bin\$exeName" }
     Copy-Item -LiteralPath $exeSrc, (Get-Runtime $side) $w
-    Copy-Item -Recurse -LiteralPath "$root\seed" "$w\seed" # seed\<game>\ (project\docs\35 section 5d)
+    # each side's own seed files, laid out as its package has them: seed\<game>\ (project\docs\35 section 5d), or beside
+    # the programs (3.0.0 and before); the repository's seed\ only for a side with neither (a bare build folder)
+    $oldSeed = @('draw_states.bin', 'shader_seed.bin', 'texture_pool.txt', 'vertex_programs.bin', 'cpu_textures.bin') |
+        ForEach-Object { "$side\$_" } | Where-Object { Test-Path -LiteralPath $_ }
+    if (Test-Path -LiteralPath "$side\seed") { Copy-Item -Recurse -LiteralPath "$side\seed" "$w\seed" }
+    elseif ($oldSeed) { Copy-Item -LiteralPath $oldSeed $w }
+    else { Copy-Item -Recurse -LiteralPath "$root\seed" "$w\seed" }
     $exe = "$w\$exeName"
     $o = "$Out\$tag"
     Remove-Item -Recurse -Force -LiteralPath $o -ErrorAction SilentlyContinue
